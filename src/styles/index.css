@@ -885,6 +885,24 @@ body.is-resizing-rows * {
 
 /* ---------- EDA SVG 资产预览（小封装 / 大封装） ---------- */
 
+/* 仿真符号沿用项目 Golden Time 配色 */
+.part-sim,
+.part-symbol--sim,
+.package-preview-sim {
+  --eda-ink: var(--golden-foreground);
+  --eda-muted: var(--golden-muted-foreground);
+  --eda-pin-line: var(--golden-border-strong);
+  --eda-symbol-body: var(--golden-card);
+  --eda-soft: var(--golden-muted);
+  --eda-accent: var(--golden-chart-5);
+}
+
+.part-sim > svg,
+.part-symbol--sim svg,
+.package-preview-sim svg {
+  color: var(--golden-foreground);
+}
+
 .part-symbol--asset {
   height: 34px;
 }
@@ -894,6 +912,17 @@ body.is-resizing-rows * {
   display: block;
   width: 52px;
   height: 32px;
+}
+
+.part-symbol--sim {
+  height: 46px;
+}
+
+.part-symbol--sim .part-symbol-svg,
+.part-symbol--sim .part-symbol-svg svg {
+  display: block;
+  width: 64px;
+  height: 44px;
 }
 
 .package-preview {

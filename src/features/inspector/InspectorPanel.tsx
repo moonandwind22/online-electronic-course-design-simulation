@@ -4,6 +4,7 @@ import type { CheckIssue, NetlistResult } from '../../model/types';
 import type { ParamDef } from '../../parts/types';
 import { getPart } from '../../parts/registry';
 import { partSvgAssets } from '../../parts/svgAssets';
+import { simulationSymbol } from '../../parts/simulationAssets';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore } from '../../store/useSimStore';
 import { useUiStore } from '../../store/useUiStore';
@@ -38,6 +39,7 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
   const selectedComp = selection.components.length === 1 ? doc.components.find((c) => c.id === selection.components[0]) : null;
   const selectedPart = selectedComp ? getPart(selectedComp.type) : undefined;
   const selectedAssets = selectedPart ? partSvgAssets(selectedPart.type) : undefined;
+  const selectedSim = selectedPart ? simulationSymbol(selectedPart.type) : undefined;
   const selectedWire = selection.wires.length === 1 ? doc.wires.find((w) => w.id === selection.wires[0]) : null;
 
   const netOfWire = useMemo(() => {
@@ -129,19 +131,30 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
           <>
             {selectedComp && selectedPart && (
               <>
-                {selectedAssets && (
+                {(selectedAssets || selectedSim) && (
                   <section className="inspect-section">
                     <div className="inspect-label">
-                      <span>封装预览</span>
-                      <span className="gt-mono">{selectedAssets.slug}</span>
+                      <span>封装与仿真符号</span>
+                      <span className="gt-mono">{selectedPart.type}</span>
                     </div>
                     <div className="package-preview">
-                      <div
-                        className="package-preview-thumb"
-                        aria-hidden="true"
-                        dangerouslySetInnerHTML={{ __html: selectedAssets.small }}
-                      />
-                      {selectedAssets.large && (
+                      {selectedAssets && (
+                        <div
+                          className="package-preview-thumb"
+                          aria-hidden="true"
+                          dangerouslySetInnerHTML={{ __html: selectedAssets.small }}
+                        />
+                      )}
+                      {selectedSim ? (
+                        <details className="package-preview-large">
+                          <summary>仿真符号 · 原理图</summary>
+                          <div
+                            className="package-preview-scroll package-preview-sim"
+                            aria-hidden="true"
+                            dangerouslySetInnerHTML={{ __html: selectedSim }}
+                          />
+                        </details>
+                      ) : selectedAssets?.large ? (
                         <details className="package-preview-large">
                           <summary>大封装 · 原理图</summary>
                           <div
@@ -150,7 +163,7 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
                             dangerouslySetInnerHTML={{ __html: selectedAssets.large }}
                           />
                         </details>
-                      )}
+                      ) : null}
                     </div>
                   </section>
                 )}

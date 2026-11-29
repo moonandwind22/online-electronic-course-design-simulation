@@ -4,6 +4,7 @@ import { useCircuitStore } from '../../store/useCircuitStore';
 import { useUiStore } from '../../store/useUiStore';
 import { CATEGORY_ORDER, partsForDomain } from '../../parts/registry';
 import { partSvgAssets } from '../../parts/svgAssets';
+import { simulationSymbol } from '../../parts/simulationAssets';
 import type { PartDef, PartSymbol } from '../../parts/types';
 
 export function PalettePanel() {
@@ -117,15 +118,16 @@ export function PalettePanel() {
             </div>
             <div className="part-grid">
               {list.map((part) => {
-                const asset = partSvgAssets(part.type);
+                const small = partSvgAssets(part.type)?.small;
+                const sim = small ? undefined : simulationSymbol(part.type);
                 return (
                   <button key={part.type} className="part-card" onClick={() => place(part)} title={part.description}>
-                    <span className={`part-symbol ${asset ? 'part-symbol--asset' : ''}`}>
-                      {asset ? (
+                    <span className={`part-symbol ${small ? 'part-symbol--asset' : sim ? 'part-symbol--sim' : ''}`}>
+                      {small || sim ? (
                         <span
                           className="part-symbol-svg"
                           aria-hidden="true"
-                          dangerouslySetInnerHTML={{ __html: asset.small }}
+                          dangerouslySetInnerHTML={{ __html: small ?? sim ?? '' }}
                         />
                       ) : (
                         <PartThumb symbol={part.symbol} />

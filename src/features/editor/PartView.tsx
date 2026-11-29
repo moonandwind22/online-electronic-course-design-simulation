@@ -2,6 +2,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { Component, LogicLevel } from '../../model/types';
 import type { PartDef } from '../../parts/types';
 import { partSvgAssets, type PartSvgAssets } from '../../parts/svgAssets';
+import { simulationSymbol } from '../../parts/simulationAssets';
 
 interface PartViewProps {
   comp: Component;
@@ -79,10 +80,12 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
   if (comp.rot) transform += ` rotate(${comp.rot} ${cx} ${cy})`;
   if (comp.mirror) transform += ` translate(${part.width} 0) scale(-1 1)`;
 
-  const asset = partSvgAssets(comp.type);
+  const sim = part.symbol === 'chip' ? simulationSymbol(comp.type) : undefined;
+  const useSim = Boolean(sim);
+  const asset = useSim ? undefined : partSvgAssets(comp.type);
   const assetTransform = asset ? canvasAssetTransform(part, asset) : null;
   const useAsset = Boolean(asset && assetTransform);
-  const body = useAsset ? null : renderBody(comp, part, pinLevels);
+  const body = useSim || useAsset ? null : renderBody(comp, part, pinLevels);
 
   return (
     <g
@@ -101,7 +104,9 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           className="part-selected"
         />
       )}
-      {useAsset && asset && assetTransform ? (
+      {useSim && sim ? (
+        <g className="part-sim" dangerouslySetInnerHTML={{ __html: sim }} />
+      ) : useAsset && asset && assetTransform ? (
         <g
           className="part-asset"
           transform={`translate(${assetTransform.tx} ${assetTransform.ty}) scale(${assetTransform.sx} ${assetTransform.sy})`}
@@ -124,7 +129,7 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
         if (pin.dir === 'up') y2 = pin.y + len;
         if (pin.dir === 'down') y2 = pin.y - len;
         const label = isLabeled(part);
-        const showPinGraphics = !useAsset;
+        const showPinGraphics = !useSim && !useAsset;
         return (
           <g key={pin.id} className="pin">
             {showPinGraphics && (

@@ -160,6 +160,21 @@ select {
   font-weight: 600;
 }
 
+.canvas-value-input {
+  width: 100%;
+  height: 100%;
+  padding: 0 3px;
+  border: 1px solid var(--golden-accent);
+  border-radius: 3px;
+  background: var(--golden-card);
+  color: var(--golden-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 9px;
+  text-align: center;
+  outline: none;
+  box-sizing: border-box;
+}
+
 .part-selected {
   fill: none;
   stroke: var(--golden-chart-5);

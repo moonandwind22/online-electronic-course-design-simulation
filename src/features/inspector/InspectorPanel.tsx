@@ -314,7 +314,7 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
                   </div>
                   <div className="ai-card">
                     <div className="ai-card-title">
-                      <Sparkles className="icon" /> 接法文法已就绪
+                      <Sparkles className="icon" /> 接法文案已就绪
                     </div>
                     <div className="ai-card-desc">
                       把当前器件、引脚号、网络、仿真快照与检查结果一键交给 AI 排查。

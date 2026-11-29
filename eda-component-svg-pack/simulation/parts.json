@@ -1,7 +1,7 @@
 {
   "source": "src/parts/digitalChips.ts + src/parts/registry.ts",
   "chipCount": 56,
-  "partCount": 79,
+  "partCount": 81,
   "chips": [
     {
       "type": "74LS00",
@@ -16423,20 +16423,20 @@
       "height": 40,
       "pins": [
         {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
           "id": "OUT",
           "name": "OUT",
           "x": 84,
           "y": 20,
           "dir": "right",
           "kind": "output"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 42,
-          "y": 40,
-          "dir": "down",
-          "kind": "power"
         }
       ],
       "params": [],
@@ -16460,20 +16460,20 @@
       "height": 40,
       "pins": [
         {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
           "id": "OUT",
           "name": "OUT",
           "x": 84,
           "y": 20,
           "dir": "right",
           "kind": "output"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 42,
-          "y": 40,
-          "dir": "down",
-          "kind": "power"
         }
       ],
       "params": [],
@@ -17693,6 +17693,110 @@
         "timer",
         "555",
         "ne555"
+      ]
+    },
+    {
+      "type": "POTENTIOMETER",
+      "name": "电位器",
+      "subtitle": "可调电阻",
+      "category": "基础器件",
+      "domains": "all",
+      "symbol": "potentiometer",
+      "width": 84,
+      "height": 56,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "3",
+          "name": "3",
+          "x": 84,
+          "y": 28,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "resistance",
+          "label": "阻值",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.1,
+          "step": 10
+        }
+      ],
+      "defaults": {
+        "resistance": 10000
+      },
+      "prefix": "RP",
+      "description": "单圈线性电位器，2 脚为滑动端。",
+      "tags": [
+        "potentiometer",
+        "可变电阻",
+        "pot"
+      ]
+    },
+    {
+      "type": "ELECTROLYTIC",
+      "name": "电解电容",
+      "subtitle": "极性电容",
+      "category": "基础器件",
+      "domains": "all",
+      "symbol": "electrolytic",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "capacitance",
+          "label": "容值",
+          "type": "number",
+          "unit": "µF",
+          "min": 0.001,
+          "step": 0.1
+        }
+      ],
+      "defaults": {
+        "capacitance": 10
+      },
+      "prefix": "C",
+      "description": "极性电解电容，长脚为正极。",
+      "tags": [
+        "capacitor",
+        "电解电容",
+        "极性"
       ]
     }
   ]

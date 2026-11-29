@@ -33,6 +33,8 @@ import largeResistor from '../../eda-component-svg-pack/assets/large-schematic/p
 import largeCapacitor from '../../eda-component-svg-pack/assets/large-schematic/passives/capacitor-ceramic-schematic.svg?raw';
 import largeInductor from '../../eda-component-svg-pack/assets/large-schematic/passives/inductor-shielded-schematic.svg?raw';
 import largeDiode from '../../eda-component-svg-pack/assets/large-schematic/semiconductors/1n4148-axial-schematic.svg?raw';
+import largeElectrolytic from '../../eda-component-svg-pack/assets/large-schematic/passives/electrolytic-capacitor-schematic.svg?raw';
+import largePotentiometer from '../../eda-component-svg-pack/assets/large-schematic/passives/potentiometer-schematic.svg?raw';
 
 export interface SvgPinAnchor {
   side: 'left' | 'right' | 'up' | 'down';
@@ -87,6 +89,8 @@ const LARGE_ASSETS: Record<string, { large: string } & SvgAssetMeta> = {
   'capacitor-ceramic': largeAsset(largeCapacitor),
   'inductor-shielded': largeAsset(largeInductor),
   '1n4148-axial': largeAsset(largeDiode),
+  'electrolytic-capacitor': largeAsset(largeElectrolytic),
+  potentiometer: largeAsset(largePotentiometer),
 };
 
 /** 应用器件类型 → 资产包 slug，slug 与 `eda-component-svg-pack/manifest.json` 一致。 */
@@ -164,6 +168,8 @@ const PART_ASSET_SLUG: Record<string, string> = {
   BUZZER: 'active-buzzer',
   RESISTOR: 'resistor-axial',
   CAPACITOR: 'capacitor-ceramic',
+  ELECTROLYTIC: 'electrolytic-capacitor',
+  POTENTIOMETER: 'potentiometer',
   INDUCTOR: 'inductor-shielded',
   DIODE: '1n4148-axial',
   // 信号源与单片机

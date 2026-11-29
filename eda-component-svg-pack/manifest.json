@@ -11627,20 +11627,20 @@
       "pin_count": 2,
       "pins": [
         {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
           "id": "OUT",
           "name": "OUT",
           "x": 84,
           "y": 20,
           "dir": "right",
           "kind": "output"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 42,
-          "y": 40,
-          "dir": "down",
-          "kind": "power"
         }
       ]
     },
@@ -11656,20 +11656,20 @@
       "pin_count": 2,
       "pins": [
         {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
           "id": "OUT",
           "name": "OUT",
           "x": 84,
           "y": 20,
           "dir": "right",
           "kind": "output"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 42,
-          "y": 40,
-          "dir": "down",
-          "kind": "power"
         }
       ]
     },
@@ -12661,6 +12661,72 @@
           "y": 112,
           "dir": "right",
           "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "POTENTIOMETER",
+      "name": "电位器",
+      "subtitle": "可调电阻",
+      "symbol": "potentiometer",
+      "file": "assets/simulation/basic/potentiometer.svg",
+      "public": "/simulation-assets/basic/potentiometer.svg",
+      "width": 84,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "3",
+          "name": "3",
+          "x": 84,
+          "y": 28,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "ELECTROLYTIC",
+      "name": "电解电容",
+      "subtitle": "极性电容",
+      "symbol": "electrolytic",
+      "file": "assets/simulation/basic/electrolytic.svg",
+      "public": "/simulation-assets/basic/electrolytic.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
         }
       ]
     }

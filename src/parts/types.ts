@@ -8,6 +8,8 @@ export type PartSymbol =
   | 'led'
   | 'resistor'
   | 'capacitor'
+  | 'electrolytic'
+  | 'potentiometer'
   | 'inductor'
   | 'diode'
   | 'source'

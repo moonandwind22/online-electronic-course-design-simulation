@@ -192,13 +192,6 @@ export function Canvas({ netlist }: CanvasProps) {
       const target = e.target as HTMLElement | null;
       const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if (typing) return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        setTool('select');
-        setWireStart(null);
-        setHoverWireId(null);
-        return;
-      }
       if (e.key === 'Escape') {
         if (wireStart) {
           e.preventDefault();
@@ -597,7 +590,7 @@ export function Canvas({ netlist }: CanvasProps) {
       </svg>
 
       <div className="canvas-toolbar">
-        <button className={`tool-btn ${tool === 'select' ? 'is-active' : ''}`} onClick={() => setTool('select')} title="选择 (空格)">
+        <button className={`tool-btn ${tool === 'select' ? 'is-active' : ''}`} onClick={() => setTool('select')} title="选择 (Esc)">
           <MousePointer2 className="icon" />
         </button>
         <button className={`tool-btn ${tool === 'wire' ? 'is-active' : ''}`} onClick={() => setTool('wire')} title="连线 (点击引脚)">

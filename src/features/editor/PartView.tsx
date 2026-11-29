@@ -1,8 +1,9 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Component, LogicLevel } from '../../model/types';
 import type { PartDef } from '../../parts/types';
 import { partSvgAssets, type PartSvgAssets } from '../../parts/svgAssets';
 import { simulationSymbol } from '../../parts/simulationAssets';
+import { useCircuitStore } from '../../store/useCircuitStore';
 
 interface PartViewProps {
   comp: Component;
@@ -24,6 +25,75 @@ const isLabeled = (part: PartDef) => part.symbol === 'chip' || part.symbol === '
 
 const SIMPLE_GATE_TYPES = new Set(['AND2', 'OR2', 'NOT', 'NAND2', 'XOR2', 'XNOR2']);
 
+interface EditableValueProps {
+  comp: Component;
+  paramKey: string;
+  unit: string;
+  x: number;
+  y: number;
+  value: number | string | undefined;
+}
+
+/** 画布参数值：双击进入输入框，回车或失焦提交。 */
+function EditableValue({ comp, paramKey, unit, x, y, value }: EditableValueProps) {
+  const setParam = useCircuitStore((s) => s.setParam);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const cancelled = useRef(false);
+
+  const open = (event: ReactMouseEvent) => {
+    event.stopPropagation();
+    cancelled.current = false;
+    setDraft(String(value ?? ''));
+    setEditing(true);
+  };
+
+  const commit = () => {
+    if (!cancelled.current) {
+      const num = Number(draft);
+      if (Number.isFinite(num) && num >= 0) setParam(comp.id, paramKey, num);
+    }
+    cancelled.current = false;
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <foreignObject x={x - 40} y={y - 15} width={80} height={22} onPointerDown={(e) => e.stopPropagation()}>
+        <input
+          className="canvas-value-input"
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Escape') {
+              cancelled.current = true;
+              e.currentTarget.blur();
+            }
+          }}
+        />
+      </foreignObject>
+    );
+  }
+
+  return (
+    <text
+      className="part-value part-value--strong"
+      x={x}
+      y={y}
+      textAnchor="middle"
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={open}
+    >
+      {value === undefined || value === '' ? '—' : `${value}${unit}`}
+    </text>
+  );
+}
+
 interface AssetTransform {
   sx: number;
   sy: number;
@@ -34,39 +104,28 @@ interface AssetTransform {
 /** 把资产包大封装的引脚锚点对齐到画布器件引脚坐标。 */
 function canvasAssetTransform(part: PartDef, asset: PartSvgAssets): AssetTransform | null {
   if (!asset.largePins || !asset.largeWidth) return null;
-  if (part.pins.some((p) => p.dir === 'up' || p.dir === 'down')) return null;
-  const appLeft = part.pins.filter((p) => p.dir === 'left').sort((a, b) => a.y - b.y);
-  const appRight = part.pins.filter((p) => p.dir === 'right').sort((a, b) => a.y - b.y);
-  const assetLeft = asset.largePins.filter((p) => p.side === 'left').sort((a, b) => a.y - b.y);
-  const assetRight = asset.largePins.filter((p) => p.side === 'right').sort((a, b) => a.y - b.y);
-  if (!appLeft.length || !appRight.length) return null;
-  if (appLeft.length !== assetLeft.length || appRight.length !== assetRight.length) return null;
-
-  const aLeftX = Math.min(...assetLeft.map((p) => p.x));
-  const aRightX = Math.max(...assetRight.map((p) => p.x));
-  const pLeftX = Math.min(...appLeft.map((p) => p.x));
-  const pRightX = Math.max(...appRight.map((p) => p.x));
-  if (aRightX <= aLeftX || pRightX <= pLeftX) return null;
-
-  const sx = (pRightX - pLeftX) / (aRightX - aLeftX);
-  const tx = pLeftX - aLeftX * sx;
-
-  const vertical = [
-    [appLeft, assetLeft],
-    [appRight, assetRight],
-  ].find(([app]) => app.length >= 2);
-  if (vertical) {
-    const [appPins, assetPins] = vertical;
-    const aFirst = assetPins[0].y;
-    const aLast = assetPins[assetPins.length - 1].y;
-    const pFirst = appPins[0].y;
-    const pLast = appPins[appPins.length - 1].y;
-    if (aLast === aFirst) return null;
-    const sy = (pLast - pFirst) / (aLast - aFirst);
-    return { sx, sy, tx, ty: pFirst - aFirst * sy };
+  if (part.pins.length !== asset.largePins.length) return null;
+  for (const dir of ['left', 'right', 'up', 'down'] as const) {
+    if (part.pins.filter((p) => p.dir === dir).length !== asset.largePins.filter((p) => p.side === dir).length) {
+      return null;
+    }
   }
 
-  return { sx, sy: sx, tx, ty: appLeft[0].y - assetLeft[0].y * sx };
+  const pMinX = Math.min(...part.pins.map((p) => p.x));
+  const pMaxX = Math.max(...part.pins.map((p) => p.x));
+  const aMinX = Math.min(...asset.largePins.map((p) => p.x));
+  const aMaxX = Math.max(...asset.largePins.map((p) => p.x));
+  if (aMaxX <= aMinX || pMaxX <= pMinX) return null;
+
+  const sx = (pMaxX - pMinX) / (aMaxX - aMinX);
+  const tx = pMinX - aMinX * sx;
+
+  const pMinY = Math.min(...part.pins.map((p) => p.y));
+  const pMaxY = Math.max(...part.pins.map((p) => p.y));
+  const aMinY = Math.min(...asset.largePins.map((p) => p.y));
+  const aMaxY = Math.max(...asset.largePins.map((p) => p.y));
+  const sy = aMaxY > aMinY && pMaxY > pMinY ? (pMaxY - pMinY) / (aMaxY - aMinY) : sx;
+  return { sx, sy, tx, ty: pMinY - aMinY * sy };
 }
 
 function stubLength(part: PartDef, dir: string): number {
@@ -128,18 +187,32 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
       ) : (
         body
       )}
-      {useAsset && comp.type === 'RESISTOR' && (
-        <text className="part-value part-value--strong" x={part.width / 2} y={part.height + 12} textAnchor="middle">
-          {comp.params.resistance === undefined || comp.params.resistance === ''
-            ? '—'
-            : `${comp.params.resistance}Ω`}
-        </text>
+      {(comp.type === 'RESISTOR' || comp.type === 'POTENTIOMETER') && (
+        <EditableValue
+          comp={comp}
+          paramKey="resistance"
+          unit="Ω"
+          x={part.width / 2}
+          y={part.height + 12}
+          value={comp.params.resistance}
+        />
       )}
-      {useAsset && comp.type === 'CAPACITOR' && (
-        <text className="part-value part-value--strong" x={part.width / 2} y={part.height + 12} textAnchor="middle">
-          {comp.params.capacitance === undefined || comp.params.capacitance === ''
-            ? '—'
-            : `${comp.params.capacitance}µF`}
+      {(comp.type === 'CAPACITOR' || comp.type === 'ELECTROLYTIC') && (
+        <EditableValue
+          comp={comp}
+          paramKey="capacitance"
+          unit="µF"
+          x={part.width / 2}
+          y={part.height + 12}
+          value={comp.params.capacitance}
+        />
+      )}
+      {comp.type === 'CLOCK' && (
+        <EditableValue comp={comp} paramKey="freq" unit="Hz" x={42} y={62} value={comp.params.freq} />
+      )}
+      {useAsset && (comp.type === 'SWITCH' || comp.type === 'LOGIC_SWITCH') && (
+        <text className="part-value" x={part.width / 2} y={part.height + 12} textAnchor="middle">
+          {comp.state?.closed ? '1 / 闭合' : '0 / 断开'}
         </text>
       )}
       <text className="part-label" x={0} y={-9}>
@@ -342,9 +415,6 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
             d="M0 14 H18 L22 6 L30 22 L38 6 L46 22 L54 6 L62 22 L66 14 H84"
             className="passive-lead"
           />
-          <text className="part-value" x={42} y={36} textAnchor="middle">
-            {formatValue(comp.params.resistance, 'Ω')}
-          </text>
         </>
       );
     case 'capacitor':
@@ -352,9 +422,24 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
         <>
           <path d="M0 20 H32 M52 20 H84" className="passive-lead" />
           <path d="M32 6 V34 M52 6 V34" className="passive-body" />
-          <text className="part-value" x={42} y={46} textAnchor="middle">
-            {formatValue(comp.params.capacitance, 'µF')}
-          </text>
+        </>
+      );
+    case 'electrolytic':
+      return (
+        <>
+          <path d="M0 20 H32 M52 20 H84" className="passive-lead" />
+          <path d="M32 6 V34" className="passive-body" />
+          <path d="M56 6 Q48 20 56 34" className="passive-body" />
+          <path d="M24 8 H34 M29 3 V13" className="passive-lead" />
+        </>
+      );
+    case 'potentiometer':
+      return (
+        <>
+          <path d="M0 28 H24 M60 28 H84" className="passive-lead" />
+          <rect x={24} y={20} width={36} height={16} rx={2} className="passive-body" />
+          <path d="M42 0 V14" className="passive-lead" />
+          <path d="M37 12 L42 20 L47 12 Z" className="passive-body" />
         </>
       );
     case 'inductor':
@@ -461,9 +546,6 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
         <>
           <rect x={12} y={10} width={60} height={44} rx={8} className="clock-body" />
           <path d="M22 38 H30 V20 H42 V38 H54 V20 H62" className="clock-wave" />
-          <text className="part-value" x={42} y={62} textAnchor="middle">
-            {formatValue(comp.params.freq, 'Hz')}
-          </text>
         </>
       );
     case 'power-vcc':

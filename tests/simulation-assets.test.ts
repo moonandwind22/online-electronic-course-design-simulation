@@ -15,8 +15,8 @@ const contract = JSON.parse(
 ) as { parts: ContractPart[] };
 
 describe('编辑器仿真符号契约', () => {
-  it('78 款器件都有仿真符号，且尺寸与 parts.json 一致', () => {
-    expect(contract.parts).toHaveLength(78);
+  it('79 款器件都有仿真符号，且尺寸与 parts.json 一致', () => {
+    expect(contract.parts).toHaveLength(79);
     for (const part of contract.parts) {
       const svg = simulationSymbol(part.type);
       expect(svg, part.type).toBeTruthy();
@@ -32,9 +32,9 @@ describe('编辑器仿真符号契约', () => {
     }
   });
 
-  it('55 款数字芯片都有 96×60 小封装缩略图', () => {
+  it('56 款数字芯片都有 96×60 小封装缩略图', () => {
     const chips = PARTS.filter((part) => part.symbol === 'chip');
-    expect(chips).toHaveLength(55);
+    expect(chips).toHaveLength(56);
     for (const chip of chips) {
       const asset = partSvgAssets(chip.type);
       expect(asset, chip.type).toBeTruthy();

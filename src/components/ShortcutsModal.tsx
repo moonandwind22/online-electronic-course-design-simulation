@@ -2,7 +2,8 @@ import { X } from 'lucide-react';
 import { useUiStore } from '../store/useUiStore';
 
 const SHORTCUTS: Array<[string, string]> = [
-  ['空格 + 拖拽', '平移画布'],
+  ['空格', '切换到选择工具'],
+  ['中键拖拽', '平移画布'],
   ['滚轮', '以光标为中心缩放'],
   ['F', '适配全部器件'],
   ['点击引脚', '开始 / 完成连线'],

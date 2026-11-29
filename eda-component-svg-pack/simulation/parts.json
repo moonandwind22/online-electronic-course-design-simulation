@@ -1,7 +1,7 @@
 {
   "source": "src/parts/digitalChips.ts + src/parts/registry.ts",
-  "chipCount": 55,
-  "partCount": 78,
+  "chipCount": 56,
+  "partCount": 79,
   "chips": [
     {
       "type": "74LS00",
@@ -16507,9 +16507,9 @@
         {
           "id": "GND",
           "name": "GND",
-          "x": 40,
-          "y": 62,
-          "dir": "down",
+          "x": 80,
+          "y": 30,
+          "dir": "right",
           "kind": "power"
         }
       ],
@@ -16840,24 +16840,24 @@
         "mcs51"
       ],
       "symbol": "clock",
-      "width": 100,
+      "width": 84,
       "height": 64,
       "pins": [
         {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 32,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
           "id": "OUT",
           "name": "OUT",
-          "x": 100,
+          "x": 84,
           "y": 32,
           "dir": "right",
           "kind": "output"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 50,
-          "y": 64,
-          "dir": "down",
-          "kind": "power"
         }
       ],
       "params": [
@@ -17596,6 +17596,103 @@
         "gate",
         "xnor",
         "xnor2"
+      ]
+    },
+    {
+      "type": "NE555",
+      "name": "NE555",
+      "subtitle": "定时器",
+      "category": "逻辑门",
+      "domains": [
+        "digital",
+        "mcs51",
+        "stm32"
+      ],
+      "symbol": "chip",
+      "width": 150,
+      "height": 136,
+      "pins": [
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "TRIG",
+          "name": "TRIG",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "RESET",
+          "name": "RESET",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "8",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "DIS",
+          "name": "DIS",
+          "number": "7",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "THR",
+          "name": "THR",
+          "number": "6",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "CTRL",
+          "name": "CTRL",
+          "number": "5",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "U",
+      "description": "NE555 定时器，DIP-8。当前提供封装与画布符号，仿真模型待接入。",
+      "tags": [
+        "timer",
+        "555",
+        "ne555"
       ]
     }
   ]

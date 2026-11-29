@@ -79,7 +79,6 @@ export function Canvas({ netlist }: CanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<DragState | null>(null);
-  const spaceRef = useRef(false);
   const [cursor, setCursor] = useState<Point | null>(null);
   const [wireStart, setWireStart] = useState<{ componentId: string; pinId: string; point: Point } | null>(null);
   const [marquee, setMarquee] = useState<{ start: Point; current: Point } | null>(null);
@@ -195,7 +194,10 @@ export function Canvas({ netlist }: CanvasProps) {
       if (typing) return;
       if (e.code === 'Space') {
         e.preventDefault();
-        spaceRef.current = true;
+        setTool('select');
+        setWireStart(null);
+        setHoverWireId(null);
+        return;
       }
       if (e.key === 'Escape') {
         if (wireStart) {
@@ -213,14 +215,9 @@ export function Canvas({ netlist }: CanvasProps) {
       }
       if (e.key.toLowerCase() === 'f') window.dispatchEvent(new Event('ecs:fit'));
     };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') spaceRef.current = false;
-    };
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
     };
   }, [tool, wireStart, setTool]);
 
@@ -379,7 +376,7 @@ export function Canvas({ netlist }: CanvasProps) {
   };
 
   const handleBackgroundDown = (e: ReactPointerEvent) => {
-    if (e.button === 1 || spaceRef.current) {
+    if (e.button === 1) {
       e.preventDefault();
       startPan(e);
       return;
@@ -497,7 +494,7 @@ export function Canvas({ netlist }: CanvasProps) {
     }
   };
 
-  const cursorStyle = dragRef.current?.mode === 'pan' ? 'grabbing' : spaceRef.current ? 'grab' : tool === 'wire' ? 'crosshair' : 'default';
+  const cursorStyle = dragRef.current?.mode === 'pan' ? 'grabbing' : tool === 'wire' ? 'crosshair' : 'default';
 
   const selectedOne = selection.components.length === 1 ? doc.components.find((c) => c.id === selection.components[0]) : null;
   const selectedPart = selectedOne ? partMap.get(selectedOne.id) : null;
@@ -600,7 +597,7 @@ export function Canvas({ netlist }: CanvasProps) {
       </svg>
 
       <div className="canvas-toolbar">
-        <button className={`tool-btn ${tool === 'select' ? 'is-active' : ''}`} onClick={() => setTool('select')} title="选择 (Esc)">
+        <button className={`tool-btn ${tool === 'select' ? 'is-active' : ''}`} onClick={() => setTool('select')} title="选择 (空格)">
           <MousePointer2 className="icon" />
         </button>
         <button className={`tool-btn ${tool === 'wire' ? 'is-active' : ''}`} onClick={() => setTool('wire')} title="连线 (点击引脚)">

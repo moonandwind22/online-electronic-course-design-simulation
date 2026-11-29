@@ -47,14 +47,13 @@ interface SvgAssetMeta {
   largePins: SvgPinAnchor[];
 }
 
-/** 去掉资产包内固定的参考位号（U1/R1…），画布上使用元件自身的动态位号。 */
-function stripReference(markup: string): string {
+/** 去掉资产包内的位号、型号与说明小字；画布只保留图形和元件自身的位号。 */
+function stripMarkings(markup: string): string {
   const start = markup.indexOf('<g id="reference-and-markings"');
   if (start < 0) return markup;
   const end = markup.indexOf('<g id="pins"', start);
   if (end < 0) return markup;
-  const group = markup.slice(start, end).replace(/<text\b[^>]*text-anchor="start"[^>]*>[^<]*<\/text>/, '');
-  return markup.slice(0, start) + group + markup.slice(end);
+  return markup.slice(0, start) + markup.slice(end);
 }
 
 function parseLargeSvg(markup: string): Omit<SvgAssetMeta, 'canvasLarge'> {
@@ -78,7 +77,7 @@ function parseLargeSvg(markup: string): Omit<SvgAssetMeta, 'canvasLarge'> {
 }
 
 function largeAsset(large: string): { large: string } & SvgAssetMeta {
-  return { large, ...parseLargeSvg(large), canvasLarge: stripReference(large) };
+  return { large, ...parseLargeSvg(large), canvasLarge: stripMarkings(large) };
 }
 
 const LARGE_ASSETS: Record<string, { large: string } & SvgAssetMeta> = {
@@ -100,14 +99,14 @@ const PART_ASSET_SLUG: Record<string, string> = {
   '74HC32': '74hc32-dip14',
   '74HC595': '74hc595-dip16',
   '74HC86': '74hc86-dip14',
-  '74LS00': '74ls00-nand',
+  '74LS00': '74ls00-dip14',
   '74LS02': '74ls02-dip14',
   '74LS03': '74ls03-dip14',
   '74LS04': '74ls04-dip14',
   '74LS05': '74ls05-dip14',
   '74LS06': '74ls06-dip14',
   '74LS07': '74ls07-dip14',
-  '74LS08': '74ls08-and',
+  '74LS08': '74ls08-dip14',
   '74LS09': '74ls09-dip14',
   '74LS10': '74ls10-dip14',
   '74LS11': '74ls11-dip14',
@@ -135,7 +134,7 @@ const PART_ASSET_SLUG: Record<string, string> = {
   '74LS28': '74ls28-dip14',
   '74LS283': '74ls283-dip16',
   '74LS30': '74ls30-dip14',
-  '74LS32': '74ls32-or',
+  '74LS32': '74ls32-dip14',
   '74LS33': '74ls33-dip14',
   '74LS37': '74ls37-dip14',
   '74LS373': '74ls373-dip20',
@@ -146,8 +145,9 @@ const PART_ASSET_SLUG: Record<string, string> = {
   '74LS48': '74ls48-dip16',
   '74LS74': '74ls74-dip14',
   '74LS85': '74ls85-dip16',
-  '74LS86': '74ls86-xor',
+  '74LS86': '74ls86-dip14',
   'CD4017': 'cd4017-dip16',
+  'NE555': 'ne555-dip8',
   // 简易逻辑门
   AND2: 'and2',
   OR2: 'or2',

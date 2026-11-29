@@ -56,7 +56,8 @@ export function buildDigitalExample(): CircuitDoc {
         from: ['CLK1', 'GND'],
         to: ['PWR2', '1'],
         points: [
-          { x: 150, y: 364 },
+          { x: 100, y: 332 },
+          { x: 100, y: 390 },
           { x: 150, y: 390 },
         ],
       },

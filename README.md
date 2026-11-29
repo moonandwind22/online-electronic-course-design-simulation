@@ -58,10 +58,13 @@ src/
 
 - 项目中芯片与外设的**预览小封装**（`eda-component-svg-pack/assets/current`、`assets/extended`）、**大封装原理图**（`assets/large-schematic`）与**编辑器仿真符号**（`assets/simulation`）严格使用上传资产包内的 SVG 源文件，不允许使用手绘替代图标或外部图片。
 - **画布芯片外观使用仿真符号**：`assets/simulation/chips/*.svg` 由编辑器 `PartDef` 直接生成，`viewBox`、引脚 ID、方向与连接坐标同 `simulation/parts.json` 完全一致；连线热区与电平圆点仍由 [PartView.tsx](file:///workspace/src/features/editor/PartView.tsx) 的 `PinDef` 生成。
-- **器件库预览小封装**：55 款数字芯片均已补齐 96×60 小封装缩略图（`assets/current/chips`），器件库优先显示该样式；PROBE、VCC、GND、VSRC 等没有小封装的基础符号用 `assets/simulation` 兜底，不再显示手绘通用图标。
+- **器件库预览小封装**：56 款数字芯片均已补齐 96×60 小封装缩略图（`assets/current/chips`），其中 74LS00/08/32/86 也改为深色 DIP 缩略图；PROBE、VCC、GND、VSRC 等没有小封装的基础符号用 `assets/simulation` 兜底。
 - **简易逻辑门分类**：新增 AND2、OR2、NOT、NAND2、XOR2、XNOR2 六款通用门；器件库缩略图位于 `assets/current/gates`，画布仿真符号位于 `assets/simulation/basic`，均按上传示例的单一门形绘制。
+- **NE555**：新增 NE555 定时器（DIP-8），小封装使用深色 DIP 缩略图，画布使用与其他芯片一致的仿真符号。
 - **逻辑门芯片去重**：`逻辑门` 分类隐藏开集、CMOS、施密特、缓冲等重复变体（74LS03/05/06/07/09/28/33/37/38/126/132/136/240/241、74HC00/02/08/14/32/86），保留 74LS00/02/04/08/32/86/266、多输入门 74LS10/11/20/21/30，以及缓冲/收发器 74LS125/244/245；被隐藏型号仍可按型号解析已有工程。
-- 仿真符号契约共 78 款（55 芯片 + 18 基础器件 + 5 款新增简易门，NAND2 已存在）。
+- **画布封装文字**：电阻、电容、电感、二极管、LED、开关的大封装已去掉型号与说明小字，只保留图形；元件位号和电阻/电容值以深色文字显示。
+- **引脚与交互**：时钟源、蜂鸣器改为左右横向引脚，时钟源右引脚贴近方框；空格切换到选择工具，中键拖拽平移画布；器件移动判定框与选中虚线框一致。
+- 仿真符号契约共 79 款（56 芯片 + 18 基础器件 + 5 款新增简易门，NAND2 已存在）。
 - 带运行状态的器件（七段数码管、按键、逻辑开关、蜂鸣器、探针、LED、开关、51/STM32 板卡）在画布上保留原生动态绘制；检查器统一提供仿真符号预览。
 - 运行资源副本位于 `public/simulation-assets/`，与 `eda-component-svg-pack/assets/simulation/` 保持同步；总预览页为 `public/simulation.html`（线上 `/simulation.html`）。
 - 新增或替换器件时，必须先在资产包中补齐同型号 SVG，更新 `simulation/parts.json` 与 `manifest.json` 后再接入 `src/parts/simulationAssets.ts`，不得以其他型号的图替代。

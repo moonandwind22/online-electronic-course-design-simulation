@@ -98,6 +98,15 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
       data-component={comp.id}
       onPointerDown={(e) => onPartPointerDown(e, comp)}
     >
+      <rect
+        x={-6}
+        y={-16}
+        width={part.width + 12}
+        height={part.height + 22}
+        rx={10}
+        fill="none"
+        pointerEvents="all"
+      />
       {selected && (
         <rect
           x={-6}
@@ -118,6 +127,20 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
         />
       ) : (
         body
+      )}
+      {useAsset && comp.type === 'RESISTOR' && (
+        <text className="part-value part-value--strong" x={part.width / 2} y={part.height + 12} textAnchor="middle">
+          {comp.params.resistance === undefined || comp.params.resistance === ''
+            ? '—'
+            : `${comp.params.resistance}Ω`}
+        </text>
+      )}
+      {useAsset && comp.type === 'CAPACITOR' && (
+        <text className="part-value part-value--strong" x={part.width / 2} y={part.height + 12} textAnchor="middle">
+          {comp.params.capacitance === undefined || comp.params.capacitance === ''
+            ? '—'
+            : `${comp.params.capacitance}µF`}
+        </text>
       )}
       <text className="part-label" x={0} y={-9}>
         {comp.label}
@@ -412,10 +435,10 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
       const sounding = lv('IN') === 1;
       return (
         <>
-          <circle cx={38} cy={34} r={17} className="buzzer-body" />
-          <path d="M22 24 Q14 34 22 44" className={sounding ? 'buzzer-wave is-on' : 'buzzer-wave'} />
-          <path d="M54 24 Q62 34 54 44" className={sounding ? 'buzzer-wave is-on' : 'buzzer-wave'} />
-          <text className="part-value" x={38} y={56} textAnchor="middle">
+          <circle cx={40} cy={32} r={17} className="buzzer-body" />
+          <path d="M24 22 Q16 32 24 42" className={sounding ? 'buzzer-wave is-on' : 'buzzer-wave'} />
+          <path d="M56 22 Q64 32 56 42" className={sounding ? 'buzzer-wave is-on' : 'buzzer-wave'} />
+          <text className="part-value" x={40} y={56} textAnchor="middle">
             {sounding ? '发声' : '静音'}
           </text>
         </>
@@ -438,7 +461,7 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
         <>
           <rect x={12} y={10} width={60} height={44} rx={8} className="clock-body" />
           <path d="M22 38 H30 V20 H42 V38 H54 V20 H62" className="clock-wave" />
-          <text className="part-value" x={50} y={62} textAnchor="middle">
+          <text className="part-value" x={42} y={62} textAnchor="middle">
             {formatValue(comp.params.freq, 'Hz')}
           </text>
         </>

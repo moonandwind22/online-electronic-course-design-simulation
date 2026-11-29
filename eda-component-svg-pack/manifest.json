@@ -2231,6 +2231,70 @@
       ],
       "detail": "",
       "file": "assets/current/gates/xnor2.svg"
+    },
+    {
+      "slug": "74ls00-dip14",
+      "name": "四组二输入与非门",
+      "model": "74LS00",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS00",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls00-dip14.svg"
+    },
+    {
+      "slug": "74ls08-dip14",
+      "name": "四组二输入与门",
+      "model": "74LS08",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS08",
+      "sub": "AND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls08-dip14.svg"
+    },
+    {
+      "slug": "74ls32-dip14",
+      "name": "四组二输入或门",
+      "model": "74LS32",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS32",
+      "sub": "OR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls32-dip14.svg"
+    },
+    {
+      "slug": "74ls86-dip14",
+      "name": "四组二输入异或门",
+      "model": "74LS86",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS86",
+      "sub": "XOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls86-dip14.svg"
     }
   ],
   "schematic_symbol_ids": [
@@ -11631,9 +11695,9 @@
         {
           "id": "GND",
           "name": "GND",
-          "x": 40,
-          "y": 62,
-          "dir": "down",
+          "x": 80,
+          "y": 30,
+          "dir": "right",
           "kind": "power"
         }
       ]
@@ -11853,25 +11917,25 @@
       "symbol": "clock",
       "file": "assets/simulation/basic/clock.svg",
       "public": "/simulation-assets/basic/clock.svg",
-      "width": 100,
+      "width": 84,
       "height": 64,
       "pin_count": 2,
       "pins": [
         {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 32,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
           "id": "OUT",
           "name": "OUT",
-          "x": 100,
+          "x": 84,
           "y": 32,
           "dir": "right",
           "kind": "output"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 50,
-          "y": 64,
-          "dir": "down",
-          "kind": "power"
         }
       ]
     },
@@ -12512,6 +12576,91 @@
           "y": 28,
           "dir": "right",
           "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "NE555",
+      "name": "NE555",
+      "subtitle": "定时器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/ne555.svg",
+      "public": "/simulation-assets/chips/ne555.svg",
+      "width": 150,
+      "height": 136,
+      "pin_count": 8,
+      "pins": [
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "TRIG",
+          "name": "TRIG",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "RESET",
+          "name": "RESET",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "8",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "DIS",
+          "name": "DIS",
+          "number": "7",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "THR",
+          "name": "THR",
+          "number": "6",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "CTRL",
+          "name": "CTRL",
+          "number": "5",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
         }
       ]
     }

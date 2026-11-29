@@ -154,6 +154,12 @@ select {
   font-size: 7.5px;
 }
 
+.part-value--strong {
+  fill: var(--golden-foreground);
+  font-size: 8px;
+  font-weight: 600;
+}
+
 .part-selected {
   fill: none;
   stroke: var(--golden-chart-5);

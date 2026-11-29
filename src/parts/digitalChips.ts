@@ -926,4 +926,18 @@ export const DIGITAL_CHIPS: DigitalChipSpec[] = [
   quad2('74HC08', '74HC08', '四组二输入与门（CMOS）', 'and'),
   quad2('74HC32', '74HC32', '四组二输入或门（CMOS）', 'or'),
   quad2('74HC86', '74HC86', '四组二输入异或门（CMOS）', 'xor'),
+
+  // 定时器
+  {
+    type: 'NE555',
+    name: 'NE555',
+    subtitle: '定时器',
+    category: '逻辑门',
+    description: 'NE555 定时器，DIP-8。当前提供封装与画布符号，仿真模型待接入。',
+    tags: ['timer', '555', 'ne555'],
+    domains: DOMAINS,
+    left: [pw('GND'), inp('TRIG'), out('OUT'), inp('RESET')],
+    right: [pw('VCC'), p('DIS'), inp('THR'), inp('CTRL')],
+    model: { kind: 'gates', gates: [] },
+  },
 ];

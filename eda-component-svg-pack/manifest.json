@@ -2135,6 +2135,102 @@
       ],
       "detail": "",
       "file": "assets/current/chips/74hc86-dip14.svg"
+    },
+    {
+      "slug": "and2",
+      "name": "二输入与门",
+      "model": "AND2",
+      "category": "简易逻辑门",
+      "package": "GATE",
+      "kind": "gate",
+      "label": "AND2",
+      "sub": "AND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/gates/and2.svg"
+    },
+    {
+      "slug": "or2",
+      "name": "二输入或门",
+      "model": "OR2",
+      "category": "简易逻辑门",
+      "package": "GATE",
+      "kind": "gate",
+      "label": "OR2",
+      "sub": "OR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/gates/or2.svg"
+    },
+    {
+      "slug": "not",
+      "name": "非门",
+      "model": "NOT",
+      "category": "简易逻辑门",
+      "package": "GATE",
+      "kind": "gate",
+      "label": "NOT",
+      "sub": "NOT",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/gates/not.svg"
+    },
+    {
+      "slug": "nand2",
+      "name": "二输入与非门",
+      "model": "NAND2",
+      "category": "简易逻辑门",
+      "package": "GATE",
+      "kind": "gate",
+      "label": "NAND2",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/gates/nand2.svg"
+    },
+    {
+      "slug": "xor2",
+      "name": "二输入异或门",
+      "model": "XOR2",
+      "category": "简易逻辑门",
+      "package": "GATE",
+      "kind": "gate",
+      "label": "XOR2",
+      "sub": "XOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/gates/xor2.svg"
+    },
+    {
+      "slug": "xnor2",
+      "name": "二输入同或门",
+      "model": "XNOR2",
+      "category": "简易逻辑门",
+      "package": "GATE",
+      "kind": "gate",
+      "label": "XNOR2",
+      "sub": "XNOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/gates/xnor2.svg"
     }
   ],
   "schematic_symbol_ids": [
@@ -12239,6 +12335,183 @@
           "y": 372,
           "dir": "right",
           "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "AND2",
+      "name": "AND2",
+      "subtitle": "二输入与门",
+      "symbol": "and",
+      "file": "assets/simulation/basic/and2.svg",
+      "public": "/simulation-assets/basic/and2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "OR2",
+      "name": "OR2",
+      "subtitle": "二输入或门",
+      "symbol": "or",
+      "file": "assets/simulation/basic/or2.svg",
+      "public": "/simulation-assets/basic/or2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "NOT",
+      "name": "NOT",
+      "subtitle": "非门",
+      "symbol": "not",
+      "file": "assets/simulation/basic/not.svg",
+      "public": "/simulation-assets/basic/not.svg",
+      "width": 64,
+      "height": 56,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 64,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "XOR2",
+      "name": "XOR2",
+      "subtitle": "二输入异或门",
+      "symbol": "xor",
+      "file": "assets/simulation/basic/xor2.svg",
+      "public": "/simulation-assets/basic/xor2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "XNOR2",
+      "name": "XNOR2",
+      "subtitle": "二输入同或门",
+      "symbol": "xnor",
+      "file": "assets/simulation/basic/xnor2.svg",
+      "public": "/simulation-assets/basic/xnor2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
         }
       ]
     }

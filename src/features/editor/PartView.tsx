@@ -22,6 +22,8 @@ const LEVEL_CLASS: Record<string, string> = {
 
 const isLabeled = (part: PartDef) => part.symbol === 'chip' || part.symbol === 'board' || part.symbol === 'sevenseg';
 
+const SIMPLE_GATE_TYPES = new Set(['AND2', 'OR2', 'NOT', 'NAND2', 'XOR2', 'XNOR2']);
+
 interface AssetTransform {
   sx: number;
   sy: number;
@@ -81,7 +83,8 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
   if (comp.rot) transform += ` rotate(${comp.rot} ${cx} ${cy})`;
   if (comp.mirror) transform += ` translate(${part.width} 0) scale(-1 1)`;
 
-  const sim = part.symbol === 'chip' ? simulationSymbol(comp.type) : undefined;
+  const simType = part.symbol === 'chip' || SIMPLE_GATE_TYPES.has(comp.type);
+  const sim = simType ? simulationSymbol(comp.type) : undefined;
   const useSim = Boolean(sim);
   const asset = useSim ? undefined : partSvgAssets(comp.type);
   const assetTransform = asset ? canvasAssetTransform(part, asset) : null;
@@ -250,6 +253,52 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
         </>
       );
     }
+    case 'and':
+      return (
+        <>
+          <path d="M10 8H38Q64 8 64 28Q64 48 38 48H10Z" className="gate-body" />
+          <text className="gate-label" x={30} y={31}>
+            &amp;
+          </text>
+        </>
+      );
+    case 'or':
+      return (
+        <>
+          <path d="M10 8Q20 28 10 48Q34 48 64 28Q34 8 10 8Z" className="gate-body" />
+          <text className="gate-label" x={30} y={31}>
+            ≥1
+          </text>
+        </>
+      );
+    case 'not':
+      return (
+        <>
+          <path d="M12 8L50 28L12 48Z" className="gate-body" />
+          <circle cx={54} cy={28} r={4} className="gate-bubble" />
+        </>
+      );
+    case 'xor':
+      return (
+        <>
+          <path d="M10 8Q20 28 10 48Q34 48 64 28Q34 8 10 8Z" className="gate-body" />
+          <path d="M4 8Q14 28 4 48" className="gate-body" />
+          <text className="gate-label" x={30} y={31}>
+            =1
+          </text>
+        </>
+      );
+    case 'xnor':
+      return (
+        <>
+          <path d="M10 8Q20 28 10 48Q34 48 64 28Q34 8 10 8Z" className="gate-body" />
+          <path d="M4 8Q14 28 4 48" className="gate-body" />
+          <circle cx={68} cy={28} r={4.5} className="gate-bubble" />
+          <text className="gate-label" x={30} y={31}>
+            =1
+          </text>
+        </>
+      );
     case 'nand':
       return (
         <>

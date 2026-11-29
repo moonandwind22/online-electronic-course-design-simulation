@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 60" width="96" height="60" fill="none" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" role="img" aria-labelledby="title-not desc-not" data-component="not">
+  <title id="title-not">NOT · 非门</title>
+  <desc id="desc-not">非门，NOT，简易逻辑门。统一 EDA 封装风格，可编辑矢量。</desc>
+  <g id="terminals" ><path d="M7 30L30 30" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2" /><path d="M77 30L89 30" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2" /></g><g id="logic-symbol" ><path d="M30 12L67 30L30 48Z" fill="var(--eda-soft,#F1F5F9)" stroke="var(--eda-ink,currentColor)" stroke-width="2.2" /><circle cx="73" cy="30" r="4" fill="var(--eda-soft,#F1F5F9)" stroke="var(--eda-ink,currentColor)" stroke-width="2.2" /></g><g id="pin-markers" ><circle cx="7" cy="30" r="1.6" fill="var(--eda-ink,currentColor)" stroke="none" stroke-width="0" /></g>
+</svg>

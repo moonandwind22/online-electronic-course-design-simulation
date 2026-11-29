@@ -905,6 +905,7 @@ body.is-resizing-rows * {
 
 .part-symbol--asset {
   height: 34px;
+  --eda-soft: var(--golden-muted);
 }
 
 .part-symbol--asset .part-symbol-svg,

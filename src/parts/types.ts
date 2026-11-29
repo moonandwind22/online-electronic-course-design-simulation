@@ -13,6 +13,11 @@ export type PartSymbol =
   | 'source'
   | 'switch'
   | 'clock'
+  | 'and'
+  | 'or'
+  | 'not'
+  | 'xor'
+  | 'xnor'
   | 'nand'
   | 'buzzer'
   | 'probe'
@@ -56,4 +61,6 @@ export interface PartDef {
   prefix: string;
   description: string;
   tags?: string[];
+  /** 功能重复的变体不在器件库展示，但仍可按型号解析已有工程。 */
+  hidden?: boolean;
 }

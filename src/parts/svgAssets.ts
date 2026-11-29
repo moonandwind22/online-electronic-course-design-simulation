@@ -148,8 +148,14 @@ const PART_ASSET_SLUG: Record<string, string> = {
   '74LS85': '74ls85-dip16',
   '74LS86': '74ls86-xor',
   'CD4017': 'cd4017-dip16',
+  // 简易逻辑门
+  AND2: 'and2',
+  OR2: 'or2',
+  NOT: 'not',
+  NAND2: 'nand2',
+  XOR2: 'xor2',
+  XNOR2: 'xnor2',
   // 基础与显示器件
-  NAND2: '74ls00-nand',
   SEVENSEG: 'seven-segment-1digit',
   LED: 'led-5mm-red',
   BUTTON: 'tactile-button-6mm',

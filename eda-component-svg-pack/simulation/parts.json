@@ -1,7 +1,7 @@
 {
   "source": "src/parts/digitalChips.ts + src/parts/registry.ts",
   "chipCount": 55,
-  "partCount": 73,
+  "partCount": 78,
   "chips": [
     {
       "type": "74LS00",
@@ -17369,6 +17369,233 @@
         "stm32",
         "mcu",
         "bluepill"
+      ]
+    },
+    {
+      "type": "AND2",
+      "name": "AND2",
+      "subtitle": "二输入与门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "and",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入与门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "and",
+        "and2"
+      ]
+    },
+    {
+      "type": "OR2",
+      "name": "OR2",
+      "subtitle": "二输入或门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "or",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入或门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "or",
+        "or2"
+      ]
+    },
+    {
+      "type": "NOT",
+      "name": "NOT",
+      "subtitle": "非门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "not",
+      "width": 64,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 64,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准非门（反相器），输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "not",
+        "not"
+      ]
+    },
+    {
+      "type": "XOR2",
+      "name": "XOR2",
+      "subtitle": "二输入异或门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "xor",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入异或门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "xor",
+        "xor2"
+      ]
+    },
+    {
+      "type": "XNOR2",
+      "name": "XNOR2",
+      "subtitle": "二输入同或门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "xnor",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入同或门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "xnor",
+        "xnor2"
       ]
     }
   ]

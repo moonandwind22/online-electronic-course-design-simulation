@@ -91,18 +91,110 @@ export function chipToPart(spec: DigitalChipSpec): PartDef {
   };
 }
 
-export const CHIP_PARTS: PartDef[] = DIGITAL_CHIPS.map(chipToPart);
+/** 基本逻辑功能重复的变体：保留最常用型号，其余仅在工程兼容时按型号解析。 */
+const HIDDEN_CHIP_TYPES = new Set([
+  // NAND 变体（开集、缓冲、施密特）
+  '74LS03',
+  '74LS37',
+  '74LS38',
+  '74LS132',
+  // AND 开集
+  '74LS09',
+  // NOR 变体（缓冲、开集）
+  '74LS28',
+  '74LS33',
+  // NOT 变体（开集、高压开集、施密特）
+  '74LS05',
+  '74LS06',
+  '74HC14',
+  // XOR 开集
+  '74LS136',
+  // CMOS 变体
+  '74HC00',
+  '74HC02',
+  '74HC08',
+  '74HC32',
+  '74HC86',
+  // 缓冲器/三态缓冲器重复型号
+  '74LS07',
+  '74LS126',
+  '74LS240',
+  '74LS241',
+]);
+
+export const CHIP_PARTS: PartDef[] = DIGITAL_CHIPS.map(chipToPart).map((part) =>
+  HIDDEN_CHIP_TYPES.has(part.type) ? { ...part, hidden: true } : part,
+);
 
 // ---------- 器件定义 ----------
 
 export const PARTS: PartDef[] = [
   ...CHIP_PARTS,
-  // —— 通用门 ——
+  // —— 简易逻辑门 ——
+  def({
+    type: 'AND2',
+    name: 'AND2',
+    subtitle: '二输入与门',
+    category: '简易逻辑门',
+    domains: ['digital'],
+    symbol: 'and',
+    width: 76,
+    height: 56,
+    pins: [
+      pin('A', 'A', 0, 16, 'left', 'input'),
+      pin('B', 'B', 0, 40, 'left', 'input'),
+      pin('Y', 'Y', 76, 28, 'right', 'output'),
+    ],
+    params: [],
+    defaults: {},
+    prefix: 'Q',
+    description: '标准二输入与门，输入悬空按高电平处理。',
+    tags: ['gate', 'and', '逻辑'],
+  }),
+  def({
+    type: 'OR2',
+    name: 'OR2',
+    subtitle: '二输入或门',
+    category: '简易逻辑门',
+    domains: ['digital'],
+    symbol: 'or',
+    width: 76,
+    height: 56,
+    pins: [
+      pin('A', 'A', 0, 16, 'left', 'input'),
+      pin('B', 'B', 0, 40, 'left', 'input'),
+      pin('Y', 'Y', 76, 28, 'right', 'output'),
+    ],
+    params: [],
+    defaults: {},
+    prefix: 'Q',
+    description: '标准二输入或门，输入悬空按高电平处理。',
+    tags: ['gate', 'or', '逻辑'],
+  }),
+  def({
+    type: 'NOT',
+    name: 'NOT',
+    subtitle: '非门',
+    category: '简易逻辑门',
+    domains: ['digital'],
+    symbol: 'not',
+    width: 64,
+    height: 56,
+    pins: [
+      pin('A', 'A', 0, 28, 'left', 'input'),
+      pin('Y', 'Y', 64, 28, 'right', 'output'),
+    ],
+    params: [],
+    defaults: {},
+    prefix: 'Q',
+    description: '标准非门（反相器），输入悬空按高电平处理。',
+    tags: ['gate', 'not', '逻辑'],
+  }),
   def({
     type: 'NAND2',
     name: 'NAND2',
     subtitle: '二输入与非门',
-    category: '逻辑门',
+    category: '简易逻辑门',
     domains: ['digital'],
     symbol: 'nand',
     width: 76,
@@ -117,6 +209,46 @@ export const PARTS: PartDef[] = [
     prefix: 'Q',
     description: '标准二输入与非门，输入悬空按高电平处理。',
     tags: ['gate', 'nand', '逻辑'],
+  }),
+  def({
+    type: 'XOR2',
+    name: 'XOR2',
+    subtitle: '二输入异或门',
+    category: '简易逻辑门',
+    domains: ['digital'],
+    symbol: 'xor',
+    width: 76,
+    height: 56,
+    pins: [
+      pin('A', 'A', 0, 16, 'left', 'input'),
+      pin('B', 'B', 0, 40, 'left', 'input'),
+      pin('Y', 'Y', 76, 28, 'right', 'output'),
+    ],
+    params: [],
+    defaults: {},
+    prefix: 'Q',
+    description: '标准二输入异或门，输入悬空按高电平处理。',
+    tags: ['gate', 'xor', '逻辑'],
+  }),
+  def({
+    type: 'XNOR2',
+    name: 'XNOR2',
+    subtitle: '二输入同或门',
+    category: '简易逻辑门',
+    domains: ['digital'],
+    symbol: 'xnor',
+    width: 76,
+    height: 56,
+    pins: [
+      pin('A', 'A', 0, 16, 'left', 'input'),
+      pin('B', 'B', 0, 40, 'left', 'input'),
+      pin('Y', 'Y', 76, 28, 'right', 'output'),
+    ],
+    params: [],
+    defaults: {},
+    prefix: 'Q',
+    description: '标准二输入同或门，输入悬空按高电平处理。',
+    tags: ['gate', 'xnor', '逻辑'],
   }),
 
   // —— 显示与指示 ——
@@ -440,9 +572,10 @@ export const getPart = (type: string): PartDef | undefined => byType.get(type);
 export const allParts = (): PartDef[] => PARTS;
 
 export const partsForDomain = (domain: Domain): PartDef[] =>
-  PARTS.filter((p) => p.domains === 'all' || p.domains.includes(domain));
+  PARTS.filter((p) => !p.hidden && (p.domains === 'all' || p.domains.includes(domain)));
 
 export const CATEGORY_ORDER = [
+  '简易逻辑门',
   '逻辑门',
   '触发器',
   '计数器',

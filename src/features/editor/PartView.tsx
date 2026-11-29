@@ -31,6 +31,7 @@ interface AssetTransform {
 
 /** 把资产包大封装的引脚锚点对齐到画布器件引脚坐标。 */
 function canvasAssetTransform(part: PartDef, asset: PartSvgAssets): AssetTransform | null {
+  if (!asset.largePins || !asset.largeWidth) return null;
   if (part.pins.some((p) => p.dir === 'up' || p.dir === 'down')) return null;
   const appLeft = part.pins.filter((p) => p.dir === 'left').sort((a, b) => a.y - b.y);
   const appRight = part.pins.filter((p) => p.dir === 'right').sort((a, b) => a.y - b.y);
@@ -84,7 +85,7 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
   const useSim = Boolean(sim);
   const asset = useSim ? undefined : partSvgAssets(comp.type);
   const assetTransform = asset ? canvasAssetTransform(part, asset) : null;
-  const useAsset = Boolean(asset && assetTransform);
+  const useAsset = Boolean(asset && assetTransform && asset.canvasLarge);
   const body = useSim || useAsset ? null : renderBody(comp, part, pinLevels);
 
   return (
@@ -106,7 +107,7 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
       )}
       {useSim && sim ? (
         <g className="part-sim" dangerouslySetInnerHTML={{ __html: sim }} />
-      ) : useAsset && asset && assetTransform ? (
+      ) : useAsset && asset && assetTransform && asset.canvasLarge ? (
         <g
           className="part-asset"
           transform={`translate(${assetTransform.tx} ${assetTransform.ty}) scale(${assetTransform.sx} ${assetTransform.sy})`}

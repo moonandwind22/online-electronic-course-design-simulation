@@ -58,7 +58,7 @@ src/
 
 - 项目中芯片与外设的**预览小封装**（`eda-component-svg-pack/assets/current`、`assets/extended`）、**大封装原理图**（`assets/large-schematic`）与**编辑器仿真符号**（`assets/simulation`）严格使用上传资产包内的 SVG 源文件，不允许使用手绘替代图标或外部图片。
 - **画布芯片外观使用仿真符号**：`assets/simulation/chips/*.svg` 由编辑器 `PartDef` 直接生成，`viewBox`、引脚 ID、方向与连接坐标同 `simulation/parts.json` 完全一致；连线热区与电平圆点仍由 [PartView.tsx](file:///workspace/src/features/editor/PartView.tsx) 的 `PinDef` 生成。
-- **器件库预览小封装**：优先读取 `assets/current`、`assets/extended` 的小封装；没有小封装时（如 74LS03、74LS04 等），用 `assets/simulation` 的仿真符号兜底，不再显示手绘通用图标。
+- **器件库预览小封装**：55 款数字芯片均已补齐 96×60 小封装缩略图（`assets/current/chips`），器件库优先显示该样式；PROBE、VCC、GND、VSRC 等没有小封装的基础符号用 `assets/simulation` 兜底，不再显示手绘通用图标。
 - 带运行状态的器件（七段数码管、按键、逻辑开关、蜂鸣器、探针、LED、开关、51/STM32 板卡）在画布上保留原生动态绘制；检查器统一提供仿真符号预览。
 - 运行资源副本位于 `public/simulation-assets/`，与 `eda-component-svg-pack/assets/simulation/` 保持同步；总预览页为 `public/simulation.html`（线上 `/simulation.html`）。
 - 新增或替换器件时，必须先在资产包中补齐同型号 SVG，更新 `simulation/parts.json` 与 `manifest.json` 后再接入 `src/parts/simulationAssets.ts`，不得以其他型号的图替代。

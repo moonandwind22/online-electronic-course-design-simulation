@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PARTS } from '../src/parts/registry';
 import { simulationSymbol } from '../src/parts/simulationAssets';
+import { partSvgAssets } from '../src/parts/svgAssets';
 
 interface ContractPart {
   type: string;
@@ -28,6 +29,17 @@ describe('编辑器仿真符号契约', () => {
   it('编辑器注册的所有器件类型都能命中仿真符号', () => {
     for (const part of PARTS) {
       expect(simulationSymbol(part.type), part.type).toBeTruthy();
+    }
+  });
+
+  it('55 款数字芯片都有 96×60 小封装缩略图', () => {
+    const chips = PARTS.filter((part) => part.symbol === 'chip');
+    expect(chips).toHaveLength(55);
+    for (const chip of chips) {
+      const asset = partSvgAssets(chip.type);
+      expect(asset, chip.type).toBeTruthy();
+      expect(asset?.small, chip.type).toContain('viewBox="0 0 96 60"');
+      expect(asset?.small, chip.type).toContain(`data-component="${asset?.slug}"`);
     }
   });
 });

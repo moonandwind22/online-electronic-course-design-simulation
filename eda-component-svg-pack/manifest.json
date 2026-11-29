@@ -1415,6 +1415,726 @@
       "sources": [],
       "detail": "",
       "file": "assets/extended/connectors/terminal-block-3p.svg"
+    },
+    {
+      "slug": "74ls03-dip14",
+      "name": "四组二输入与非门（开集）",
+      "model": "74LS03",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS03",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls03-dip14.svg"
+    },
+    {
+      "slug": "74ls09-dip14",
+      "name": "四组二输入与门（开集）",
+      "model": "74LS09",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS09",
+      "sub": "AND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls09-dip14.svg"
+    },
+    {
+      "slug": "74ls37-dip14",
+      "name": "四组二输入与非缓冲器",
+      "model": "74LS37",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS37",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls37-dip14.svg"
+    },
+    {
+      "slug": "74ls38-dip14",
+      "name": "四组二输入与非缓冲器（开集）",
+      "model": "74LS38",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS38",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls38-dip14.svg"
+    },
+    {
+      "slug": "74ls132-dip14",
+      "name": "四组二输入施密特与非门",
+      "model": "74LS132",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS132",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls132-dip14.svg"
+    },
+    {
+      "slug": "74ls136-dip14",
+      "name": "四组二输入异或门（开集）",
+      "model": "74LS136",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS136",
+      "sub": "XOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls136-dip14.svg"
+    },
+    {
+      "slug": "74ls266-dip14",
+      "name": "四组二输入同或门（开集）",
+      "model": "74LS266",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS266",
+      "sub": "XNOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls266-dip14.svg"
+    },
+    {
+      "slug": "74ls02-dip14",
+      "name": "四组二输入或非门",
+      "model": "74LS02",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS02",
+      "sub": "NOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls02-dip14.svg"
+    },
+    {
+      "slug": "74ls28-dip14",
+      "name": "四组二输入或非缓冲器",
+      "model": "74LS28",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS28",
+      "sub": "NOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls28-dip14.svg"
+    },
+    {
+      "slug": "74ls33-dip14",
+      "name": "四组二输入或非缓冲器（开集）",
+      "model": "74LS33",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS33",
+      "sub": "NOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls33-dip14.svg"
+    },
+    {
+      "slug": "74ls04-dip14",
+      "name": "六路反相器",
+      "model": "74LS04",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS04",
+      "sub": "INV",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls04-dip14.svg"
+    },
+    {
+      "slug": "74ls05-dip14",
+      "name": "六路反相器（开集）",
+      "model": "74LS05",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS05",
+      "sub": "INV",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls05-dip14.svg"
+    },
+    {
+      "slug": "74ls06-dip14",
+      "name": "六路高压反相器（开集）",
+      "model": "74LS06",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS06",
+      "sub": "INV",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls06-dip14.svg"
+    },
+    {
+      "slug": "74ls07-dip14",
+      "name": "六路同相缓冲器（开集）",
+      "model": "74LS07",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS07",
+      "sub": "BUF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls07-dip14.svg"
+    },
+    {
+      "slug": "74hc14-dip14",
+      "name": "六路施密特反相器",
+      "model": "74HC14",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74HC14",
+      "sub": "INV",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74hc14-dip14.svg"
+    },
+    {
+      "slug": "74ls10-dip14",
+      "name": "三组三输入与非门",
+      "model": "74LS10",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS10",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls10-dip14.svg"
+    },
+    {
+      "slug": "74ls11-dip14",
+      "name": "三组三输入与门",
+      "model": "74LS11",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS11",
+      "sub": "AND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls11-dip14.svg"
+    },
+    {
+      "slug": "74ls20-dip14",
+      "name": "两组四输入与非门",
+      "model": "74LS20",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS20",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls20-dip14.svg"
+    },
+    {
+      "slug": "74ls21-dip14",
+      "name": "两组四输入与门",
+      "model": "74LS21",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS21",
+      "sub": "AND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls21-dip14.svg"
+    },
+    {
+      "slug": "74ls30-dip14",
+      "name": "8 输入与非门",
+      "model": "74LS30",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS30",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls30-dip14.svg"
+    },
+    {
+      "slug": "74ls125-dip14",
+      "name": "四路三态缓冲器（低有效）",
+      "model": "74LS125",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS125",
+      "sub": "BUF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls125-dip14.svg"
+    },
+    {
+      "slug": "74ls126-dip14",
+      "name": "四路三态缓冲器（高有效）",
+      "model": "74LS126",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS126",
+      "sub": "BUF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls126-dip14.svg"
+    },
+    {
+      "slug": "74ls240-dip20",
+      "name": "八路反相缓冲器（三态）",
+      "model": "74LS240",
+      "category": "芯片与逻辑",
+      "package": "DIP-20",
+      "kind": "dip",
+      "label": "74LS240",
+      "sub": "BUF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls240-dip20.svg"
+    },
+    {
+      "slug": "74ls241-dip20",
+      "name": "八路缓冲器（三态）",
+      "model": "74LS241",
+      "category": "芯片与逻辑",
+      "package": "DIP-20",
+      "kind": "dip",
+      "label": "74LS241",
+      "sub": "BUF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls241-dip20.svg"
+    },
+    {
+      "slug": "74ls244-dip20",
+      "name": "八路缓冲器（三态）",
+      "model": "74LS244",
+      "category": "芯片与逻辑",
+      "package": "DIP-20",
+      "kind": "dip",
+      "label": "74LS244",
+      "sub": "BUF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls244-dip20.svg"
+    },
+    {
+      "slug": "74ls245-dip20",
+      "name": "八路双向收发器",
+      "model": "74LS245",
+      "category": "芯片与逻辑",
+      "package": "DIP-20",
+      "kind": "dip",
+      "label": "74LS245",
+      "sub": "XCVR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls245-dip20.svg"
+    },
+    {
+      "slug": "74ls175-dip16",
+      "name": "四 D 触发器（双轨输出）",
+      "model": "74LS175",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS175",
+      "sub": "D FF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls175-dip16.svg"
+    },
+    {
+      "slug": "74ls273-dip20",
+      "name": "八 D 触发器",
+      "model": "74LS273",
+      "category": "芯片与逻辑",
+      "package": "DIP-20",
+      "kind": "dip",
+      "label": "74LS273",
+      "sub": "D FF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls273-dip20.svg"
+    },
+    {
+      "slug": "74ls374-dip20",
+      "name": "八 D 触发器（三态）",
+      "model": "74LS374",
+      "category": "芯片与逻辑",
+      "package": "DIP-20",
+      "kind": "dip",
+      "label": "74LS374",
+      "sub": "D FF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls374-dip20.svg"
+    },
+    {
+      "slug": "74ls160-dip16",
+      "name": "同步十进制计数器",
+      "model": "74LS160",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS160",
+      "sub": "COUNTER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls160-dip16.svg"
+    },
+    {
+      "slug": "74ls162-dip16",
+      "name": "同步十进制计数器（同步清零）",
+      "model": "74LS162",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS162",
+      "sub": "COUNTER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls162-dip16.svg"
+    },
+    {
+      "slug": "74ls163-dip16",
+      "name": "同步四位二进制计数器（同步清零）",
+      "model": "74LS163",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS163",
+      "sub": "COUNTER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls163-dip16.svg"
+    },
+    {
+      "slug": "74ls393-dip14",
+      "name": "双四位二进制计数器",
+      "model": "74LS393",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS393",
+      "sub": "COUNTER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls393-dip14.svg"
+    },
+    {
+      "slug": "cd4017-dip16",
+      "name": "十进制计数/分配器",
+      "model": "CD4017",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "CD4017",
+      "sub": "DECADE",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/cd4017-dip16.svg"
+    },
+    {
+      "slug": "74ls164-dip14",
+      "name": "8 位串入并出移位寄存器",
+      "model": "74LS164",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74LS164",
+      "sub": "SHIFT",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls164-dip14.svg"
+    },
+    {
+      "slug": "74ls139-dip16",
+      "name": "双 2 线-4 线译码器",
+      "model": "74LS139",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS139",
+      "sub": "DECODER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls139-dip16.svg"
+    },
+    {
+      "slug": "74ls151-dip16",
+      "name": "8 选 1 数据选择器",
+      "model": "74LS151",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS151",
+      "sub": "MUX",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls151-dip16.svg"
+    },
+    {
+      "slug": "74ls48-dip16",
+      "name": "BCD-七段译码驱动器（高有效）",
+      "model": "74LS48",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS48",
+      "sub": "DECODER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls48-dip16.svg"
+    },
+    {
+      "slug": "74ls283-dip16",
+      "name": "4 位二进制全加器",
+      "model": "74LS283",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS283",
+      "sub": "ADDER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls283-dip16.svg"
+    },
+    {
+      "slug": "74ls85-dip16",
+      "name": "4 位数值比较器",
+      "model": "74LS85",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS85",
+      "sub": "COMPARE",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls85-dip16.svg"
+    },
+    {
+      "slug": "74hc00-dip14",
+      "name": "四组二输入与非门（CMOS）",
+      "model": "74HC00",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74HC00",
+      "sub": "NAND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74hc00-dip14.svg"
+    },
+    {
+      "slug": "74hc02-dip14",
+      "name": "四组二输入或非门（CMOS）",
+      "model": "74HC02",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74HC02",
+      "sub": "NOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74hc02-dip14.svg"
+    },
+    {
+      "slug": "74hc08-dip14",
+      "name": "四组二输入与门（CMOS）",
+      "model": "74HC08",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74HC08",
+      "sub": "AND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74hc08-dip14.svg"
+    },
+    {
+      "slug": "74hc32-dip14",
+      "name": "四组二输入或门（CMOS）",
+      "model": "74HC32",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74HC32",
+      "sub": "OR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74hc32-dip14.svg"
+    },
+    {
+      "slug": "74hc86-dip14",
+      "name": "四组二输入异或门（CMOS）",
+      "model": "74HC86",
+      "category": "芯片与逻辑",
+      "package": "DIP-14",
+      "kind": "dip",
+      "label": "74HC86",
+      "sub": "XOR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74hc86-dip14.svg"
     }
   ],
   "schematic_symbol_ids": [

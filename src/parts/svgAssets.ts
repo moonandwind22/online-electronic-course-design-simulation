@@ -1,63 +1,38 @@
 /**
  * 器件封装 SVG 资产索引。
  *
- * 小封装（器件库缩略图）与大封装（检查器原理图）严格引用仓库根目录
- * `eda-component-svg-pack/assets` 内的 SVG 源文件，不使用手绘或外部替代图。
- * 资产包缺少对应型号时，器件库回退到通用符号，并在交付说明中登记缺口。
+ * 小封装：`eda-component-svg-pack/assets/current`、`assets/extended` 的 96×60 缩略图，
+ * 用于器件库预览；缺少小封装的芯片已在 current/chips 下按既有样式补齐。
+ * 大封装：`assets/large-schematic`，仅用于电阻、电容、电感、二极管、LED、开关的画布外观；
+ * 芯片画布外观使用 `assets/simulation` 的编辑器仿真符号。
  */
 
-// —— 小封装：assets/current、assets/extended ——
-import small74ls74 from '../../eda-component-svg-pack/assets/current/chips/74ls74-dip14.svg?raw';
-import small74ls138 from '../../eda-component-svg-pack/assets/current/chips/74ls138-dip16.svg?raw';
-import small74ls373 from '../../eda-component-svg-pack/assets/current/chips/74ls373-dip20.svg?raw';
-import small74ls161 from '../../eda-component-svg-pack/assets/current/chips/74ls161-dip16.svg?raw';
-import small74ls47 from '../../eda-component-svg-pack/assets/current/chips/74ls47-dip16.svg?raw';
-import small74hc595 from '../../eda-component-svg-pack/assets/current/chips/74hc595-dip16.svg?raw';
-import small74ls00 from '../../eda-component-svg-pack/assets/current/chips/74ls00-nand.svg?raw';
-import small74ls08 from '../../eda-component-svg-pack/assets/current/chips/74ls08-and.svg?raw';
-import small74ls32 from '../../eda-component-svg-pack/assets/current/chips/74ls32-or.svg?raw';
-import small74ls86 from '../../eda-component-svg-pack/assets/current/chips/74ls86-xor.svg?raw';
-import smallSevenSeg from '../../eda-component-svg-pack/assets/current/displays/seven-segment-1digit.svg?raw';
-import smallLed from '../../eda-component-svg-pack/assets/current/displays/led-5mm-red.svg?raw';
-import smallButton from '../../eda-component-svg-pack/assets/current/inputs/tactile-button-6mm.svg?raw';
-import smallRocker from '../../eda-component-svg-pack/assets/current/inputs/spst-rocker.svg?raw';
-import smallBuzzer from '../../eda-component-svg-pack/assets/current/actuators/active-buzzer.svg?raw';
-import smallResistor from '../../eda-component-svg-pack/assets/current/passives/resistor-axial.svg?raw';
-import smallCapacitor from '../../eda-component-svg-pack/assets/current/passives/capacitor-ceramic.svg?raw';
-import smallInductor from '../../eda-component-svg-pack/assets/current/passives/inductor-shielded.svg?raw';
-import smallDiode from '../../eda-component-svg-pack/assets/current/semiconductors/1n4148-axial.svg?raw';
-import smallClock from '../../eda-component-svg-pack/assets/current/instruments/clock-source-square.svg?raw';
-import smallStc89c52 from '../../eda-component-svg-pack/assets/current/chips/stc89c52rc-dip40.svg?raw';
-import smallBluePill from '../../eda-component-svg-pack/assets/extended/boards/blue-pill-stm32.svg?raw';
+type SvgModuleMap = Record<string, string>;
 
-// —— 大封装：assets/large-schematic ——
-import large74ls74 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls74-dip14-schematic.svg?raw';
-import large74ls138 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls138-dip16-schematic.svg?raw';
-import large74ls373 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls373-dip20-schematic.svg?raw';
-import large74ls161 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls161-dip16-schematic.svg?raw';
-import large74ls47 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls47-dip16-schematic.svg?raw';
-import large74hc595 from '../../eda-component-svg-pack/assets/large-schematic/chips/74hc595-dip16-schematic.svg?raw';
-import large74ls00 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls00-nand-schematic.svg?raw';
-import large74ls08 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls08-and-schematic.svg?raw';
-import large74ls32 from '../../eda-component-svg-pack/assets/extended/chips/74ls32-dip14-schematic.svg?raw';
-import large74ls86 from '../../eda-component-svg-pack/assets/large-schematic/chips/74ls86-xor-schematic.svg?raw';
-import largeSevenSeg from '../../eda-component-svg-pack/assets/large-schematic/displays/seven-segment-1digit-schematic.svg?raw';
+const smallModules = import.meta.glob(
+  ['/eda-component-svg-pack/assets/current/**/*.svg', '/eda-component-svg-pack/assets/extended/**/*.svg'],
+  { query: '?raw', import: 'default', eager: true },
+) as SvgModuleMap;
+
+const fileSlug = (filePath: string) =>
+  filePath
+    .slice(filePath.lastIndexOf('/') + 1)
+    .replace(/\.svg$/, '');
+
+const smallBySlug = new Map<string, string>();
+for (const [filePath, markup] of Object.entries(smallModules)) {
+  const slug = fileSlug(filePath);
+  if (slug.endsWith('-schematic')) continue;
+  smallBySlug.set(slug, markup);
+}
+
+// —— 大封装：仅保留画布仍在使用的二端器件 ——
 import largeLed from '../../eda-component-svg-pack/assets/large-schematic/displays/led-5mm-red-schematic.svg?raw';
-import largeButton from '../../eda-component-svg-pack/assets/large-schematic/inputs/tactile-button-6mm-schematic.svg?raw';
 import largeRocker from '../../eda-component-svg-pack/assets/large-schematic/inputs/spst-rocker-schematic.svg?raw';
-import largeBuzzer from '../../eda-component-svg-pack/assets/large-schematic/actuators/active-buzzer-schematic.svg?raw';
 import largeResistor from '../../eda-component-svg-pack/assets/large-schematic/passives/resistor-axial-schematic.svg?raw';
 import largeCapacitor from '../../eda-component-svg-pack/assets/large-schematic/passives/capacitor-ceramic-schematic.svg?raw';
 import largeInductor from '../../eda-component-svg-pack/assets/large-schematic/passives/inductor-shielded-schematic.svg?raw';
 import largeDiode from '../../eda-component-svg-pack/assets/large-schematic/semiconductors/1n4148-axial-schematic.svg?raw';
-import largeClock from '../../eda-component-svg-pack/assets/large-schematic/instruments/clock-source-square-schematic.svg?raw';
-import largeStc89c52 from '../../eda-component-svg-pack/assets/large-schematic/chips/stc89c52rc-dip40-schematic.svg?raw';
-import largeBluePill from '../../eda-component-svg-pack/assets/large-schematic/boards/blue-pill-stm32-schematic.svg?raw';
-
-interface SvgAsset {
-  small: string;
-  large: string;
-}
 
 export interface SvgPinAnchor {
   side: 'left' | 'right' | 'up' | 'down';
@@ -102,44 +77,77 @@ function parseLargeSvg(markup: string): Omit<SvgAssetMeta, 'canvasLarge'> {
   return { largeWidth, largeHeight, largePins };
 }
 
-const ASSETS: Record<string, SvgAsset> = {
-  '74ls74-dip14': { small: small74ls74, large: large74ls74 },
-  '74ls138-dip16': { small: small74ls138, large: large74ls138 },
-  '74ls373-dip20': { small: small74ls373, large: large74ls373 },
-  '74ls161-dip16': { small: small74ls161, large: large74ls161 },
-  '74ls47-dip16': { small: small74ls47, large: large74ls47 },
-  '74hc595-dip16': { small: small74hc595, large: large74hc595 },
-  '74ls00-nand': { small: small74ls00, large: large74ls00 },
-  '74ls08-and': { small: small74ls08, large: large74ls08 },
-  '74ls32-or': { small: small74ls32, large: large74ls32 },
-  '74ls86-xor': { small: small74ls86, large: large74ls86 },
-  'seven-segment-1digit': { small: smallSevenSeg, large: largeSevenSeg },
-  'led-5mm-red': { small: smallLed, large: largeLed },
-  'tactile-button-6mm': { small: smallButton, large: largeButton },
-  'spst-rocker': { small: smallRocker, large: largeRocker },
-  'active-buzzer': { small: smallBuzzer, large: largeBuzzer },
-  'resistor-axial': { small: smallResistor, large: largeResistor },
-  'capacitor-ceramic': { small: smallCapacitor, large: largeCapacitor },
-  'inductor-shielded': { small: smallInductor, large: largeInductor },
-  '1n4148-axial': { small: smallDiode, large: largeDiode },
-  'clock-source-square': { small: smallClock, large: largeClock },
-  'stc89c52rc-dip40': { small: smallStc89c52, large: largeStc89c52 },
-  'blue-pill-stm32': { small: smallBluePill, large: largeBluePill },
+function largeAsset(large: string): { large: string } & SvgAssetMeta {
+  return { large, ...parseLargeSvg(large), canvasLarge: stripReference(large) };
+}
+
+const LARGE_ASSETS: Record<string, { large: string } & SvgAssetMeta> = {
+  'led-5mm-red': largeAsset(largeLed),
+  'spst-rocker': largeAsset(largeRocker),
+  'resistor-axial': largeAsset(largeResistor),
+  'capacitor-ceramic': largeAsset(largeCapacitor),
+  'inductor-shielded': largeAsset(largeInductor),
+  '1n4148-axial': largeAsset(largeDiode),
 };
 
 /** 应用器件类型 → 资产包 slug，slug 与 `eda-component-svg-pack/manifest.json` 一致。 */
 const PART_ASSET_SLUG: Record<string, string> = {
-  // 数字芯片
-  '74LS00': '74ls00-nand',
-  '74LS08': '74ls08-and',
-  '74LS32': '74ls32-or',
-  '74LS86': '74ls86-xor',
-  '74LS74': '74ls74-dip14',
-  '74LS138': '74ls138-dip16',
-  '74LS373': '74ls373-dip20',
-  '74LS161': '74ls161-dip16',
-  '74LS47': '74ls47-dip16',
+  // 数字芯片：封装缩略图
+  '74HC00': '74hc00-dip14',
+  '74HC02': '74hc02-dip14',
+  '74HC08': '74hc08-dip14',
+  '74HC14': '74hc14-dip14',
+  '74HC32': '74hc32-dip14',
   '74HC595': '74hc595-dip16',
+  '74HC86': '74hc86-dip14',
+  '74LS00': '74ls00-nand',
+  '74LS02': '74ls02-dip14',
+  '74LS03': '74ls03-dip14',
+  '74LS04': '74ls04-dip14',
+  '74LS05': '74ls05-dip14',
+  '74LS06': '74ls06-dip14',
+  '74LS07': '74ls07-dip14',
+  '74LS08': '74ls08-and',
+  '74LS09': '74ls09-dip14',
+  '74LS10': '74ls10-dip14',
+  '74LS11': '74ls11-dip14',
+  '74LS125': '74ls125-dip14',
+  '74LS126': '74ls126-dip14',
+  '74LS132': '74ls132-dip14',
+  '74LS136': '74ls136-dip14',
+  '74LS138': '74ls138-dip16',
+  '74LS139': '74ls139-dip16',
+  '74LS151': '74ls151-dip16',
+  '74LS160': '74ls160-dip16',
+  '74LS161': '74ls161-dip16',
+  '74LS162': '74ls162-dip16',
+  '74LS163': '74ls163-dip16',
+  '74LS164': '74ls164-dip14',
+  '74LS175': '74ls175-dip16',
+  '74LS20': '74ls20-dip14',
+  '74LS21': '74ls21-dip14',
+  '74LS240': '74ls240-dip20',
+  '74LS241': '74ls241-dip20',
+  '74LS244': '74ls244-dip20',
+  '74LS245': '74ls245-dip20',
+  '74LS266': '74ls266-dip14',
+  '74LS273': '74ls273-dip20',
+  '74LS28': '74ls28-dip14',
+  '74LS283': '74ls283-dip16',
+  '74LS30': '74ls30-dip14',
+  '74LS32': '74ls32-or',
+  '74LS33': '74ls33-dip14',
+  '74LS37': '74ls37-dip14',
+  '74LS373': '74ls373-dip20',
+  '74LS374': '74ls374-dip20',
+  '74LS38': '74ls38-dip14',
+  '74LS393': '74ls393-dip14',
+  '74LS47': '74ls47-dip16',
+  '74LS48': '74ls48-dip16',
+  '74LS74': '74ls74-dip14',
+  '74LS85': '74ls85-dip16',
+  '74LS86': '74ls86-xor',
+  'CD4017': 'cd4017-dip16',
   // 基础与显示器件
   NAND2: '74ls00-nand',
   SEVENSEG: 'seven-segment-1digit',
@@ -161,23 +169,17 @@ const PART_ASSET_SLUG: Record<string, string> = {
 export interface PartSvgAssets {
   slug: string;
   small: string;
-  large: string;
-  canvasLarge: string;
-  largeWidth: number;
-  largeHeight: number;
-  largePins: SvgPinAnchor[];
+  large?: string;
+  canvasLarge?: string;
+  largeWidth?: number;
+  largeHeight?: number;
+  largePins?: SvgPinAnchor[];
 }
-
-const ASSET_META = new Map<string, SvgAssetMeta>(
-  Object.entries(ASSETS).map(([slug, asset]) => [
-    slug,
-    { ...parseLargeSvg(asset.large), canvasLarge: stripReference(asset.large) },
-  ]),
-);
 
 export function partSvgAssets(type: string): PartSvgAssets | undefined {
   const slug = PART_ASSET_SLUG[type];
-  const asset = slug ? ASSETS[slug] : undefined;
-  const meta = slug ? ASSET_META.get(slug) : undefined;
-  return slug && asset && meta ? { slug, ...asset, ...meta } : undefined;
+  const small = slug ? smallBySlug.get(slug) : undefined;
+  if (!slug || !small) return undefined;
+  const large = LARGE_ASSETS[slug];
+  return large ? { slug, small, ...large } : { slug, small };
 }

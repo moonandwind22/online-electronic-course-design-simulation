@@ -15,6 +15,8 @@ import { useCircuitStore } from './store/useCircuitStore';
 import { useSimStore } from './store/useSimStore';
 import { useUiStore } from './store/useUiStore';
 import { useSimulation } from './engines/useSimulation';
+import { useBuzzerAudio } from './features/audio/useBuzzerAudio';
+import { primeBuzzerAudio } from './features/audio/buzzerAudio';
 import { DOMAINS, domainMeta } from './model/domains';
 import { buildNetlist } from './lib/netlist';
 import { runChecks } from './lib/checks';
@@ -60,6 +62,7 @@ export default function App() {
   const panelCollapsed = useUiStore((s) => s.panelCollapsed);
 
   useSimulation();
+  useBuzzerAudio();
 
   const { netlist, checks } = useMemo(() => {
     const list = buildNetlist(doc, getPart);
@@ -125,6 +128,7 @@ export default function App() {
   }, []);
 
   const toggleRun = () => {
+    primeBuzzerAudio();
     const sim = useSimStore.getState();
     if (doc.domain !== 'digital' && doc.domain !== 'analog' && doc.domain !== 'mcs51') {
       showToast('该仿真域的引擎将在后续阶段接入（当前支持数电、模电与 51）', 'warn');

@@ -12729,6 +12729,35 @@
           "kind": "passive"
         }
       ]
+    },
+    {
+      "type": "PASSIVE_BUZZER",
+      "name": "无源蜂鸣器",
+      "subtitle": "频率驱动发声",
+      "symbol": "buzzer",
+      "file": "assets/simulation/basic/passive_buzzer.svg",
+      "public": "/simulation-assets/basic/passive_buzzer.svg",
+      "width": 80,
+      "height": 62,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 80,
+          "y": 30,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
     }
   ]
 }

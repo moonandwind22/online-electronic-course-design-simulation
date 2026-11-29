@@ -195,7 +195,10 @@ function EditableValue({
       x={x}
       y={y}
       textAnchor="middle"
-      onPointerDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        useCircuitStore.getState().selectComponent(comp.id);
+      }}
       onClick={openOnClick ? open : undefined}
       onDoubleClick={openOnClick ? undefined : open}
     >
@@ -246,6 +249,7 @@ function stubLength(part: PartDef, dir: string): number {
 }
 
 export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, onPinPointerDown }: PartViewProps) {
+  const selectComponent = useCircuitStore((s) => s.selectComponent);
   const cx = part.width / 2;
   const cy = part.height / 2;
   let transform = `translate(${comp.x} ${comp.y})`;
@@ -357,7 +361,15 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           {comp.state?.closed ? '1 / 闭合' : '0 / 断开'}
         </text>
       )}
-      <text className="part-label" x={0} y={-9}>
+      <text
+        className="part-label"
+        x={0}
+        y={-9}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          selectComponent(comp.id);
+        }}
+      >
         {comp.label}
       </text>
       {part.pins.map((pin) => {

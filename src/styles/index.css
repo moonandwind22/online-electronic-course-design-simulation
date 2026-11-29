@@ -921,6 +921,11 @@ body.is-resizing-rows * {
   }
 }
 
+.wire--float {
+  stroke-dasharray: 5 4;
+  opacity: 0.85;
+}
+
 .wire-junction {
   fill: var(--golden-chart-2);
   stroke: var(--golden-background);

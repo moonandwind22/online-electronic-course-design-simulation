@@ -15,8 +15,8 @@ const contract = JSON.parse(
 ) as { parts: ContractPart[] };
 
 describe('编辑器仿真符号契约', () => {
-  it('81 款器件都有仿真符号，且尺寸与 parts.json 一致', () => {
-    expect(contract.parts).toHaveLength(81);
+  it('82 款器件都有仿真符号，且尺寸与 parts.json 一致', () => {
+    expect(contract.parts).toHaveLength(82);
     for (const part of contract.parts) {
       const svg = simulationSymbol(part.type);
       expect(svg, part.type).toBeTruthy();

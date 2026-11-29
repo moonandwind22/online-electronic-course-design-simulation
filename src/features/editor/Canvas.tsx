@@ -103,6 +103,15 @@ export function Canvas({ netlist }: CanvasProps) {
     moved: boolean;
     historyStarted: boolean;
   } | null>(null);
+  const endpointDragRef = useRef<{
+    wireId: string;
+    end: 'from' | 'to';
+    startDoc: Point;
+    anchor: Point;
+    freePoint: Point;
+    moved: boolean;
+    historyStarted: boolean;
+  } | null>(null);
   const lastFitRef = useRef('');
 
   const vp = doc.viewport;
@@ -211,6 +220,7 @@ export function Canvas({ netlist }: CanvasProps) {
           setMarquee(null);
           dragRef.current = null;
           wireDragRef.current = null;
+          endpointDragRef.current = null;
           if (tool === 'wire') setTool('select');
         }
       }
@@ -340,7 +350,7 @@ export function Canvas({ netlist }: CanvasProps) {
     e.stopPropagation();
     const point = toDoc(e.clientX, e.clientY);
 
-    if (!wireStart) {
+    if (!wireStart && tool === 'wire') {
       const first = wire.points[0];
       const last = wire.points[wire.points.length - 1];
       const threshold = 9 / vp.zoom;
@@ -354,6 +364,29 @@ export function Canvas({ netlist }: CanvasProps) {
         setWireStart({ point: last, wireId: wire.id, end: 'to' });
         selectWire(wire.id);
         setTool('wire');
+        return;
+      }
+    }
+
+    if (!wireStart && tool === 'select') {
+      const first = wire.points[0];
+      const last = wire.points[wire.points.length - 1];
+      const threshold = 9 / vp.zoom;
+      const nearStart = first && !wire.from && Math.hypot(point.x - first.x, point.y - first.y) <= threshold;
+      const nearEnd =
+        last && !wire.to && !wire.join && Math.hypot(point.x - last.x, point.y - last.y) <= threshold;
+      if (nearStart || nearEnd) {
+        const end: 'from' | 'to' = nearStart ? 'from' : 'to';
+        selectWire(wire.id, e.shiftKey);
+        endpointDragRef.current = {
+          wireId: wire.id,
+          end,
+          startDoc: point,
+          anchor: { ...(end === 'to' ? first : last) },
+          freePoint: { ...(end === 'to' ? last : first) },
+          moved: false,
+          historyStarted: false,
+        };
         return;
       }
     }
@@ -428,7 +461,6 @@ export function Canvas({ netlist }: CanvasProps) {
           { componentId: wireStart.componentId, pinId: wireStart.pinId },
           orthoRoute(wireStart.point, point),
         );
-        showToast('已生成悬空导线 · Esc 结束布线', 'ok');
         setWireStart(null);
         return;
       }
@@ -441,7 +473,6 @@ export function Canvas({ netlist }: CanvasProps) {
               ? [...wire.points, ...route.slice(1)]
               : [...route.slice().reverse(), ...wire.points.slice(1)];
           patchWire(wire.id, { points: nextPoints });
-          showToast('已延长导线', 'ok');
         }
         setWireStart(null);
         return;
@@ -467,6 +498,25 @@ export function Canvas({ netlist }: CanvasProps) {
   const handlePointerMove = (e: ReactPointerEvent) => {
     const point = toDoc(e.clientX, e.clientY);
     setCursor(point);
+    const endpointDrag = endpointDragRef.current;
+    if (endpointDrag) {
+      const dx = point.x - endpointDrag.startDoc.x;
+      const dy = point.y - endpointDrag.startDoc.y;
+      if (!endpointDrag.moved && Math.abs(dx) + Math.abs(dy) > 1.5) endpointDrag.moved = true;
+      if (endpointDrag.moved) {
+        if (!endpointDrag.historyStarted) {
+          beginHistory();
+          endpointDrag.historyStarted = true;
+        }
+        const free = { x: snap(point.x, 1), y: snap(point.y, 1) };
+        const points =
+          endpointDrag.end === 'to'
+            ? orthoRoute(endpointDrag.anchor, free)
+            : orthoRoute(free, endpointDrag.anchor);
+        updateWirePoints(endpointDrag.wireId, points);
+      }
+      return;
+    }
     const wireDrag = wireDragRef.current;
     if (wireDrag) {
       const dx = point.x - wireDrag.startDoc.x;
@@ -528,6 +578,24 @@ export function Canvas({ netlist }: CanvasProps) {
   };
 
   const handlePointerUp = () => {
+    const endpointDrag = endpointDragRef.current;
+    endpointDragRef.current = null;
+    if (endpointDrag) {
+      if (endpointDrag.moved) {
+        const live = useCircuitStore.getState().doc.wires.find((w) => w.id === endpointDrag.wireId);
+        if (live) updateWirePoints(live.id, normalizeWirePoints(live.points));
+        touch();
+      } else {
+        // 单击未连接的端点：从该点继续布线。
+        setWireStart({
+          point: endpointDrag.freePoint,
+          wireId: endpointDrag.wireId,
+          end: endpointDrag.end,
+        });
+        setTool('wire');
+      }
+      return;
+    }
     const wireDrag = wireDragRef.current;
     wireDragRef.current = null;
     if (wireDrag?.moved) {

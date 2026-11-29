@@ -60,6 +60,7 @@ export class DigitalEngine {
   private drives = new Map<string, Driver>();
   private compDrives = new Map<string, Set<string>>();
   private netLevels = new Map<string, LogicLevel>();
+  private netEdges = new Map<string, number[]>();
   private pinLevels: Record<string, LogicLevel> = {};
   private dirty = new Set<string>();
   private time = 0;
@@ -95,10 +96,58 @@ export class DigitalEngine {
         this.mcus.set(comp.id, new Mcs51(doc.firmware?.hex ?? null));
       }
     }
+    this.setupNe555Clocks();
     this.primeSources();
     this.markAllDirty();
     this.settle();
     this.events = 0;
+  }
+
+  /** NE555 无稳态：VCC—R1—DIS—R2—THR/TRIG—C—GND，输出方波。 */
+  private setupNe555Clocks(): void {
+    const vccNets = new Set<string>(['VCC', '3V3']);
+    const gndNets = new Set<string>(['GND']);
+    for (const comp of this.doc.components) {
+      if (comp.type !== 'VCC' && comp.type !== 'GND') continue;
+      const net = this.pinNetName.get(key(comp.id, '1'));
+      if (!net) continue;
+      (comp.type === 'VCC' ? vccNets : gndNets).add(net);
+    }
+    for (const comp of this.doc.components) {
+      if (comp.type !== 'NE555') continue;
+      const netOf = (pin: string) => this.pinNetName.get(key(comp.id, pin));
+      const dis = netOf('DIS');
+      const thr = netOf('THR');
+      const trig = netOf('TRIG');
+      if (!dis || !thr) continue;
+      let r1 = 0;
+      let r2 = 0;
+      let c = 0;
+      for (const rc of this.doc.components) {
+        const p1 = this.pinNetName.get(key(rc.id, '1'));
+        const p2 = this.pinNetName.get(key(rc.id, '2'));
+        if (!p1 || !p2) continue;
+        if (rc.type === 'RESISTOR') {
+          const r = Number(rc.params.resistance ?? 0);
+          if (r <= 0) continue;
+          if ((vccNets.has(p1) && p2 === dis) || (vccNets.has(p2) && p1 === dis)) r1 = r;
+          if ((p1 === dis && (p2 === thr || p2 === trig)) || (p2 === dis && (p1 === thr || p1 === trig))) r2 = r;
+        }
+        if (rc.type === 'CAPACITOR' || rc.type === 'ELECTROLYTIC') {
+          if (
+            ((p1 === thr || p1 === trig) && gndNets.has(p2)) ||
+            ((p2 === thr || p2 === trig) && gndNets.has(p1))
+          ) {
+            c = Math.max(c, Number(rc.params.capacitance ?? 0) * 1e-6);
+          }
+        }
+      }
+      if (r1 > 0 && r2 > 0 && c > 0) {
+        const freq = Math.min(1_000_000, Math.max(0.01, 1.44 / ((r1 + 2 * r2) * c)));
+        const half = 0.5 / freq;
+        this.clocks.set(comp.id, { level: 0, half, nextEdge: half });
+      }
+    }
   }
 
   reset(): void {
@@ -108,6 +157,7 @@ export class DigitalEngine {
     this.drives.clear();
     this.compDrives.clear();
     this.netLevels.clear();
+    this.netEdges.clear();
     for (const rt of this.devices.values()) rt.state = {};
     for (const [id, clock] of this.clocks) {
       void id;
@@ -250,6 +300,11 @@ export class DigitalEngine {
         if (clock) drive('OUT', clock.level);
         return;
       }
+      case 'NE555': {
+        const clock = this.clocks.get(componentId);
+        if (clock) drive('OUT', clock.level);
+        return;
+      }
       case 'LOGIC_SWITCH':
         drive('OUT', rt.comp.state?.closed ? 1 : 0);
         return;
@@ -337,6 +392,11 @@ export class DigitalEngine {
         this.netLevels.set(net.name, level);
         this.events += 1;
         changed.push(net.name);
+        const edges = this.netEdges.get(net.name) ?? [];
+        edges.push(this.time);
+        const cutoff = this.time - 2;
+        while (edges.length > 0 && edges[0] < cutoff) edges.shift();
+        this.netEdges.set(net.name, edges);
       }
     }
     return changed;
@@ -382,6 +442,19 @@ export class DigitalEngine {
 
   netLevelByName(name: string): LogicLevel {
     return this.netLevels.get(name) ?? 'z';
+  }
+
+  /** 指定引脚所连网络最近 2 秒的方波频率（Hz）。 */
+  netFrequencyAt(componentId: string, pinId: string): number {
+    const net = this.pinNetName.get(key(componentId, pinId));
+    if (!net) return 0;
+    const edges = this.netEdges.get(net);
+    if (!edges || edges.length < 3) return 0;
+    const first = edges[0];
+    const last = edges[edges.length - 1];
+    const span = last - first;
+    if (span <= 0) return 0;
+    return (edges.length - 1) / (span * 2);
   }
 
   getWarnings(): string[] {

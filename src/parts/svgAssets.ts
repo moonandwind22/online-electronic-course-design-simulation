@@ -166,6 +166,7 @@ const PART_ASSET_SLUG: Record<string, string> = {
   LOGIC_SWITCH: 'spst-rocker',
   SWITCH: 'spst-rocker',
   BUZZER: 'active-buzzer',
+  PASSIVE_BUZZER: 'active-buzzer',
   RESISTOR: 'resistor-axial',
   CAPACITOR: 'capacitor-ceramic',
   ELECTROLYTIC: 'electrolytic-capacitor',

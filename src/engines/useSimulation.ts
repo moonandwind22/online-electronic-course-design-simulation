@@ -143,6 +143,14 @@ export function useSimulation(): void {
           waves,
         });
 
+        const buzzerFreqs: Record<string, number> = {};
+        for (const comp of useCircuitStore.getState().doc.components) {
+          if (comp.type === 'PASSIVE_BUZZER') {
+            buzzerFreqs[comp.id] = digital.netFrequencyAt(comp.id, 'IN');
+          }
+        }
+        useSimStore.getState().setBuzzerFreqs(buzzerFreqs);
+
         const mcu = digital.mcuSnapshot();
         if (mcu) {
           useSimStore.getState().setMcu({

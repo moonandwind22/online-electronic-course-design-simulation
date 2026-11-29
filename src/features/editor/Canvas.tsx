@@ -64,8 +64,10 @@ export function Canvas({ netlist }: CanvasProps) {
   const moveComponents = useCircuitStore((s) => s.moveComponents);
   const beginHistory = useCircuitStore((s) => s.beginHistory);
   const addWire = useCircuitStore((s) => s.addWire);
+  const addDanglingWire = useCircuitStore((s) => s.addDanglingWire);
   const addWireToWire = useCircuitStore((s) => s.addWireToWire);
   const updateWirePoints = useCircuitStore((s) => s.updateWirePoints);
+  const patchWire = useCircuitStore((s) => s.patchWire);
   const deleteSelection = useCircuitStore((s) => s.deleteSelection);
   const rotateSelection = useCircuitStore((s) => s.rotateSelection);
   const mirrorSelection = useCircuitStore((s) => s.mirrorSelection);
@@ -80,7 +82,13 @@ export function Canvas({ netlist }: CanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const [cursor, setCursor] = useState<Point | null>(null);
-  const [wireStart, setWireStart] = useState<{ componentId: string; pinId: string; point: Point } | null>(null);
+  const [wireStart, setWireStart] = useState<{
+    point: Point;
+    componentId?: string;
+    pinId?: string;
+    wireId?: string;
+    end?: 'from' | 'to';
+  } | null>(null);
   const [marquee, setMarquee] = useState<{ start: Point; current: Point } | null>(null);
   const [hoverWireId, setHoverWireId] = useState<string | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -252,10 +260,6 @@ export function Canvas({ netlist }: CanvasProps) {
       toggleState(comp.id, 'pressed');
       return;
     }
-    if (tool === 'wire') {
-      selectComponent(comp.id, e.shiftKey);
-      return;
-    }
     let ids: string[];
     if (e.shiftKey) {
       selectComponent(comp.id, true);
@@ -294,6 +298,29 @@ export function Canvas({ netlist }: CanvasProps) {
       setTool('wire');
       return;
     }
+    if (wireStart.wireId && wireStart.end) {
+      const wire = doc.wires.find((w) => w.id === wireStart.wireId);
+      if (wire) {
+        const route = orthoRoute(wireStart.point, { x: world.x, y: world.y });
+        const nextPoints =
+          wireStart.end === 'to'
+            ? [...wire.points, ...route.slice(1)]
+            : [...route.slice().reverse(), ...wire.points.slice(1)];
+        patchWire(
+          wire.id,
+          wireStart.end === 'to'
+            ? { points: nextPoints, to: { componentId: comp.id, pinId } }
+            : { points: nextPoints, from: { componentId: comp.id, pinId } },
+        );
+        showToast(`已连接 ${comp.label}.${pinId}`, 'ok');
+      }
+      setWireStart(null);
+      return;
+    }
+    if (!wireStart.componentId || !wireStart.pinId) {
+      setWireStart(null);
+      return;
+    }
     if (wireStart.componentId === comp.id && wireStart.pinId === pinId) {
       setWireStart(null);
       return;
@@ -313,7 +340,26 @@ export function Canvas({ netlist }: CanvasProps) {
     e.stopPropagation();
     const point = toDoc(e.clientX, e.clientY);
 
+    if (!wireStart) {
+      const first = wire.points[0];
+      const last = wire.points[wire.points.length - 1];
+      const threshold = 9 / vp.zoom;
+      if (first && !wire.from && Math.hypot(point.x - first.x, point.y - first.y) <= threshold) {
+        setWireStart({ point: first, wireId: wire.id, end: 'from' });
+        selectWire(wire.id);
+        setTool('wire');
+        return;
+      }
+      if (last && !wire.to && !wire.join && Math.hypot(point.x - last.x, point.y - last.y) <= threshold) {
+        setWireStart({ point: last, wireId: wire.id, end: 'to' });
+        selectWire(wire.id);
+        setTool('wire');
+        return;
+      }
+    }
+
     if (wireStart) {
+      if (!wireStart.componentId || !wireStart.pinId) return;
       const hit = nearestPointOnPolyline(wire.points, point);
       if (!hit) return;
       const startComp = doc.components.find((c) => c.id === wireStart.componentId);
@@ -376,6 +422,30 @@ export function Canvas({ netlist }: CanvasProps) {
     }
     if (e.button !== 0) return;
     if (wireStart) {
+      const point = toDoc(e.clientX, e.clientY);
+      if (wireStart.componentId && wireStart.pinId) {
+        addDanglingWire(
+          { componentId: wireStart.componentId, pinId: wireStart.pinId },
+          orthoRoute(wireStart.point, point),
+        );
+        showToast('已生成悬空导线 · Esc 结束布线', 'ok');
+        setWireStart(null);
+        return;
+      }
+      if (wireStart.wireId && wireStart.end) {
+        const wire = doc.wires.find((w) => w.id === wireStart.wireId);
+        if (wire) {
+          const route = orthoRoute(wireStart.point, point);
+          const nextPoints =
+            wireStart.end === 'to'
+              ? [...wire.points, ...route.slice(1)]
+              : [...route.slice().reverse(), ...wire.points.slice(1)];
+          patchWire(wire.id, { points: nextPoints });
+          showToast('已延长导线', 'ok');
+        }
+        setWireStart(null);
+        return;
+      }
       setWireStart(null);
       return;
     }
@@ -545,6 +615,17 @@ export function Canvas({ netlist }: CanvasProps) {
                   {wire.join && endpoint && (
                     <circle className="wire-junction" cx={endpoint.x} cy={endpoint.y} r={2.8} />
                   )}
+                  {!wire.to && !wire.join && endpoint && (
+                    <circle className="wire-dangling" cx={endpoint.x} cy={endpoint.y} r={3} />
+                  )}
+                  {!wire.from && wire.points[0] && (
+                    <circle
+                      className="wire-dangling"
+                      cx={wire.points[0].x}
+                      cy={wire.points[0].y}
+                      r={3}
+                    />
+                  )}
                   {wire.netLabel && (
                     <text className="wire-label" x={(mid.x + nxt.x) / 2} y={(mid.y + nxt.y) / 2 - 4} textAnchor="middle">
                       {wire.netLabel}
@@ -630,7 +711,7 @@ export function Canvas({ netlist }: CanvasProps) {
       <div className="canvas-hint">
         {wireStart
           ? '点击引脚或导线完成连线，Esc 取消'
-          : '点击引脚连线 · 拖动导线调整走线 · 空格拖拽平移 · 滚轮缩放'}
+          : '点击引脚连线 · 拖动导线调整走线 · 空格旋转 · 中键拖拽平移 · 滚轮缩放'}
       </div>
 
       <div className="zoom-box">

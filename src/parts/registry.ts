@@ -457,8 +457,11 @@ export const PARTS: PartDef[] = [
       pin('3', '3', 84, 28, 'right'),
       pin('2', '2', 42, 0, 'up'),
     ],
-    params: [numberParam('resistance', '阻值', 'Ω', 0.1, 10)],
-    defaults: { resistance: 10000 },
+    params: [
+      numberParam('resistance', '阻值', 'Ω', 0.1, 10),
+      { key: 'position', label: '滑动位置', type: 'number', unit: '%', min: 0, step: 1 },
+    ],
+    defaults: { resistance: 10000, position: 50 },
     prefix: 'RP',
     description: '单圈线性电位器，2 脚为滑动端。',
     tags: ['potentiometer', '可变电阻', 'pot'],

@@ -25,61 +25,170 @@ const isLabeled = (part: PartDef) => part.symbol === 'chip' || part.symbol === '
 
 const SIMPLE_GATE_TYPES = new Set(['AND2', 'OR2', 'NOT', 'NAND2', 'XOR2', 'XNOR2']);
 
+interface UnitOption {
+  label: string;
+  factor: number;
+}
+
+interface UnitSet {
+  defaultUnit: string;
+  options: UnitOption[];
+}
+
+const UNIT_SETS: Record<string, UnitSet> = {
+  resistance: {
+    defaultUnit: 'Ω',
+    options: [
+      { label: 'mΩ', factor: 0.001 },
+      { label: 'Ω', factor: 1 },
+      { label: 'kΩ', factor: 1000 },
+      { label: 'MΩ', factor: 1_000_000 },
+    ],
+  },
+  capacitance: {
+    defaultUnit: 'µF',
+    options: [
+      { label: 'pF', factor: 0.000001 },
+      { label: 'nF', factor: 0.001 },
+      { label: 'µF', factor: 1 },
+      { label: 'mF', factor: 1000 },
+      { label: 'F', factor: 1_000_000 },
+    ],
+  },
+  inductance: {
+    defaultUnit: 'µH',
+    options: [
+      { label: 'nH', factor: 0.001 },
+      { label: 'µH', factor: 1 },
+      { label: 'mH', factor: 1000 },
+      { label: 'H', factor: 1_000_000 },
+    ],
+  },
+  freq: {
+    defaultUnit: 'Hz',
+    options: [
+      { label: 'Hz', factor: 1 },
+      { label: 'kHz', factor: 1000 },
+      { label: 'MHz', factor: 1_000_000 },
+    ],
+  },
+};
+
 interface EditableValueProps {
   comp: Component;
   paramKey: string;
-  unit: string;
   x: number;
   y: number;
   value: number | string | undefined;
+  unitKey?: string;
+  unitSet?: UnitSet;
+  suffix?: string;
+  openOnClick?: boolean;
 }
 
-/** 画布参数值：双击进入输入框，回车或失焦提交。 */
-function EditableValue({ comp, paramKey, unit, x, y, value }: EditableValueProps) {
+/** 画布参数值：双击进入输入框并可选单位，回车或失焦提交。 */
+function EditableValue({
+  comp,
+  paramKey,
+  x,
+  y,
+  value,
+  unitKey,
+  unitSet,
+  suffix = '',
+  openOnClick = false,
+}: EditableValueProps) {
   const setParam = useCircuitStore((s) => s.setParam);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
+  const [unit, setUnit] = useState(unitSet?.defaultUnit ?? '');
   const cancelled = useRef(false);
+
+  const factorOf = (label: string) => unitSet?.options.find((o) => o.label === label)?.factor ?? 1;
+  const storedUnit =
+    unitSet && unitKey && typeof comp.params[unitKey] === 'string'
+      ? String(comp.params[unitKey])
+      : unitSet?.defaultUnit ?? '';
+  const shownUnit = editing ? unit : storedUnit;
+  const base = Number(value ?? 0);
+  const factor = factorOf(shownUnit);
+  const display = Number.isFinite(base) ? Number((base / factor).toFixed(6)) : 0;
 
   const open = (event: ReactMouseEvent) => {
     event.stopPropagation();
     cancelled.current = false;
-    setDraft(String(value ?? ''));
+    const currentUnit =
+      unitSet && unitKey && typeof comp.params[unitKey] === 'string'
+        ? String(comp.params[unitKey])
+        : unitSet?.defaultUnit ?? '';
+    setUnit(currentUnit);
+    setDraft(String(Number((base / factorOf(currentUnit)).toFixed(6))));
     setEditing(true);
   };
 
   const commit = () => {
     if (!cancelled.current) {
       const num = Number(draft);
-      if (Number.isFinite(num) && num >= 0) setParam(comp.id, paramKey, num);
+      if (Number.isFinite(num) && num >= 0) {
+        setParam(comp.id, paramKey, num * factor);
+        if (unitSet && unitKey) setParam(comp.id, unitKey, unit);
+      }
     }
     cancelled.current = false;
     setEditing(false);
   };
 
   if (editing) {
+    const width = unitSet ? 132 : 64;
     return (
-      <foreignObject x={x - 40} y={y - 15} width={80} height={22} onPointerDown={(e) => e.stopPropagation()}>
-        <input
-          className="canvas-value-input"
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
+      <foreignObject x={x - width / 2} y={y - 16} width={width} height={24} onPointerDown={(e) => e.stopPropagation()}>
+        <div
+          className="canvas-value-editor"
           onPointerDown={(e) => e.stopPropagation()}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit();
+          }}
           onKeyDown={(e) => {
             e.stopPropagation();
-            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Enter') commit();
             if (e.key === 'Escape') {
               cancelled.current = true;
-              e.currentTarget.blur();
+              setEditing(false);
             }
           }}
-        />
+        >
+          <input
+            className="canvas-value-input"
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onPointerDown={(e) => e.stopPropagation()}
+          />
+          {unitSet && (
+            <select
+              className="canvas-value-unit"
+              value={unit}
+              onChange={(e) => {
+                const next = e.target.value;
+                const num = Number(draft);
+                if (Number.isFinite(num)) setDraft(String(Number(((num * factorOf(unit)) / factorOf(next)).toFixed(6))));
+                setUnit(next);
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {unitSet.options.map((o) => (
+                <option key={o.label} value={o.label}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </foreignObject>
     );
   }
 
+  const text = value === undefined || value === '' ? '—' : `${display}${unitSet ? shownUnit : suffix}`;
   return (
     <text
       className="part-value part-value--strong"
@@ -87,9 +196,10 @@ function EditableValue({ comp, paramKey, unit, x, y, value }: EditableValueProps
       y={y}
       textAnchor="middle"
       onPointerDown={(e) => e.stopPropagation()}
-      onDoubleClick={open}
+      onClick={openOnClick ? open : undefined}
+      onDoubleClick={openOnClick ? undefined : open}
     >
-      {value === undefined || value === '' ? '—' : `${value}${unit}`}
+      {text}
     </text>
   );
 }
@@ -191,24 +301,56 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
         <EditableValue
           comp={comp}
           paramKey="resistance"
-          unit="Ω"
-          x={part.width / 2}
+          unitKey="resistanceUnit"
+          unitSet={UNIT_SETS.resistance}
+          x={comp.type === 'POTENTIOMETER' ? part.width / 2 - 14 : part.width / 2}
           y={part.height + 12}
           value={comp.params.resistance}
+        />
+      )}
+      {comp.type === 'POTENTIOMETER' && (
+        <EditableValue
+          comp={comp}
+          paramKey="position"
+          suffix="%"
+          x={part.width / 2 + 22}
+          y={part.height + 12}
+          value={comp.params.position ?? 50}
+          openOnClick
         />
       )}
       {(comp.type === 'CAPACITOR' || comp.type === 'ELECTROLYTIC') && (
         <EditableValue
           comp={comp}
           paramKey="capacitance"
-          unit="µF"
+          unitKey="capacitanceUnit"
+          unitSet={UNIT_SETS.capacitance}
           x={part.width / 2}
           y={part.height + 12}
           value={comp.params.capacitance}
         />
       )}
+      {comp.type === 'INDUCTOR' && (
+        <EditableValue
+          comp={comp}
+          paramKey="inductance"
+          unitKey="inductanceUnit"
+          unitSet={UNIT_SETS.inductance}
+          x={part.width / 2}
+          y={part.height + 12}
+          value={comp.params.inductance}
+        />
+      )}
       {comp.type === 'CLOCK' && (
-        <EditableValue comp={comp} paramKey="freq" unit="Hz" x={42} y={62} value={comp.params.freq} />
+        <EditableValue
+          comp={comp}
+          paramKey="freq"
+          unitKey="freqUnit"
+          unitSet={UNIT_SETS.freq}
+          x={42}
+          y={62}
+          value={comp.params.freq}
+        />
       )}
       {useAsset && (comp.type === 'SWITCH' || comp.type === 'LOGIC_SWITCH') && (
         <text className="part-value" x={part.width / 2} y={part.height + 12} textAnchor="middle">
@@ -451,9 +593,6 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
             className="passive-body"
           />
           <path d="M66 14 H84" className="passive-lead" />
-          <text className="part-value" x={42} y={36} textAnchor="middle">
-            {formatValue(comp.params.inductance, 'µH')}
-          </text>
         </>
       );
     case 'diode':

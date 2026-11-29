@@ -266,7 +266,7 @@ export default function App() {
           <span>{running ? 'RUNNING' : 'PAUSED'}</span>
         </div>
         <div className="status-center">
-          空格拖拽平移 · 滚轮缩放 · 点击引脚连线 · Ctrl/Cmd+Z 撤销 · F 适配视图
+          空格旋转 · 中键拖拽平移 · 滚轮缩放 · 点击引脚连线 · Ctrl/Cmd+Z 撤销 · F 适配视图
         </div>
         <div className="status-right">
           <span>{doc.components.length} 器件</span>

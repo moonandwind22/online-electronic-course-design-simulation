@@ -17738,10 +17738,19 @@
           "unit": "Ω",
           "min": 0.1,
           "step": 10
+        },
+        {
+          "key": "position",
+          "label": "滑动位置",
+          "type": "number",
+          "unit": "%",
+          "min": 0,
+          "step": 1
         }
       ],
       "defaults": {
-        "resistance": 10000
+        "resistance": 10000,
+        "position": 50
       },
       "prefix": "RP",
       "description": "单圈线性电位器，2 脚为滑动端。",

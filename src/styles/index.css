@@ -160,6 +160,30 @@ select {
   font-weight: 600;
 }
 
+.canvas-value-editor {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas-value-editor .canvas-value-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.canvas-value-unit {
+  width: 46px;
+  border: 1px solid var(--golden-accent);
+  border-radius: 3px;
+  background: var(--golden-card);
+  color: var(--golden-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 8px;
+  outline: none;
+}
+
 .canvas-value-input {
   width: 100%;
   height: 100%;
@@ -901,6 +925,13 @@ body.is-resizing-rows * {
   fill: var(--golden-chart-2);
   stroke: var(--golden-background);
   stroke-width: 1;
+  pointer-events: none;
+}
+
+.wire-dangling {
+  fill: var(--golden-background);
+  stroke: var(--golden-accent);
+  stroke-width: 1.4;
   pointer-events: none;
 }
 

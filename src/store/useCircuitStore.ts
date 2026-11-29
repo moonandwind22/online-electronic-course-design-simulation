@@ -39,8 +39,10 @@ interface CircuitState {
   mirrorSelection: () => void;
   deleteSelection: () => void;
   addWire: (from: PinRef, to: PinRef, points: Point[], netLabel?: string) => void;
+  addDanglingWire: (from: PinRef, points: Point[]) => void;
   addWireToWire: (from: PinRef, targetWireId: string, points: Point[], netLabel?: string) => void;
   updateWirePoints: (id: string, points: Point[]) => void;
+  patchWire: (id: string, patch: Partial<Pick<Wire, 'points' | 'from' | 'to' | 'join' | 'netLabel'>>) => void;
   setTool: (tool: Tool) => void;
   selectComponent: (id: string, additive?: boolean) => void;
   selectWire: (id: string, additive?: boolean) => void;
@@ -313,6 +315,20 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     scheduleSave(next);
   },
 
+  addDanglingWire: (from, points) => {
+    const { doc } = get();
+    if (points.length < 2) return;
+    const wire: Wire = { id: uid('wire'), points, from };
+    const next = { ...doc, wires: [...doc.wires, wire], updatedAt: Date.now() };
+    set({
+      doc: next,
+      past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
+      future: [],
+      selection: { components: [], wires: [wire.id] },
+    });
+    scheduleSave(next);
+  },
+
   addWireToWire: (from, targetWireId, points, netLabel) => {
     const { doc } = get();
     const target = doc.wires.find((w) => w.id === targetWireId);
@@ -359,6 +375,19 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     wires = forceWireEndpoints(wires, doc.components);
     const next = { ...doc, wires, updatedAt: Date.now() };
     set({ doc: next });
+    scheduleSave(next);
+  },
+
+  patchWire: (id, patch) => {
+    const { doc } = get();
+    const wire = doc.wires.find((w) => w.id === id);
+    if (!wire) return;
+    const merged = { ...wire, ...patch };
+    const forced = forceWireEndpoints([merged], doc.components)[0];
+    let wires = syncJoinedWires(doc.wires.map((w) => (w.id === id ? forced : w)));
+    wires = forceWireEndpoints(wires, doc.components);
+    const next = { ...doc, wires, updatedAt: Date.now() };
+    set({ doc: next, past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT), future: [] });
     scheduleSave(next);
   },
 

@@ -1,5 +1,5 @@
 电子课程设计仿真工作台 · EDA 器件 SVG 资产包
-版本 1.0.0
+版本 1.1.0
 
 一、内容
 1. assets/current/
@@ -12,10 +12,14 @@
    schematic-symbols.svg 保留项目原有 26 个 symbol id；individual/ 为可单独使用的符号文件。
 5. redesigned-design/
    已替换器件缩略图、共享原理图符号、品牌图标和领域图标的完整 design 副本。
-6. preview/
-   index.html 为器件总览；ui-icons.html 为品牌与五个领域图标总览。
-7. manifest.json 与 validation.json
-   资产清单、来源映射与自动校验结果。
+6. assets/large-schematic/
+   92 枚器件的原理图大符号版本，按 23-unit 引脚间距动态扩展。
+7. assets/simulation/ 与 simulation/parts.json
+   与编辑器 DIGITAL_CHIPS / PARTS 完全一致的 73 款仿真符号：55 款芯片、18 款通用/基础器件，共 928 个引脚。simulation/parts.json 是引脚契约快照。
+8. preview/
+   index.html 为器件总览；simulation.html 为 73 款编辑器仿真符号总览；ui-icons.html 为品牌与五个领域图标总览。
+9. manifest.json 与 validation.json
+   资产清单、来源映射与自动校验结果；simulation_symbols 记录仿真符号与引脚契约。
 
 二、直接替换
 将 redesigned-design/design/electronic-lab/ 覆盖到项目相应目录即可。
@@ -46,6 +50,13 @@ stm32f103c8t6-lqfp48.svg
 electrolytic-capacitor.svg
 domain-8051.svg
 
-六、说明
+六、编辑器仿真封装
+- 仿真符号必须由编辑器的 PartDef 生成，不能按实物 DIP 脚序套用。引脚 id、方向、类型与连接坐标以 simulation/parts.json 为准。
+- 项目通过 public/simulation-assets/ 使用这些文件；芯片画布外观使用 SVG，连线热区和电平圆点仍由 PartView 的 PinDef 生成。
+- 七段数码管、按键、逻辑开关、蜂鸣器等带运行状态的器件保留原生动态绘制，器件库缩略图使用仿真 SVG。
+- 重新提取契约：node --experimental-strip-types tools/extract_simulation_parts.mjs
+- 重新生成：python tools/simulation_schematic.py
+
+七、说明
 品牌型号仅用于器件识别，资产中未绘制厂商商标。通用兼容开发板使用示意轮廓，不代表官方产品外观复刻。
 原理图符号基于 tscircuit schematic-symbols 的 MIT 许可语义重绘，原有版权归属保留在文件注释中。

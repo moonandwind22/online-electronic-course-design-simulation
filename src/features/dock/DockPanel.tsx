@@ -50,6 +50,7 @@ export function DockPanel({ netlist, checks }: DockProps) {
   const log = useSimStore((s) => s.log);
   const clearLog = useSimStore((s) => s.clearLog);
   const pinLevels = useSimStore((s) => s.pinLevels);
+  const frequencies = useSimStore((s) => s.frequencies);
   const mcu = useSimStore((s) => s.mcu);
   const serial = useSimStore((s) => s.serial);
   const clearSerial = useSimStore((s) => s.clearSerial);
@@ -126,7 +127,7 @@ export function DockPanel({ netlist, checks }: DockProps) {
         {tab === 'logic' && (
           <>
             <div className="dock-wave">
-              {waveforms.length > 0 ? <WaveBoard waves={waveforms} /> : <DockEmpty text="运行仿真后，逻辑分析仪会显示时钟、计数与译码网络波形。" />}
+              {waveforms.length > 0 ? <WaveBoard waves={waveforms} /> : <DockEmpty text="运行仿真后，逻辑分析仪会显示各信号波形与实测频率。" />}
             </div>
             <aside className="dock-side">
               <div className="inspect-label">
@@ -135,11 +136,14 @@ export function DockPanel({ netlist, checks }: DockProps) {
               </div>
               {waveforms.map((w, i) => {
                 const level = netLevels[w.name] ?? 'z';
+                const freq = frequencies.find((f) => f.name === w.name)?.hz ?? 0;
                 return (
                   <div className="channel-row" key={w.name}>
                     <span className={`channel-swatch channel-swatch--${(i % 4) + 1}`} />
                     <span>{w.name}</span>
-                    <span className="channel-value">{String(level).toUpperCase()}</span>
+                    <span className="channel-value">
+                      {String(level).toUpperCase()} · {formatHz(freq)}
+                    </span>
                   </div>
                 );
               })}
@@ -155,10 +159,23 @@ export function DockPanel({ netlist, checks }: DockProps) {
                 <span className="param-key">网络变化</span>
                 <span className="param-val">{events}</span>
               </div>
-              <div className="param-row">
-                <span className="param-key">时钟</span>
-                <span className="param-val">1 Hz</span>
+              <div className="inspect-label mt-12">
+                <span>频率</span>
+                <span className="gt-mono">{frequencies.length} 路</span>
               </div>
+              {frequencies.length > 0 ? (
+                frequencies.map((f) => (
+                  <div className="param-row" key={f.name}>
+                    <span className="param-key">{f.name}</span>
+                    <span className="param-val">{formatHz(f.hz)}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="param-row">
+                  <span className="param-key">实测</span>
+                  <span className="param-val">等待采样</span>
+                </div>
+              )}
             </aside>
           </>
         )}
@@ -334,6 +351,12 @@ function DockEmpty({ text }: { text: string }) {
 }
 
 const latest = (arr: number[]): number => (arr.length > 0 ? arr[arr.length - 1] : 0);
+const formatHz = (hz: number): string => {
+  if (!Number.isFinite(hz) || hz <= 0) return '—';
+  if (hz >= 1_000_000) return `${(hz / 1_000_000).toFixed(2)} MHz`;
+  if (hz >= 1000) return `${(hz / 1000).toFixed(2)} kHz`;
+  return `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
+};
 const avg = (arr: number[]): number => (arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
 const vpp = (arr: number[]): number => {
   if (arr.length === 0) return 0;

@@ -78,6 +78,76 @@ export function orthoRoute(from: Point, to: Point, lane?: number): Point[] {
   return [from, { x: midX, y: from.y }, { x: midX, y: to.y }, to];
 }
 
+const ROUTE_STUB = 14;
+
+/** 引脚外侧的引线点，保持引脚原有朝向。 */
+function pinLeadPoint(point: Point, dir: PinDir): Point {
+  switch (dir) {
+    case 'left':
+      return { x: point.x - ROUTE_STUB, y: point.y };
+    case 'right':
+      return { x: point.x + ROUTE_STUB, y: point.y };
+    case 'up':
+      return { x: point.x, y: point.y - ROUTE_STUB };
+    case 'down':
+      return { x: point.x, y: point.y + ROUTE_STUB };
+  }
+}
+
+function compactRoute(points: Point[]): Point[] {
+  const out: Point[] = [];
+  for (const point of points) {
+    const prev = out[out.length - 1];
+    if (prev && Math.abs(prev.x - point.x) < 0.01 && Math.abs(prev.y - point.y) < 0.01) continue;
+    out.push({ ...point });
+  }
+  for (let i = out.length - 2; i >= 1; i -= 1) {
+    const a = out[i - 1];
+    const b = out[i];
+    const c = out[i + 1];
+    const collinearX = Math.abs(a.x - b.x) < 0.01 && Math.abs(b.x - c.x) < 0.01;
+    const collinearY = Math.abs(a.y - b.y) < 0.01 && Math.abs(b.y - c.y) < 0.01;
+    if (collinearX || collinearY) out.splice(i, 1);
+  }
+  return out;
+}
+
+/**
+ * 按引脚方向生成正交走线：
+ * - 竖向引脚先沿原方向引出一小段，再横向转折；
+ * - 横向引脚保持横向出线，避免拖动时引出段跟着横移。
+ */
+export function orthoRouteDirected(
+  from: Point,
+  to: Point,
+  fromDir?: PinDir | null,
+  toDir?: PinDir | null,
+): Point[] {
+  if (!fromDir && !toDir) return orthoRoute(from, to);
+  const alignedX = Math.abs(from.x - to.x) < 0.5;
+  const alignedY = Math.abs(from.y - to.y) < 0.5;
+  const startVertical = fromDir === 'up' || fromDir === 'down';
+  const endVertical = toDir === 'up' || toDir === 'down';
+  if (alignedX && (!fromDir || startVertical) && (!toDir || endVertical)) return [from, to];
+  if (alignedY && (!fromDir || !startVertical) && (!toDir || !endVertical)) return [from, to];
+
+  const start = fromDir ? pinLeadPoint(from, fromDir) : from;
+  const end = toDir ? pinLeadPoint(to, toDir) : to;
+  const points: Point[] = [from];
+  if (fromDir) points.push(start);
+
+  if (startVertical) {
+    const midY = endVertical ? (start.y + end.y) / 2 : end.y;
+    points.push({ x: start.x, y: midY }, { x: end.x, y: midY });
+  } else {
+    const midX = (start.x + end.x) / 2;
+    points.push({ x: midX, y: start.y }, { x: midX, y: end.y });
+  }
+  if (toDir) points.push(end);
+  points.push(to);
+  return compactRoute(points);
+}
+
 export function pointsToPath(points: Point[]): string {
   if (points.length === 0) return '';
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${round(p.x)} ${round(p.y)}`).join(' ');

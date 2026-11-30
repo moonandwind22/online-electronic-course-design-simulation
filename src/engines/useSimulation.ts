@@ -150,6 +150,9 @@ export function useSimulation(): void {
           }
         }
         useSimStore.getState().setBuzzerFreqs(buzzerFreqs);
+        useSimStore.getState().setFrequencies(
+          signals.map((name) => ({ name, hz: digital.netFrequencyByName(name) })),
+        );
 
         const mcu = digital.mcuSnapshot();
         if (mcu) {

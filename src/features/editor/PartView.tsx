@@ -250,6 +250,9 @@ function stubLength(part: PartDef, dir: string): number {
 
 export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, onPinPointerDown }: PartViewProps) {
   const selectComponent = useCircuitStore((s) => s.selectComponent);
+  const renameComponent = useCircuitStore((s) => s.renameComponent);
+  const [editingLabel, setEditingLabel] = useState(false);
+  const [labelDraft, setLabelDraft] = useState(comp.label);
   const cx = part.width / 2;
   const cy = part.height / 2;
   let transform = `translate(${comp.x} ${comp.y})`;
@@ -267,7 +270,7 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
   return (
     <g
       transform={transform}
-      className={`schematic-part schematic-part--${part.symbol}`}
+      className={`schematic-part schematic-part--${part.symbol} ${selected ? 'is-selected' : ''}`}
       data-component={comp.id}
       onPointerDown={(e) => onPartPointerDown(e, comp)}
     >
@@ -280,16 +283,6 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
         fill="none"
         pointerEvents="all"
       />
-      {selected && (
-        <rect
-          x={-6}
-          y={-16}
-          width={part.width + 12}
-          height={part.height + 22}
-          rx={10}
-          className="part-selected"
-        />
-      )}
       {useSim && sim ? (
         <g className="part-sim" dangerouslySetInnerHTML={{ __html: sim }} />
       ) : useAsset && asset && assetTransform && asset.canvasLarge ? (
@@ -361,17 +354,59 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           {comp.state?.closed ? '1 / 闭合' : '0 / 断开'}
         </text>
       )}
-      <text
-        className="part-label"
-        x={0}
-        y={-9}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          selectComponent(comp.id);
-        }}
-      >
-        {comp.label}
-      </text>
+      {editingLabel ? (
+        <foreignObject
+          x={-8}
+          y={-26}
+          width={Math.max(82, comp.label.length * 8 + 26)}
+          height={22}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="canvas-value-editor" onPointerDown={(e) => e.stopPropagation()}>
+            <input
+              className="canvas-value-input"
+              autoFocus
+              value={labelDraft}
+              onChange={(e) => setLabelDraft(e.target.value)}
+              onPointerDown={(e) => e.stopPropagation()}
+              onBlur={() => {
+                const next = labelDraft.trim();
+                if (next && next !== comp.label) renameComponent(comp.id, next);
+                setEditingLabel(false);
+              }}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') {
+                  const next = labelDraft.trim();
+                  if (next && next !== comp.label) renameComponent(comp.id, next);
+                  setEditingLabel(false);
+                }
+                if (e.key === 'Escape') {
+                  setLabelDraft(comp.label);
+                  setEditingLabel(false);
+                }
+              }}
+            />
+          </div>
+        </foreignObject>
+      ) : (
+        <text
+          className="part-label"
+          x={0}
+          y={-9}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            selectComponent(comp.id);
+          }}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            setLabelDraft(comp.label);
+            setEditingLabel(true);
+          }}
+        >
+          {comp.label}
+        </text>
+      )}
       {part.pins.map((pin) => {
         const level = pinLevels[`${comp.id}:${pin.id}`] ?? 'z';
         const levelClass = LEVEL_CLASS[String(level)] ?? 'float';
@@ -424,6 +459,17 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           </g>
         );
       })}
+      {selected && !editingLabel && (
+        <rect
+          x={-6}
+          y={-16}
+          width={part.width + 12}
+          height={part.height + 22}
+          rx={10}
+          className="part-selected"
+          pointerEvents="none"
+        />
+      )}
     </g>
   );
 }

@@ -176,7 +176,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       components: doc.components.map((c) => (c.id === id ? { ...c, label } : c)),
       updatedAt: Date.now(),
     };
-    set({ doc: next });
+    set({ doc: next, past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT), future: [] });
     scheduleSave(next);
   },
 

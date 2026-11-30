@@ -206,6 +206,11 @@ select {
   stroke-dasharray: 4 3;
 }
 
+.schematic-part.is-selected .part-label,
+.schematic-part.is-selected .part-value--strong {
+  fill: var(--golden-chart-5);
+}
+
 .chip-body {
   fill: var(--golden-card);
   stroke: var(--golden-border-strong);
@@ -432,12 +437,10 @@ select {
 
 .wire--float {
   stroke: var(--golden-accent);
-  stroke-dasharray: 4 3;
 }
 
 .wire--conflict {
   stroke: var(--golden-destructive);
-  stroke-dasharray: 3 2;
 }
 
 .wire-group.is-selected .wire {
@@ -919,11 +922,6 @@ body.is-resizing-rows * {
   .resize-handle {
     display: none;
   }
-}
-
-.wire--float {
-  stroke-dasharray: 5 4;
-  opacity: 0.85;
 }
 
 .wire-junction {

@@ -175,7 +175,7 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
                   <div className="param-list">
                     <div className="param-row">
                       <span className="param-key">位号</span>
-                      <span className="param-val">{selectedComp.label}</span>
+                      <LabelEditor compId={selectedComp.id} label={selectedComp.label} />
                     </div>
                     <div className="param-row">
                       <span className="param-key">位置</span>
@@ -450,6 +450,41 @@ function dotFor(issue: CheckIssue): string {
   if (issue.level === 'warn') return 'dot--warn';
   if (issue.level === 'pass') return 'dot--high';
   return 'dot--low';
+}
+
+function LabelEditor({ compId, label }: { compId: string; label: string }) {
+  const renameComponent = useCircuitStore((s) => s.renameComponent);
+  const [local, setLocal] = useState(label);
+
+  useEffect(() => {
+    setLocal(label);
+  }, [label]);
+
+  const commit = () => {
+    const next = local.trim();
+    if (next && next !== label) renameComponent(compId, next);
+    else setLocal(label);
+  };
+
+  return (
+    <input
+      className="param-input"
+      value={local}
+      aria-label="位号"
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          commit();
+          (e.target as HTMLInputElement).blur();
+        }
+        if (e.key === 'Escape') {
+          setLocal(label);
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
+  );
 }
 
 function ParamEditor({ compId, param, value }: { compId: string; param: ParamDef; value: number | string | undefined }) {

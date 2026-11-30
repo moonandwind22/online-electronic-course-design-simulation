@@ -12,6 +12,7 @@ import {
   CircleDot,
 } from 'lucide-react';
 import type { CircuitDoc, Component, NetlistResult, Point, Wire } from '../../model/types';
+import type { PinDir } from '../../parts/types';
 import { getPart } from '../../parts/registry';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore } from '../../store/useSimStore';
@@ -20,6 +21,7 @@ import { PartView } from './PartView';
 import {
   pinWorld,
   orthoRoute,
+  orthoRouteDirected,
   pointsToPath,
   boundsOf,
   rectsIntersect,
@@ -86,6 +88,7 @@ export function Canvas({ netlist }: CanvasProps) {
     point: Point;
     componentId?: string;
     pinId?: string;
+    dir?: PinDir;
     wireId?: string;
     end?: 'from' | 'to';
   } | null>(null);
@@ -108,6 +111,7 @@ export function Canvas({ netlist }: CanvasProps) {
     end: 'from' | 'to';
     startDoc: Point;
     anchor: Point;
+    anchorDir?: PinDir;
     freePoint: Point;
     moved: boolean;
     historyStarted: boolean;
@@ -303,7 +307,7 @@ export function Canvas({ netlist }: CanvasProps) {
     const world = pinWorld(comp, part, pinId);
     if (!world) return;
     if (!wireStart) {
-      setWireStart({ componentId: comp.id, pinId, point: { x: world.x, y: world.y } });
+      setWireStart({ componentId: comp.id, pinId, point: { x: world.x, y: world.y }, dir: world.dir });
       selectComponent(comp.id);
       setTool('wire');
       return;
@@ -311,7 +315,12 @@ export function Canvas({ netlist }: CanvasProps) {
     if (wireStart.wireId && wireStart.end) {
       const wire = doc.wires.find((w) => w.id === wireStart.wireId);
       if (wire) {
-        const route = orthoRoute(wireStart.point, { x: world.x, y: world.y });
+        const route = orthoRouteDirected(
+          wireStart.point,
+          { x: world.x, y: world.y },
+          wireStart.dir,
+          world.dir,
+        );
         const nextPoints =
           wireStart.end === 'to'
             ? [...wire.points, ...route.slice(1)]
@@ -335,7 +344,12 @@ export function Canvas({ netlist }: CanvasProps) {
       setWireStart(null);
       return;
     }
-    const points = orthoRoute(wireStart.point, { x: world.x, y: world.y });
+    const points = orthoRouteDirected(
+      wireStart.point,
+      { x: world.x, y: world.y },
+      wireStart.dir,
+      world.dir,
+    );
     addWire(
       { componentId: wireStart.componentId, pinId: wireStart.pinId },
       { componentId: comp.id, pinId },
@@ -377,12 +391,20 @@ export function Canvas({ netlist }: CanvasProps) {
         last && !wire.to && !wire.join && Math.hypot(point.x - last.x, point.y - last.y) <= threshold;
       if (nearStart || nearEnd) {
         const end: 'from' | 'to' = nearStart ? 'from' : 'to';
+        const anchorRef = end === 'to' ? wire.from : wire.to;
+        const anchorComp = anchorRef ? doc.components.find((c) => c.id === anchorRef.componentId) : undefined;
+        const anchorPart = anchorComp ? partMap.get(anchorComp.id) : undefined;
+        const anchorDir =
+          anchorComp && anchorPart && anchorRef
+            ? pinWorld(anchorComp, anchorPart, anchorRef.pinId)?.dir
+            : undefined;
         selectWire(wire.id, e.shiftKey);
         endpointDragRef.current = {
           wireId: wire.id,
           end,
           startDoc: point,
           anchor: { ...(end === 'to' ? first : last) },
+          anchorDir,
           freePoint: { ...(end === 'to' ? last : first) },
           moved: false,
           historyStarted: false,
@@ -397,12 +419,14 @@ export function Canvas({ netlist }: CanvasProps) {
       if (!hit) return;
       const startComp = doc.components.find((c) => c.id === wireStart.componentId);
       const startPart = startComp ? partMap.get(startComp.id) : undefined;
-      const startWorld = startComp && startPart ? pinWorld(startComp, startPart, wireStart.pinId) : wireStart.point;
+      const startWorld = startComp && startPart
+        ? pinWorld(startComp, startPart, wireStart.pinId)
+        : { ...wireStart.point, dir: undefined as PinDir | undefined };
       if (!startWorld) return;
       addWireToWire(
         { componentId: wireStart.componentId, pinId: wireStart.pinId },
         wire.id,
-        orthoRoute(startWorld, hit.point),
+        orthoRouteDirected(startWorld, hit.point, wireStart.dir ?? startWorld.dir, null),
       );
       setWireStart(null);
       setHoverWireId(null);
@@ -459,7 +483,7 @@ export function Canvas({ netlist }: CanvasProps) {
       if (wireStart.componentId && wireStart.pinId) {
         addDanglingWire(
           { componentId: wireStart.componentId, pinId: wireStart.pinId },
-          orthoRoute(wireStart.point, point),
+          orthoRouteDirected(wireStart.point, point, wireStart.dir, null),
         );
         setWireStart(null);
         return;
@@ -511,8 +535,8 @@ export function Canvas({ netlist }: CanvasProps) {
         const free = { x: snap(point.x, 1), y: snap(point.y, 1) };
         const points =
           endpointDrag.end === 'to'
-            ? orthoRoute(endpointDrag.anchor, free)
-            : orthoRoute(free, endpointDrag.anchor);
+            ? orthoRouteDirected(endpointDrag.anchor, free, endpointDrag.anchorDir, null)
+            : orthoRouteDirected(free, endpointDrag.anchor, null, endpointDrag.anchorDir);
         updateWirePoints(endpointDrag.wireId, points);
       }
       return;
@@ -704,7 +728,7 @@ export function Canvas({ netlist }: CanvasProps) {
             })}
             {wireStart && cursor && (
               <path
-                d={pointsToPath(orthoRoute(wireStart.point, cursor))}
+                d={pointsToPath(orthoRouteDirected(wireStart.point, cursor, wireStart.dir, null))}
                 className="wire-preview"
               />
             )}

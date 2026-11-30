@@ -55,6 +55,7 @@ interface SimState {
   netLevels: Record<string, LogicLevel>;
   pinLevels: Record<string, LogicLevel>;
   buzzerFreqs: Record<string, number>;
+  frequencies: Array<{ name: string; hz: number }>;
   waveforms: WaveSample[];
   scope: ScopeState;
   mcu: McuView | null;
@@ -74,6 +75,7 @@ interface SimState {
   }) => void;
   appendScope: (ch1: number[], ch2: number[], vmax: number, labels?: [string, string]) => void;
   setBuzzerFreqs: (freqs: Record<string, number>) => void;
+  setFrequencies: (frequencies: Array<{ name: string; hz: number }>) => void;
   advanceTime: (time: number) => void;
   setMcu: (mcu: McuView | null) => void;
   appendSerial: (text: string) => void;
@@ -92,6 +94,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   netLevels: {},
   pinLevels: {},
   buzzerFreqs: {},
+  frequencies: [],
   waveforms: [],
   scope: emptyScope(),
   mcu: null,
@@ -111,6 +114,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
       netLevels: {},
       pinLevels: {},
       buzzerFreqs: {},
+      frequencies: [],
       waveforms: [],
       scope: emptyScope(),
       mcu: null,
@@ -128,6 +132,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   },
 
   setBuzzerFreqs: (freqs) => set({ buzzerFreqs: freqs }),
+  setFrequencies: (frequencies) => set({ frequencies }),
 
   appendScope: (ch1, ch2, vmax, labels) => {
     const prev = get().scope;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildAnalogExample } from '../src/examples';
 import { buildNetlist } from '../src/lib/netlist';
 import { useCircuitStore } from '../src/store/useCircuitStore';
-import { nearestPointOnPolyline, pinWorld } from '../src/lib/geometry';
+import { nearestPointOnPolyline, orthoRouteDirected, pinWorld } from '../src/lib/geometry';
 import { getPart } from '../src/parts/registry';
 import {
   doglegWirePoints,
@@ -145,6 +145,33 @@ describe('导线交互与网表', () => {
     expect(movedEnd[movedEnd.length - 1]).toEqual(points[points.length - 1]);
     expect(movedEnd[movedEnd.length - 2]).toEqual({ x: 200, y: 34 });
     expect(movedEnd.length).toBe(5);
+  });
+
+  it('从竖向引脚出线时先保持竖向引出段', () => {
+    const from = { x: 100, y: 100 };
+    const points = orthoRouteDirected(from, { x: 320, y: 240 }, 'down', null);
+    expect(points[0]).toEqual(from);
+    expect(points[1].x).toBe(from.x);
+    expect(points[1].y).toBeGreaterThan(from.y);
+    expect(points[1].y).toBeLessThanOrEqual(240);
+  });
+
+  it('从横向引脚出线时先保持横向引出段', () => {
+    const from = { x: 100, y: 100 };
+    const points = orthoRouteDirected(from, { x: 320, y: 240 }, 'right', null);
+    expect(points[0]).toEqual(from);
+    expect(points[1].y).toBe(from.y);
+    expect(points[1].x).toBeGreaterThan(from.x);
+    expect(points[1].x).toBeLessThanOrEqual(320);
+  });
+
+  it('拖动引脚处的竖向引出段不会横向移动', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 0, y: 50 },
+    ];
+    const moved = moveWireSegment(points, 0, 30, 0, true, false);
+    expect(moved).toEqual(points);
   });
 
   it('拖动导线中段只平移该线段，引脚端点保持不动', () => {

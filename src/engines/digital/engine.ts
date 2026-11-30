@@ -393,9 +393,9 @@ export class DigitalEngine {
         this.events += 1;
         changed.push(net.name);
         const edges = this.netEdges.get(net.name) ?? [];
-        edges.push(this.time);
-        const cutoff = this.time - 2;
-        while (edges.length > 0 && edges[0] < cutoff) edges.shift();
+        const lastEdge = edges[edges.length - 1];
+        if (lastEdge === undefined || this.time - lastEdge > 1e-12) edges.push(this.time);
+        if (edges.length > 4096) edges.splice(0, edges.length - 4096);
         this.netEdges.set(net.name, edges);
       }
     }
@@ -444,17 +444,21 @@ export class DigitalEngine {
     return this.netLevels.get(name) ?? 'z';
   }
 
+  /** 指定网络最近一段时间的方波频率（Hz），信号停止翻转后返回 0。 */
+  netFrequencyByName(name: string): number {
+    const edges = this.netEdges.get(name);
+    if (!edges || edges.length < 3) return 0;
+    const span = edges[edges.length - 1] - edges[0];
+    if (span <= 0) return 0;
+    const hz = (edges.length - 1) / (span * 2);
+    if (this.time - edges[edges.length - 1] > Math.max(2, 4 / hz)) return 0;
+    return hz;
+  }
+
   /** 指定引脚所连网络最近 2 秒的方波频率（Hz）。 */
   netFrequencyAt(componentId: string, pinId: string): number {
     const net = this.pinNetName.get(key(componentId, pinId));
-    if (!net) return 0;
-    const edges = this.netEdges.get(net);
-    if (!edges || edges.length < 3) return 0;
-    const first = edges[0];
-    const last = edges[edges.length - 1];
-    const span = last - first;
-    if (span <= 0) return 0;
-    return (edges.length - 1) / (span * 2);
+    return net ? this.netFrequencyByName(net) : 0;
   }
 
   getWarnings(): string[] {

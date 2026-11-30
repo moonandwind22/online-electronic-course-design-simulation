@@ -183,20 +183,8 @@ export function moveWireSegment(
   }
 
   if (dx === 0) return points;
-  const nextX = a.x + dx;
-  if (atStart && atEnd) {
-    return [{ ...a }, { x: nextX, y: a.y }, { x: nextX, y: b.y }, { ...b }];
-  }
-  if (atStart) {
-    next.splice(1, 0, { x: nextX, y: a.y });
-    next[2] = { ...next[2], x: nextX };
-    return next;
-  }
-  if (atEnd) {
-    next[index] = { ...next[index], x: nextX };
-    next.splice(index + 1, 0, { x: nextX, y: b.y });
-    return next;
-  }
+  // 引脚处的竖向引出段保持竖向，不跟随横向拖动移动。
+  if (atStart || atEnd) return points;
   next[index].x += dx;
   next[index + 1].x += dx;
   return next;

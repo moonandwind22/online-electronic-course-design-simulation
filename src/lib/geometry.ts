@@ -157,30 +157,56 @@ export function createWireRoute(point: Point): WireRouteState {
   return { points: [{ x: point.x, y: point.y }], axis: null };
 }
 
-/** 用户每次明显改变方向时生成一个固定拐点。 */
+/** 用户每次明显改变方向时生成一个固定拐点，往回越过转折点时逐段取消。 */
 export function advanceWireRoute(
   state: WireRouteState,
   cursor: Point,
   threshold = 8,
 ): WireRouteState {
-  const last = state.points[state.points.length - 1];
+  let points = state.points;
+  let axis = state.axis;
+
+  while (points.length >= 2) {
+    const prev = points[points.length - 2];
+    const last = points[points.length - 1];
+    if (axis === 'v') {
+      const dir = Math.sign(last.x - prev.x);
+      const near = Math.abs(cursor.y - prev.y) <= threshold;
+      if (near && dir !== 0 && (cursor.x - prev.x) * dir < -threshold) {
+        points = points.slice(0, -1);
+        axis = 'h';
+        continue;
+      }
+    } else if (axis === 'h') {
+      const dir = Math.sign(last.y - prev.y);
+      const near = Math.abs(cursor.x - prev.x) <= threshold;
+      if (near && dir !== 0 && (cursor.y - prev.y) * dir < -threshold) {
+        points = points.slice(0, -1);
+        axis = 'v';
+        continue;
+      }
+    }
+    break;
+  }
+
+  const last = points[points.length - 1];
   if (!last) return state;
   const dx = cursor.x - last.x;
   const dy = cursor.y - last.y;
-  if (!state.axis) {
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return state;
-    return { points: state.points, axis: Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v' };
+  if (!axis) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return { points, axis };
+    return { points, axis: Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v' };
   }
-  if (state.axis === 'h') {
+  if (axis === 'h') {
     if (Math.abs(dy) >= threshold && Math.abs(dy) >= Math.abs(dx) * 0.8) {
-      return { points: [...state.points, { x: cursor.x, y: last.y }], axis: 'v' };
+      return { points: [...points, { x: cursor.x, y: last.y }], axis: 'v' };
     }
-    return state;
+    return { points, axis };
   }
   if (Math.abs(dx) >= threshold && Math.abs(dx) >= Math.abs(dy) * 0.8) {
-    return { points: [...state.points, { x: last.x, y: cursor.y }], axis: 'h' };
+    return { points: [...points, { x: last.x, y: cursor.y }], axis: 'h' };
   }
-  return state;
+  return { points, axis };
 }
 
 function routeTail(last: Point, axis: RouteAxis, end: Point): Point[] {

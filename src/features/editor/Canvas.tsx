@@ -571,6 +571,14 @@ export function Canvas({ netlist }: CanvasProps) {
   const handlePointerMove = (e: ReactPointerEvent) => {
     const point = toDoc(e.clientX, e.clientY);
     setCursor(point);
+    const panDrag = dragRef.current;
+    if (panDrag?.mode === 'pan') {
+      const dx = e.clientX - panDrag.startClient.x;
+      const dy = e.clientY - panDrag.startClient.y;
+      setViewport({ ...panDrag.viewportStart, x: panDrag.viewportStart.x + dx, y: panDrag.viewportStart.y + dy });
+      panDrag.moved = panDrag.moved || Math.abs(dx) + Math.abs(dy) > 3;
+      return;
+    }
     const textDrag = textDragRef.current;
     if (textDrag) {
       const dx = point.x - textDrag.startDoc.x;
@@ -650,13 +658,6 @@ export function Canvas({ netlist }: CanvasProps) {
     }
     const drag = dragRef.current;
     if (!drag) return;
-    if (drag.mode === 'pan') {
-      const dx = e.clientX - drag.startClient.x;
-      const dy = e.clientY - drag.startClient.y;
-      setViewport({ ...drag.viewportStart, x: drag.viewportStart.x + dx, y: drag.viewportStart.y + dy });
-      drag.moved = drag.moved || Math.abs(dx) + Math.abs(dy) > 3;
-      return;
-    }
     if (drag.mode === 'move') {
       const dx = snap(point.x - drag.lastDoc.x, 1);
       const dy = snap(point.y - drag.lastDoc.y, 1);

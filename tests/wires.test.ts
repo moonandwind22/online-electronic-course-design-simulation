@@ -206,6 +206,24 @@ describe('导线交互与网表', () => {
     expect(preview).toContainEqual({ x: 300, y: 220 });
   });
 
+  it('往回越过转折点会取消横向段', () => {
+    let route = createWireRoute({ x: 100, y: 100 });
+    route = advanceWireRoute(route, { x: 150, y: 100 }, 8);
+    route = advanceWireRoute(route, { x: 150, y: 40 }, 8);
+    expect(route.points).toHaveLength(2);
+    const back = advanceWireRoute(route, { x: 80, y: 100 }, 8);
+    expect(back.points).toEqual([{ x: 100, y: 100 }]);
+  });
+
+  it('往回越过转折点会取消竖向段', () => {
+    let route = createWireRoute({ x: 100, y: 100 });
+    route = advanceWireRoute(route, { x: 100, y: 40 }, 8);
+    route = advanceWireRoute(route, { x: 300, y: 40 }, 8);
+    expect(route.points).toHaveLength(2);
+    const back = advanceWireRoute(route, { x: 100, y: 110 }, 8);
+    expect(back.points).toEqual([{ x: 100, y: 100 }]);
+  });
+
   it('旋转后的器件文本位移会换算到本地坐标', () => {
     const rotated = { rot: 90, mirror: false } as Component;
     expect(worldDeltaToLocal(rotated, 0, 10)).toEqual({ x: 10, y: 0 });

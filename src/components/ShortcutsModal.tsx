@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { useUiStore } from '../store/useUiStore';
 
 const SHORTCUTS: Array<[string, string]> = [
-  ['空格', '旋转选中器件'],
+  ['空格', '旋转选中对象（文本或器件）'],
   ['中键拖拽', '平移画布'],
   ['滚轮', '以光标为中心缩放'],
   ['F', '适配全部器件'],
@@ -10,7 +10,8 @@ const SHORTCUTS: Array<[string, string]> = [
   ['点击导线', '把导线接入已有网络'],
   ['拖动导线', '调整走线，引脚连接不变'],
   ['Esc', '取消连线或退出布线'],
-  ['R / X', '旋转 / 镜像选中器件'],
+  ['R / X', '旋转选中对象 / 镜像选中器件'],
+  ['拖动位号/数值', '移动文本并显示引线'],
   ['Delete', '删除选中器件或导线'],
   ['Ctrl / Cmd + Z', '撤销'],
   ['Ctrl / Cmd + Shift + Z', '重做'],

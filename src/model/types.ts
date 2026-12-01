@@ -22,6 +22,10 @@ export interface Component {
   label: string;
   params: Record<string, number | string>;
   state?: Record<string, unknown>;
+  labelOffset?: Point;
+  labelRotation?: Rotation;
+  valueOffset?: Point;
+  valueRotation?: Rotation;
 }
 
 export interface Wire {

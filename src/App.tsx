@@ -117,10 +117,10 @@ export default function App() {
       }
       if (e.code === 'Space') {
         e.preventDefault();
-        circuit.rotateSelection();
+        circuit.rotateActiveSelection();
         return;
       }
-      if (e.key.toLowerCase() === 'r') circuit.rotateSelection();
+      if (e.key.toLowerCase() === 'r') circuit.rotateActiveSelection();
       if (e.key.toLowerCase() === 'x') circuit.mirrorSelection();
     };
     window.addEventListener('keydown', onKey);

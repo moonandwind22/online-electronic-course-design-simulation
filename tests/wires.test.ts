@@ -174,6 +174,15 @@ describe('导线交互与网表', () => {
     expect(moved).toEqual(points);
   });
 
+  it('横向移动时竖向转折段固定在引脚引出端', () => {
+    const from = { x: 100, y: 100 };
+    const near = orthoRouteDirected(from, { x: 300, y: 220 }, 'right', null);
+    const far = orthoRouteDirected(from, { x: 520, y: 220 }, 'right', null);
+    expect(near[2]).toEqual({ x: 114, y: 220 });
+    expect(far[2]).toEqual({ x: 114, y: 220 });
+    expect(far[far.length - 1]).toEqual({ x: 520, y: 220 });
+  });
+
   it('拖动导线中段只平移该线段，引脚端点保持不动', () => {
     const doc = buildAnalogExample();
     const wire = doc.wires.find((w) => w.points.length === 4);

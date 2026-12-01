@@ -136,14 +136,12 @@ export function orthoRouteDirected(
   const points: Point[] = [from];
   if (fromDir) points.push(start);
 
+  // 拐点固定在引脚引出端，横向移动时不会带着引脚旁边的引出段一起平移。
   if (startVertical) {
-    const midY = endVertical ? (start.y + end.y) / 2 : end.y;
-    points.push({ x: start.x, y: midY }, { x: end.x, y: midY });
+    points.push({ x: end.x, y: start.y }, end);
   } else {
-    const midX = (start.x + end.x) / 2;
-    points.push({ x: midX, y: start.y }, { x: midX, y: end.y });
+    points.push({ x: start.x, y: end.y }, end);
   }
-  if (toDir) points.push(end);
   points.push(to);
   return compactRoute(points);
 }

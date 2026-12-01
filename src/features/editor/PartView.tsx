@@ -9,9 +9,11 @@ interface PartViewProps {
   comp: Component;
   part: PartDef;
   selected: boolean;
+  selectedText?: 'label' | 'value' | null;
   pinLevels: Record<string, LogicLevel>;
   onPartPointerDown: (event: ReactPointerEvent, comp: Component) => void;
   onPinPointerDown: (event: ReactPointerEvent, comp: Component, pinId: string) => void;
+  onTextPointerDown: (event: ReactPointerEvent, comp: Component, kind: 'label' | 'value') => void;
 }
 
 const LEVEL_CLASS: Record<string, string> = {
@@ -74,6 +76,72 @@ const UNIT_SETS: Record<string, UnitSet> = {
   },
 };
 
+/** 粗略估算文本宽度，用于绘制独立的位号/数值选择框。 */
+function estimateTextWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) width += ch.charCodeAt(0) > 255 ? 9 : 5.6;
+  return Math.max(18, width + 8);
+}
+
+function paramText(
+  comp: Component,
+  paramKey: string,
+  unitKey: string | undefined,
+  unitSet: UnitSet,
+  suffix = '',
+): string {
+  const unit =
+    unitKey && typeof comp.params[unitKey] === 'string'
+      ? String(comp.params[unitKey])
+      : unitSet.defaultUnit;
+  const factor = unitSet.options.find((o) => o.label === unit)?.factor ?? 1;
+  const base = Number(comp.params[paramKey] ?? 0);
+  const display = Number.isFinite(base) ? Number((base / factor).toFixed(6)) : 0;
+  return `${display}${unitSet ? unit : suffix}`;
+}
+
+/** 主要参数值文本的位置与内容，用于独立选择框。 */
+function valueAnchor(
+  comp: Component,
+  part: PartDef,
+): { x: number; y: number; text: string } | null {
+  switch (comp.type) {
+    case 'RESISTOR':
+      return {
+        x: part.width / 2,
+        y: part.height + 12,
+        text: paramText(comp, 'resistance', 'resistanceUnit', UNIT_SETS.resistance),
+      };
+    case 'POTENTIOMETER':
+      return {
+        x: part.width / 2 - 14,
+        y: part.height + 12,
+        text: paramText(comp, 'resistance', 'resistanceUnit', UNIT_SETS.resistance),
+      };
+    case 'CAPACITOR':
+    case 'ELECTROLYTIC':
+      return {
+        x: part.width / 2,
+        y: part.height + 12,
+        text: paramText(comp, 'capacitance', 'capacitanceUnit', UNIT_SETS.capacitance),
+      };
+    case 'INDUCTOR':
+      return {
+        x: part.width / 2,
+        y: part.height + 12,
+        text: paramText(comp, 'inductance', 'inductanceUnit', UNIT_SETS.inductance),
+      };
+    case 'CLOCK':
+      return {
+        x: 42,
+        y: 62,
+        text: paramText(comp, 'freq', 'freqUnit', UNIT_SETS.freq),
+      };
+    default:
+      return null;
+  }
+}
+
 interface EditableValueProps {
   comp: Component;
   paramKey: string;
@@ -84,6 +152,9 @@ interface EditableValueProps {
   unitSet?: UnitSet;
   suffix?: string;
   openOnClick?: boolean;
+  offset?: { x: number; y: number };
+  rotation?: number;
+  onSelect?: (event: ReactPointerEvent) => void;
 }
 
 /** 画布参数值：双击进入输入框并可选单位，回车或失焦提交。 */
@@ -97,12 +168,18 @@ function EditableValue({
   unitSet,
   suffix = '',
   openOnClick = false,
+  offset,
+  rotation = 0,
+  onSelect,
 }: EditableValueProps) {
   const setParam = useCircuitStore((s) => s.setParam);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [unit, setUnit] = useState(unitSet?.defaultUnit ?? '');
   const cancelled = useRef(false);
+  const downPoint = useRef<{ x: number; y: number } | null>(null);
+  const textX = x + (offset?.x ?? 0);
+  const textY = y + (offset?.y ?? 0);
 
   const factorOf = (label: string) => unitSet?.options.find((o) => o.label === label)?.factor ?? 1;
   const storedUnit =
@@ -141,7 +218,7 @@ function EditableValue({
   if (editing) {
     const width = unitSet ? 132 : 64;
     return (
-      <foreignObject x={x - width / 2} y={y - 16} width={width} height={24} onPointerDown={(e) => e.stopPropagation()}>
+      <foreignObject x={textX - width / 2} y={textY - 16} width={width} height={24} onPointerDown={(e) => e.stopPropagation()}>
         <div
           className="canvas-value-editor"
           onPointerDown={(e) => e.stopPropagation()}
@@ -192,14 +269,25 @@ function EditableValue({
   return (
     <text
       className="part-value part-value--strong"
-      x={x}
-      y={y}
+      x={textX}
+      y={textY}
       textAnchor="middle"
+      transform={rotation ? `rotate(${rotation} ${textX} ${textY})` : undefined}
       onPointerDown={(e) => {
         e.stopPropagation();
-        useCircuitStore.getState().selectComponent(comp.id);
+        downPoint.current = { x: e.clientX, y: e.clientY };
+        if (onSelect) onSelect(e);
+        else useCircuitStore.getState().selectComponent(comp.id);
       }}
-      onClick={openOnClick ? open : undefined}
+      onClick={
+        openOnClick
+          ? (e) => {
+              const down = downPoint.current;
+              if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 3) return;
+              open(e);
+            }
+          : undefined
+      }
       onDoubleClick={openOnClick ? undefined : open}
     >
       {text}
@@ -248,13 +336,34 @@ function stubLength(part: PartDef, dir: string): number {
   return 12;
 }
 
-export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, onPinPointerDown }: PartViewProps) {
-  const selectComponent = useCircuitStore((s) => s.selectComponent);
+export function PartView({
+  comp,
+  part,
+  selected,
+  selectedText,
+  pinLevels,
+  onPartPointerDown,
+  onPinPointerDown,
+  onTextPointerDown,
+}: PartViewProps) {
   const renameComponent = useCircuitStore((s) => s.renameComponent);
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState(comp.label);
   const cx = part.width / 2;
   const cy = part.height / 2;
+  const labelOffset = comp.labelOffset ?? { x: 0, y: 0 };
+  const labelX = labelOffset.x;
+  const labelY = -9 + labelOffset.y;
+  const labelRotation = comp.labelRotation ?? 0;
+  const valueOffset = comp.valueOffset ?? { x: 0, y: 0 };
+  const valueRotation = comp.valueRotation ?? 0;
+  const valueInfo = valueAnchor(comp, part);
+  const valueX = valueInfo ? valueInfo.x + valueOffset.x : 0;
+  const valueY = valueInfo ? valueInfo.y + valueOffset.y : 0;
+  const labelWidth = estimateTextWidth(comp.label);
+  const valueWidth = valueInfo ? estimateTextWidth(valueInfo.text) : 0;
+  const labelMoved = Math.abs(labelOffset.x) + Math.abs(labelOffset.y) > 0.5;
+  const valueMoved = Math.abs(valueOffset.x) + Math.abs(valueOffset.y) > 0.5;
   let transform = `translate(${comp.x} ${comp.y})`;
   if (comp.rot) transform += ` rotate(${comp.rot} ${cx} ${cy})`;
   if (comp.mirror) transform += ` translate(${part.width} 0) scale(-1 1)`;
@@ -303,6 +412,9 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           x={comp.type === 'POTENTIOMETER' ? part.width / 2 - 14 : part.width / 2}
           y={part.height + 12}
           value={comp.params.resistance}
+          offset={valueOffset}
+          rotation={valueRotation}
+          onSelect={(e) => onTextPointerDown(e, comp, 'value')}
         />
       )}
       {comp.type === 'POTENTIOMETER' && (
@@ -314,6 +426,9 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           y={part.height + 12}
           value={comp.params.position ?? 50}
           openOnClick
+          offset={valueOffset}
+          rotation={valueRotation}
+          onSelect={(e) => onTextPointerDown(e, comp, 'value')}
         />
       )}
       {(comp.type === 'CAPACITOR' || comp.type === 'ELECTROLYTIC') && (
@@ -325,6 +440,9 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           x={part.width / 2}
           y={part.height + 12}
           value={comp.params.capacitance}
+          offset={valueOffset}
+          rotation={valueRotation}
+          onSelect={(e) => onTextPointerDown(e, comp, 'value')}
         />
       )}
       {comp.type === 'INDUCTOR' && (
@@ -336,6 +454,9 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           x={part.width / 2}
           y={part.height + 12}
           value={comp.params.inductance}
+          offset={valueOffset}
+          rotation={valueRotation}
+          onSelect={(e) => onTextPointerDown(e, comp, 'value')}
         />
       )}
       {comp.type === 'CLOCK' && (
@@ -347,6 +468,9 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           x={42}
           y={62}
           value={comp.params.freq}
+          offset={valueOffset}
+          rotation={valueRotation}
+          onSelect={(e) => onTextPointerDown(e, comp, 'value')}
         />
       )}
       {useAsset && (comp.type === 'SWITCH' || comp.type === 'LOGIC_SWITCH') && (
@@ -356,8 +480,8 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
       )}
       {editingLabel ? (
         <foreignObject
-          x={-8}
-          y={-26}
+          x={labelX - 8}
+          y={labelY - 17}
           width={Math.max(82, comp.label.length * 8 + 26)}
           height={22}
           onPointerDown={(e) => e.stopPropagation()}
@@ -392,11 +516,12 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
       ) : (
         <text
           className="part-label"
-          x={0}
-          y={-9}
+          x={labelX}
+          y={labelY}
+          transform={labelRotation ? `rotate(${labelRotation} ${labelX} ${labelY})` : undefined}
           onPointerDown={(e) => {
             e.stopPropagation();
-            selectComponent(comp.id);
+            onTextPointerDown(e, comp, 'label');
           }}
           onDoubleClick={(e) => {
             e.stopPropagation();
@@ -459,13 +584,45 @@ export function PartView({ comp, part, selected, pinLevels, onPartPointerDown, o
           </g>
         );
       })}
+      {selectedText === 'label' && !editingLabel && (
+        <>
+          {labelMoved && <line className="text-leader" x1={labelX} y1={labelY} x2={cx} y2={cy} />}
+          <g transform={labelRotation ? `rotate(${labelRotation} ${labelX} ${labelY})` : undefined}>
+            <rect
+              className="text-selected"
+              x={labelX - 2}
+              y={labelY - 10}
+              width={labelWidth}
+              height={13}
+              rx={3}
+              pointerEvents="none"
+            />
+          </g>
+        </>
+      )}
+      {selectedText === 'value' && valueInfo && (
+        <>
+          {valueMoved && <line className="text-leader" x1={valueX} y1={valueY} x2={cx} y2={cy} />}
+          <g transform={valueRotation ? `rotate(${valueRotation} ${valueX} ${valueY})` : undefined}>
+            <rect
+              className="text-selected"
+              x={valueX - valueWidth / 2}
+              y={valueY - 10}
+              width={valueWidth}
+              height={13}
+              rx={3}
+              pointerEvents="none"
+            />
+          </g>
+        </>
+      )}
       {selected && !editingLabel && (
         <rect
-          x={-6}
-          y={-16}
-          width={part.width + 12}
-          height={part.height + 22}
-          rx={10}
+          x={0}
+          y={0}
+          width={part.width}
+          height={part.height}
+          rx={8}
           className="part-selected"
           pointerEvents="none"
         />

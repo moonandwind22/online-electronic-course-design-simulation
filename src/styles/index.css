@@ -206,6 +206,21 @@ select {
   stroke-dasharray: 4 3;
 }
 
+.text-selected {
+  fill: none;
+  stroke: var(--golden-chart-5);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.text-leader {
+  stroke: var(--golden-chart-5);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
 .schematic-part.is-selected .part-label,
 .schematic-part.is-selected .part-value--strong {
   fill: var(--golden-chart-5);

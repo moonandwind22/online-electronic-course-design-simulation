@@ -17,9 +17,15 @@ interface Selection {
   wires: string[];
 }
 
+export interface TextSelection {
+  componentId: string;
+  kind: 'label' | 'value';
+}
+
 interface CircuitState {
   doc: CircuitDoc;
   selection: Selection;
+  textSelection: TextSelection | null;
   tool: Tool;
   past: CircuitDoc[];
   future: CircuitDoc[];
@@ -35,6 +41,10 @@ interface CircuitState {
   toggleState: (id: string, key: string, value?: unknown) => void;
   beginHistory: () => void;
   moveComponents: (ids: string[], dx: number, dy: number) => void;
+  selectText: (componentId: string, kind: TextSelection['kind']) => void;
+  moveTextOffset: (componentId: string, kind: TextSelection['kind'], offset: Point) => void;
+  rotateText: (componentId: string, kind: TextSelection['kind']) => void;
+  rotateActiveSelection: () => void;
   rotateSelection: () => void;
   mirrorSelection: () => void;
   deleteSelection: () => void;
@@ -60,6 +70,7 @@ const initialDoc = EXAMPLE_BUILDERS.digital();
 export const useCircuitStore = create<CircuitState>()((set, get) => ({
   doc: initialDoc,
   selection: { components: [], wires: [] },
+  textSelection: null,
   tool: 'select',
   past: [],
   future: [],
@@ -69,6 +80,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     set({
       doc: next,
       selection: { components: [], wires: [] },
+      textSelection: null,
       tool: 'select',
       past: [],
       future: [],
@@ -77,7 +89,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
   },
 
   setDoc: (doc) => {
-    set({ doc, past: [], future: [], selection: { components: [], wires: [] } });
+    set({ doc, past: [], future: [], selection: { components: [], wires: [] }, textSelection: null });
     scheduleSave(doc);
   },
 
@@ -86,6 +98,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     set({
       doc: next,
       selection: { components: [], wires: [] },
+      textSelection: null,
       tool: 'select',
       past: [],
       future: [],
@@ -98,6 +111,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     set({
       doc: next,
       selection: { components: [], wires: [] },
+      textSelection: null,
       tool: 'select',
       past: [],
       future: [],
@@ -140,6 +154,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
       future: [],
       selection: { components: [id], wires: [] },
+      textSelection: null,
     });
     scheduleSave(next);
     return id;
@@ -219,6 +234,55 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     scheduleSave(next);
   },
 
+  selectText: (componentId, kind) => {
+    set({
+      selection: { components: [componentId], wires: [] },
+      textSelection: { componentId, kind },
+    });
+  },
+
+  moveTextOffset: (componentId, kind, offset) => {
+    const { doc } = get();
+    const point = { x: Math.round(offset.x * 10) / 10, y: Math.round(offset.y * 10) / 10 };
+    const next = {
+      ...doc,
+      components: doc.components.map((c) => {
+        if (c.id !== componentId) return c;
+        return kind === 'label' ? { ...c, labelOffset: point } : { ...c, valueOffset: point };
+      }),
+      updatedAt: Date.now(),
+    };
+    set({ doc: next });
+    scheduleSave(next);
+  },
+
+  rotateText: (componentId, kind) => {
+    const { doc } = get();
+    const nextRot = (value: number | undefined) =>
+      (((value ?? 0) + 90) % 360) as CircuitDoc['components'][number]['rot'];
+    const next = {
+      ...doc,
+      components: doc.components.map((c) => {
+        if (c.id !== componentId) return c;
+        return kind === 'label'
+          ? { ...c, labelRotation: nextRot(c.labelRotation) }
+          : { ...c, valueRotation: nextRot(c.valueRotation) };
+      }),
+      updatedAt: Date.now(),
+    };
+    set({ doc: next, past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT), future: [] });
+    scheduleSave(next);
+  },
+
+  rotateActiveSelection: () => {
+    const { textSelection } = get();
+    if (textSelection) {
+      get().rotateText(textSelection.componentId, textSelection.kind);
+      return;
+    }
+    get().rotateSelection();
+  },
+
   rotateSelection: () => {
     const { doc, selection } = get();
     if (selection.components.length === 0) return;
@@ -283,6 +347,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
       future: [],
       selection: { components: [], wires: [] },
+      textSelection: null,
     });
     scheduleSave(next);
   },
@@ -311,6 +376,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
       future: [],
       selection: { components: [], wires: [wire.id] },
+      textSelection: null,
     });
     scheduleSave(next);
   },
@@ -325,6 +391,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
       future: [],
       selection: { components: [], wires: [wire.id] },
+      textSelection: null,
     });
     scheduleSave(next);
   },
@@ -359,6 +426,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
       future: [],
       selection: { components: [], wires: [wire.id] },
+      textSelection: null,
     });
     scheduleSave(next);
   },
@@ -404,9 +472,10 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
             : [...selection.components, id],
           wires: [],
         },
+        textSelection: null,
       });
     } else {
-      set({ selection: { components: [id], wires: [] } });
+      set({ selection: { components: [id], wires: [] }, textSelection: null });
     }
   },
 
@@ -419,15 +488,16 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
           components: [],
           wires: exists ? selection.wires.filter((x) => x !== id) : [...selection.wires, id],
         },
+        textSelection: null,
       });
     } else {
-      set({ selection: { components: [], wires: [id] } });
+      set({ selection: { components: [], wires: [id] }, textSelection: null });
     }
   },
 
-  selectComponents: (ids) => set({ selection: { components: ids, wires: [] } }),
+  selectComponents: (ids) => set({ selection: { components: ids, wires: [] }, textSelection: null }),
 
-  clearSelection: () => set({ selection: { components: [], wires: [] } }),
+  clearSelection: () => set({ selection: { components: [], wires: [] }, textSelection: null }),
 
   setViewport: (viewport) => {
     const { doc } = get();
@@ -452,6 +522,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       past: past.slice(0, -1),
       future: [clone(doc), ...future].slice(0, HISTORY_LIMIT),
       selection: { components: [], wires: [] },
+      textSelection: null,
     });
     scheduleSave(previous);
   },
@@ -465,6 +536,7 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       past: [...past, clone(doc)].slice(-HISTORY_LIMIT),
       future: future.slice(1),
       selection: { components: [], wires: [] },
+      textSelection: null,
     });
     scheduleSave(next);
   },

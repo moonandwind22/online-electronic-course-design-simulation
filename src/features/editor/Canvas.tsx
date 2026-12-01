@@ -56,10 +56,13 @@ const LEVEL_CLASS: Record<string, string> = { '0': 'low', '1': 'high', z: 'float
 export function Canvas({ netlist }: CanvasProps) {
   const doc = useCircuitStore((s) => s.doc);
   const selection = useCircuitStore((s) => s.selection);
+  const textSelection = useCircuitStore((s) => s.textSelection);
   const tool = useCircuitStore((s) => s.tool);
   const setTool = useCircuitStore((s) => s.setTool);
   const setViewport = useCircuitStore((s) => s.setViewport);
   const selectComponent = useCircuitStore((s) => s.selectComponent);
+  const selectText = useCircuitStore((s) => s.selectText);
+  const moveTextOffset = useCircuitStore((s) => s.moveTextOffset);
   const selectWire = useCircuitStore((s) => s.selectWire);
   const clearSelection = useCircuitStore((s) => s.clearSelection);
   const selectComponents = useCircuitStore((s) => s.selectComponents);
@@ -71,7 +74,7 @@ export function Canvas({ netlist }: CanvasProps) {
   const updateWirePoints = useCircuitStore((s) => s.updateWirePoints);
   const patchWire = useCircuitStore((s) => s.patchWire);
   const deleteSelection = useCircuitStore((s) => s.deleteSelection);
-  const rotateSelection = useCircuitStore((s) => s.rotateSelection);
+  const rotateActiveSelection = useCircuitStore((s) => s.rotateActiveSelection);
   const mirrorSelection = useCircuitStore((s) => s.mirrorSelection);
   const touch = useCircuitStore((s) => s.touch);
   const toggleState = useCircuitStore((s) => s.toggleState);
@@ -113,6 +116,14 @@ export function Canvas({ netlist }: CanvasProps) {
     anchor: Point;
     anchorDir?: PinDir;
     freePoint: Point;
+    moved: boolean;
+    historyStarted: boolean;
+  } | null>(null);
+  const textDragRef = useRef<{
+    componentId: string;
+    kind: 'label' | 'value';
+    startDoc: Point;
+    startOffset: Point;
     moved: boolean;
     historyStarted: boolean;
   } | null>(null);
@@ -225,6 +236,7 @@ export function Canvas({ netlist }: CanvasProps) {
           dragRef.current = null;
           wireDragRef.current = null;
           endpointDragRef.current = null;
+          textDragRef.current = null;
           if (tool === 'wire') setTool('select');
         }
       }
@@ -294,6 +306,25 @@ export function Canvas({ netlist }: CanvasProps) {
       lastDoc: point,
       componentIds: ids,
       viewportStart: { ...vp },
+      moved: false,
+      historyStarted: false,
+    };
+  };
+
+  const handleTextPointerDown = (
+    e: ReactPointerEvent,
+    comp: Component,
+    kind: 'label' | 'value',
+  ) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    selectText(comp.id, kind);
+    const offset = (kind === 'label' ? comp.labelOffset : comp.valueOffset) ?? { x: 0, y: 0 };
+    textDragRef.current = {
+      componentId: comp.id,
+      kind,
+      startDoc: toDoc(e.clientX, e.clientY),
+      startOffset: { x: offset.x, y: offset.y },
       moved: false,
       historyStarted: false,
     };
@@ -522,6 +553,23 @@ export function Canvas({ netlist }: CanvasProps) {
   const handlePointerMove = (e: ReactPointerEvent) => {
     const point = toDoc(e.clientX, e.clientY);
     setCursor(point);
+    const textDrag = textDragRef.current;
+    if (textDrag) {
+      const dx = point.x - textDrag.startDoc.x;
+      const dy = point.y - textDrag.startDoc.y;
+      if (!textDrag.moved && Math.abs(dx) + Math.abs(dy) > 1.5) textDrag.moved = true;
+      if (textDrag.moved) {
+        if (!textDrag.historyStarted) {
+          beginHistory();
+          textDrag.historyStarted = true;
+        }
+        moveTextOffset(textDrag.componentId, textDrag.kind, {
+          x: textDrag.startOffset.x + dx,
+          y: textDrag.startOffset.y + dy,
+        });
+      }
+      return;
+    }
     const endpointDrag = endpointDragRef.current;
     if (endpointDrag) {
       const dx = point.x - endpointDrag.startDoc.x;
@@ -602,6 +650,12 @@ export function Canvas({ netlist }: CanvasProps) {
   };
 
   const handlePointerUp = () => {
+    const textDrag = textDragRef.current;
+    textDragRef.current = null;
+    if (textDrag) {
+      if (textDrag.moved) touch();
+      return;
+    }
     const endpointDrag = endpointDragRef.current;
     endpointDragRef.current = null;
     if (endpointDrag) {
@@ -743,9 +797,11 @@ export function Canvas({ netlist }: CanvasProps) {
                   comp={comp}
                   part={part}
                   selected={selection.components.includes(comp.id)}
+                  selectedText={textSelection?.componentId === comp.id ? textSelection.kind : null}
                   pinLevels={pinLevels}
                   onPartPointerDown={handlePartPointerDown}
                   onPinPointerDown={handlePinPointerDown}
+                  onTextPointerDown={handleTextPointerDown}
                 />
               );
             })}
@@ -770,7 +826,7 @@ export function Canvas({ netlist }: CanvasProps) {
           <GitBranch className="icon" />
         </button>
         <span className="tool-sep" />
-        <button className="tool-btn" onClick={rotateSelection} title="旋转选中 (R)">
+        <button className="tool-btn" onClick={rotateActiveSelection} title="旋转选中 (R)">
           <RotateCw className="icon" />
         </button>
         <button className="tool-btn" onClick={mirrorSelection} title="镜像选中 (X)">

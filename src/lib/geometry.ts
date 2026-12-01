@@ -146,6 +146,81 @@ export function orthoRouteDirected(
   return compactRoute(points);
 }
 
+export type RouteAxis = 'h' | 'v' | null;
+
+export interface WireRouteState {
+  points: Point[];
+  axis: RouteAxis;
+}
+
+export function createWireRoute(point: Point): WireRouteState {
+  return { points: [{ x: point.x, y: point.y }], axis: null };
+}
+
+/** 用户每次明显改变方向时生成一个固定拐点。 */
+export function advanceWireRoute(
+  state: WireRouteState,
+  cursor: Point,
+  threshold = 8,
+): WireRouteState {
+  const last = state.points[state.points.length - 1];
+  if (!last) return state;
+  const dx = cursor.x - last.x;
+  const dy = cursor.y - last.y;
+  if (!state.axis) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return state;
+    return { points: state.points, axis: Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v' };
+  }
+  if (state.axis === 'h') {
+    if (Math.abs(dy) >= threshold && Math.abs(dy) >= Math.abs(dx) * 0.8) {
+      return { points: [...state.points, { x: cursor.x, y: last.y }], axis: 'v' };
+    }
+    return state;
+  }
+  if (Math.abs(dx) >= threshold && Math.abs(dx) >= Math.abs(dy) * 0.8) {
+    return { points: [...state.points, { x: last.x, y: cursor.y }], axis: 'h' };
+  }
+  return state;
+}
+
+function routeTail(last: Point, axis: RouteAxis, end: Point): Point[] {
+  if (axis === 'h') return [last, { x: end.x, y: last.y }, end];
+  if (axis === 'v') return [last, { x: last.x, y: end.y }, end];
+  return Math.abs(end.x - last.x) >= Math.abs(end.y - last.y)
+    ? [last, { x: end.x, y: last.y }, end]
+    : [last, { x: last.x, y: end.y }, end];
+}
+
+export function previewWireRoute(state: WireRouteState, cursor: Point): Point[] {
+  const last = state.points[state.points.length - 1];
+  if (!last) return [];
+  return compactRoute([...state.points, ...routeTail(last, state.axis, cursor).slice(1)]);
+}
+
+export function finishWireRoute(
+  state: WireRouteState,
+  end: Point,
+  fromDir?: PinDir | null,
+  toDir?: PinDir | null,
+): Point[] {
+  const last = state.points[state.points.length - 1];
+  if (!last) return [{ x: end.x, y: end.y }];
+  if (!state.axis && state.points.length === 1) {
+    return orthoRouteDirected(state.points[0], end, fromDir, toDir);
+  }
+  return compactRoute([...state.points, ...routeTail(last, state.axis, end).slice(1)]);
+}
+
+/** 世界坐标位移换算到器件旋转/镜像后的本地坐标。 */
+export function worldDeltaToLocal(comp: Component, dx: number, dy: number): Point {
+  const rad = (comp.rot * Math.PI) / 180;
+  const cos = Math.round(Math.cos(rad));
+  const sin = Math.round(Math.sin(rad));
+  const rx = dx * cos + dy * sin;
+  const ry = -dx * sin + dy * cos;
+  return { x: comp.mirror ? -rx : rx, y: ry };
+}
+
 export function pointsToPath(points: Point[]): string {
   if (points.length === 0) return '';
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${round(p.x)} ${round(p.y)}`).join(' ');

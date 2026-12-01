@@ -20,14 +20,19 @@ import { useUiStore } from '../../store/useUiStore';
 import { PartView } from './PartView';
 import {
   pinWorld,
-  orthoRoute,
   orthoRouteDirected,
+  advanceWireRoute,
+  createWireRoute,
+  finishWireRoute,
+  previewWireRoute,
+  worldDeltaToLocal,
   pointsToPath,
   boundsOf,
   rectsIntersect,
   fitView,
   snap,
   nearestPointOnPolyline,
+  type RouteAxis,
 } from '../../lib/geometry';
 import {
   doglegWirePoints,
@@ -89,6 +94,8 @@ export function Canvas({ netlist }: CanvasProps) {
   const [cursor, setCursor] = useState<Point | null>(null);
   const [wireStart, setWireStart] = useState<{
     point: Point;
+    points: Point[];
+    axis: RouteAxis;
     componentId?: string;
     pinId?: string;
     dir?: PinDir;
@@ -338,7 +345,8 @@ export function Canvas({ netlist }: CanvasProps) {
     const world = pinWorld(comp, part, pinId);
     if (!world) return;
     if (!wireStart) {
-      setWireStart({ componentId: comp.id, pinId, point: { x: world.x, y: world.y }, dir: world.dir });
+      const start = { x: world.x, y: world.y };
+      setWireStart({ componentId: comp.id, pinId, point: start, ...createWireRoute(start), dir: world.dir });
       selectComponent(comp.id);
       setTool('wire');
       return;
@@ -346,8 +354,8 @@ export function Canvas({ netlist }: CanvasProps) {
     if (wireStart.wireId && wireStart.end) {
       const wire = doc.wires.find((w) => w.id === wireStart.wireId);
       if (wire) {
-        const route = orthoRouteDirected(
-          wireStart.point,
+        const route = finishWireRoute(
+          { points: wireStart.points, axis: wireStart.axis },
           { x: world.x, y: world.y },
           wireStart.dir,
           world.dir,
@@ -375,8 +383,8 @@ export function Canvas({ netlist }: CanvasProps) {
       setWireStart(null);
       return;
     }
-    const points = orthoRouteDirected(
-      wireStart.point,
+    const points = finishWireRoute(
+      { points: wireStart.points, axis: wireStart.axis },
       { x: world.x, y: world.y },
       wireStart.dir,
       world.dir,
@@ -400,13 +408,13 @@ export function Canvas({ netlist }: CanvasProps) {
       const last = wire.points[wire.points.length - 1];
       const threshold = 9 / vp.zoom;
       if (first && !wire.from && Math.hypot(point.x - first.x, point.y - first.y) <= threshold) {
-        setWireStart({ point: first, wireId: wire.id, end: 'from' });
+        setWireStart({ point: first, ...createWireRoute(first), wireId: wire.id, end: 'from' });
         selectWire(wire.id);
         setTool('wire');
         return;
       }
       if (last && !wire.to && !wire.join && Math.hypot(point.x - last.x, point.y - last.y) <= threshold) {
-        setWireStart({ point: last, wireId: wire.id, end: 'to' });
+        setWireStart({ point: last, ...createWireRoute(last), wireId: wire.id, end: 'to' });
         selectWire(wire.id);
         setTool('wire');
         return;
@@ -457,7 +465,12 @@ export function Canvas({ netlist }: CanvasProps) {
       addWireToWire(
         { componentId: wireStart.componentId, pinId: wireStart.pinId },
         wire.id,
-        orthoRouteDirected(startWorld, hit.point, wireStart.dir ?? startWorld.dir, null),
+        finishWireRoute(
+          { points: wireStart.points, axis: wireStart.axis },
+          hit.point,
+          wireStart.dir ?? startWorld.dir,
+          null,
+        ),
       );
       setWireStart(null);
       setHoverWireId(null);
@@ -514,7 +527,7 @@ export function Canvas({ netlist }: CanvasProps) {
       if (wireStart.componentId && wireStart.pinId) {
         addDanglingWire(
           { componentId: wireStart.componentId, pinId: wireStart.pinId },
-          orthoRouteDirected(wireStart.point, point, wireStart.dir, null),
+          finishWireRoute({ points: wireStart.points, axis: wireStart.axis }, point, wireStart.dir, null),
         );
         setWireStart(null);
         return;
@@ -522,7 +535,12 @@ export function Canvas({ netlist }: CanvasProps) {
       if (wireStart.wireId && wireStart.end) {
         const wire = doc.wires.find((w) => w.id === wireStart.wireId);
         if (wire) {
-          const route = orthoRoute(wireStart.point, point);
+          const route = finishWireRoute(
+            { points: wireStart.points, axis: wireStart.axis },
+            point,
+            wireStart.dir,
+            null,
+          );
           const nextPoints =
             wireStart.end === 'to'
               ? [...wire.points, ...route.slice(1)]
@@ -563,11 +581,22 @@ export function Canvas({ netlist }: CanvasProps) {
           beginHistory();
           textDrag.historyStarted = true;
         }
+        const comp = useCircuitStore.getState().doc.components.find((c) => c.id === textDrag.componentId);
+        const local = comp ? worldDeltaToLocal(comp, dx, dy) : { x: dx, y: dy };
         moveTextOffset(textDrag.componentId, textDrag.kind, {
-          x: textDrag.startOffset.x + dx,
-          y: textDrag.startOffset.y + dy,
+          x: textDrag.startOffset.x + local.x,
+          y: textDrag.startOffset.y + local.y,
         });
       }
+      return;
+    }
+    if (wireStart) {
+      setWireStart((ws) => {
+        if (!ws) return ws;
+        const next = advanceWireRoute({ points: ws.points, axis: ws.axis }, point, 9 / vp.zoom);
+        if (next.points === ws.points && next.axis === ws.axis) return ws;
+        return { ...ws, points: next.points, axis: next.axis };
+      });
       return;
     }
     const endpointDrag = endpointDragRef.current;
@@ -667,6 +696,7 @@ export function Canvas({ netlist }: CanvasProps) {
         // 单击未连接的端点：从该点继续布线。
         setWireStart({
           point: endpointDrag.freePoint,
+          ...createWireRoute(endpointDrag.freePoint),
           wireId: endpointDrag.wireId,
           end: endpointDrag.end,
         });
@@ -782,7 +812,7 @@ export function Canvas({ netlist }: CanvasProps) {
             })}
             {wireStart && cursor && (
               <path
-                d={pointsToPath(orthoRouteDirected(wireStart.point, cursor, wireStart.dir, null))}
+                d={pointsToPath(previewWireRoute({ points: wireStart.points, axis: wireStart.axis }, cursor))}
                 className="wire-preview"
               />
             )}

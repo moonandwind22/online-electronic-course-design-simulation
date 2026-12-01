@@ -3,6 +3,13 @@ import { buildAnalogExample } from '../src/examples';
 import { buildNetlist } from '../src/lib/netlist';
 import { useCircuitStore } from '../src/store/useCircuitStore';
 import { nearestPointOnPolyline, orthoRouteDirected, pinWorld } from '../src/lib/geometry';
+import {
+  advanceWireRoute,
+  createWireRoute,
+  previewWireRoute,
+  worldDeltaToLocal,
+} from '../src/lib/geometry';
+import type { Component } from '../src/model/types';
 import { getPart } from '../src/parts/registry';
 import {
   doglegWirePoints,
@@ -181,6 +188,30 @@ describe('导线交互与网表', () => {
     expect(near[2]).toEqual({ x: 114, y: 220 });
     expect(far[2]).toEqual({ x: 114, y: 220 });
     expect(far[far.length - 1]).toEqual({ x: 520, y: 220 });
+  });
+
+  it('每次改变方向都会生成固定拐点', () => {
+    let route = createWireRoute({ x: 100, y: 100 });
+    route = advanceWireRoute(route, { x: 100, y: 40 }, 8);
+    expect(route.axis).toBe('v');
+    route = advanceWireRoute(route, { x: 300, y: 40 }, 8);
+    expect(route.axis).toBe('h');
+    expect(route.points[1]).toEqual({ x: 100, y: 40 });
+    route = advanceWireRoute(route, { x: 300, y: 220 }, 8);
+    expect(route.axis).toBe('v');
+    expect(route.points[2]).toEqual({ x: 300, y: 40 });
+
+    const preview = previewWireRoute(route, { x: 500, y: 220 });
+    expect(preview).toContainEqual({ x: 300, y: 40 });
+    expect(preview).toContainEqual({ x: 300, y: 220 });
+  });
+
+  it('旋转后的器件文本位移会换算到本地坐标', () => {
+    const rotated = { rot: 90, mirror: false } as Component;
+    expect(worldDeltaToLocal(rotated, 0, 10)).toEqual({ x: 10, y: 0 });
+    expect(worldDeltaToLocal(rotated, 10, 0)).toEqual({ x: 0, y: -10 });
+    const mirrored = { rot: 0, mirror: true } as Component;
+    expect(worldDeltaToLocal(mirrored, 10, 0)).toEqual({ x: -10, y: 0 });
   });
 
   it('拖动导线中段只平移该线段，引脚端点保持不动', () => {

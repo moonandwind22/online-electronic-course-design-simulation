@@ -29,6 +29,7 @@ import {
   pointsToPath,
   boundsOf,
   rectsIntersect,
+  polylineIntersectsRect,
   fitView,
   snap,
   nearestPointOnPolyline,
@@ -71,6 +72,7 @@ export function Canvas({ netlist }: CanvasProps) {
   const selectWire = useCircuitStore((s) => s.selectWire);
   const clearSelection = useCircuitStore((s) => s.clearSelection);
   const selectComponents = useCircuitStore((s) => s.selectComponents);
+  const selectItems = useCircuitStore((s) => s.selectItems);
   const moveComponents = useCircuitStore((s) => s.moveComponents);
   const beginHistory = useCircuitStore((s) => s.beginHistory);
   const addWire = useCircuitStore((s) => s.addWire);
@@ -228,10 +230,7 @@ export function Canvas({ netlist }: CanvasProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-      if (typing) return;
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || e.key === 'Esc') {
         e.preventDefault();
         setWireStart(null);
         setHoverWireId(null);
@@ -240,15 +239,32 @@ export function Canvas({ netlist }: CanvasProps) {
         wireDragRef.current = null;
         endpointDragRef.current = null;
         textDragRef.current = null;
-        if (tool === 'wire') setTool('select');
+        setTool('select');
+        return;
       }
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (typing) return;
       if (e.key.toLowerCase() === 'f') window.dispatchEvent(new Event('ecs:fit'));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [tool, wireStart, setTool]);
+  }, [setTool]);
+
+  useEffect(() => {
+    const cancelWire = () => {
+      setWireStart(null);
+      setHoverWireId(null);
+      dragRef.current = null;
+      wireDragRef.current = null;
+      endpointDragRef.current = null;
+      textDragRef.current = null;
+    };
+    window.addEventListener('ecs:cancel-wire', cancelWire);
+    return () => window.removeEventListener('ecs:cancel-wire', cancelWire);
+  }, []);
 
   const zoomBy = (factor: number) => {
     const el = containerRef.current;
@@ -722,13 +738,17 @@ export function Canvas({ netlist }: CanvasProps) {
       const width = Math.abs(marquee.current.x - marquee.start.x);
       const height = Math.abs(marquee.current.y - marquee.start.y);
       if (width > 4 || height > 4) {
+        const rect = { x, y, width, height };
         const ids = doc.components
           .filter((c) => {
             const part = partMap.get(c.id);
-            return part ? rectsIntersect({ x, y, width, height }, boundsOf(c, part)) : false;
+            return part ? rectsIntersect(rect, boundsOf(c, part)) : false;
           })
           .map((c) => c.id);
-        selectComponents(ids);
+        const wireIds = doc.wires
+          .filter((w) => polylineIntersectsRect(w.points, rect))
+          .map((w) => w.id);
+        selectItems(ids, wireIds);
       }
       setMarquee(null);
     }

@@ -89,6 +89,11 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Esc') {
+        window.dispatchEvent(new Event('ecs:cancel-wire'));
+        useCircuitStore.getState().setTool('select');
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const typing =
         target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);

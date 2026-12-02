@@ -231,6 +231,8 @@ function EditableValue({
             if (e.key === 'Escape') {
               cancelled.current = true;
               setEditing(false);
+              window.dispatchEvent(new Event('ecs:cancel-wire'));
+              useCircuitStore.getState().setTool('select');
             }
           }}
         >
@@ -508,6 +510,8 @@ export function PartView({
                 if (e.key === 'Escape') {
                   setLabelDraft(comp.label);
                   setEditingLabel(false);
+                  window.dispatchEvent(new Event('ecs:cancel-wire'));
+                  useCircuitStore.getState().setTool('select');
                 }
               }}
             />

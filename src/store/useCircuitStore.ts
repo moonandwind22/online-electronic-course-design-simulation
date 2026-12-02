@@ -57,6 +57,7 @@ interface CircuitState {
   selectComponent: (id: string, additive?: boolean) => void;
   selectWire: (id: string, additive?: boolean) => void;
   selectComponents: (ids: string[]) => void;
+  selectItems: (componentIds: string[], wireIds: string[]) => void;
   clearSelection: () => void;
   setViewport: (viewport: CircuitDoc['viewport']) => void;
   setFirmware: (firmware: CircuitDoc['firmware']) => void;
@@ -496,6 +497,9 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
   },
 
   selectComponents: (ids) => set({ selection: { components: ids, wires: [] }, textSelection: null }),
+
+  selectItems: (componentIds, wireIds) =>
+    set({ selection: { components: componentIds, wires: wireIds }, textSelection: null }),
 
   clearSelection: () => set({ selection: { components: [], wires: [] }, textSelection: null }),
 

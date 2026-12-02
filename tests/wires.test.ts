@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildAnalogExample } from '../src/examples';
 import { buildNetlist } from '../src/lib/netlist';
 import { useCircuitStore } from '../src/store/useCircuitStore';
-import { nearestPointOnPolyline, orthoRouteDirected, pinWorld } from '../src/lib/geometry';
+import { nearestPointOnPolyline, orthoRouteDirected, pinWorld, polylineIntersectsRect } from '../src/lib/geometry';
 import {
   advanceWireRoute,
   createWireRoute,
@@ -230,6 +230,13 @@ describe('导线交互与网表', () => {
     expect(worldDeltaToLocal(rotated, 10, 0)).toEqual({ x: 0, y: -10 });
     const mirrored = { rot: 0, mirror: true } as Component;
     expect(worldDeltaToLocal(mirrored, 10, 0)).toEqual({ x: -10, y: 0 });
+  });
+
+  it('框选会同时命中器件范围和穿过选择框的导线', () => {
+    const rect = { x: 50, y: 50, width: 100, height: 100 };
+    expect(polylineIntersectsRect([{ x: 0, y: 100 }, { x: 200, y: 100 }], rect)).toBe(true);
+    expect(polylineIntersectsRect([{ x: 40, y: 40 }, { x: 60, y: 60 }], rect)).toBe(true);
+    expect(polylineIntersectsRect([{ x: 0, y: 0 }, { x: 40, y: 0 }], rect)).toBe(false);
   });
 
   it('拖动导线中段只平移该线段，引脚端点保持不动', () => {

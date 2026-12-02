@@ -258,6 +258,56 @@ export function pointInRect(p: Point, rect: { x: number; y: number; width: numbe
   return p.x >= rect.x && p.x <= rect.x + rect.width && p.y >= rect.y && p.y <= rect.y + rect.height;
 }
 
+function cross(a: Point, b: Point, c: Point): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function onSegment(a: Point, b: Point, p: Point): boolean {
+  return (
+    Math.min(a.x, b.x) - 0.01 <= p.x &&
+    p.x <= Math.max(a.x, b.x) + 0.01 &&
+    Math.min(a.y, b.y) - 0.01 <= p.y &&
+    p.y <= Math.max(a.y, b.y) + 0.01
+  );
+}
+
+function segmentsIntersect(a: Point, b: Point, c: Point, d: Point): boolean {
+  const d1 = cross(a, b, c);
+  const d2 = cross(a, b, d);
+  const d3 = cross(c, d, a);
+  const d4 = cross(c, d, b);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
+    return true;
+  }
+  return (
+    (Math.abs(d1) < 0.01 && onSegment(a, b, c)) ||
+    (Math.abs(d2) < 0.01 && onSegment(a, b, d)) ||
+    (Math.abs(d3) < 0.01 && onSegment(c, d, a)) ||
+    (Math.abs(d4) < 0.01 && onSegment(c, d, b))
+  );
+}
+
+export function polylineIntersectsRect(
+  points: Point[],
+  rect: { x: number; y: number; width: number; height: number },
+): boolean {
+  if (points.length === 0) return false;
+  if (points.some((p) => pointInRect(p, rect))) return true;
+  if (points.length === 1) return false;
+  const corners: Point[] = [
+    { x: rect.x, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y + rect.height },
+    { x: rect.x, y: rect.y + rect.height },
+  ];
+  for (let i = 1; i < points.length; i += 1) {
+    for (let j = 0; j < 4; j += 1) {
+      if (segmentsIntersect(points[i - 1], points[i], corners[j], corners[(j + 1) % 4])) return true;
+    }
+  }
+  return false;
+}
+
 export function rectsIntersect(
   a: { x: number; y: number; width: number; height: number },
   b: { x: number; y: number; width: number; height: number },

@@ -234,7 +234,7 @@ def simple_geometry(kind):
         return '<path d="M78 70c0-16 18-16 18 0 0-16 18-16 18 0 0-16 18-16 18 0 0-16 18-16 18 0" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2"/>'
     if kind in ("diode", "schottky", "led"):
         cathode = '<path d="M126 48h-4M126 92h-4" stroke="var(--eda-ink,currentColor)" stroke-width="1.8"/>' if kind == "schottky" else ""
-        arrows = '<path d="M121 43l12-14M127 43l12-14M128 29h5v5M134 29h5v5" stroke="var(--eda-accent,#F59E0B)" stroke-width="1.5"/>' if kind == "led" else ""
+        arrows = '<path d="M117 44l13-15M131 44l13-15M127 29h5v5M141 29h5v5" stroke="var(--eda-accent,#F59E0B)" stroke-width="1.5"/>' if kind == "led" else ""
         return f'<path d="M91 48l27 22-27 22zM122 48v44" fill="var(--eda-soft,#F8FAFC)" stroke="var(--eda-ink,currentColor)" stroke-width="1.8"/>{cathode}{arrows}'
     if kind == "photoresistor":
         return '<rect x="78" y="57" width="64" height="26" rx="2" fill="var(--eda-soft,#F8FAFC)" stroke="var(--eda-ink,currentColor)" stroke-width="1.8"/><path d="M90 43l12-14M112 43l12-14M96 29h6v6M118 29h6v6" stroke="var(--eda-accent,#F59E0B)" stroke-width="1.5"/>'

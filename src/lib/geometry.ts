@@ -352,6 +352,28 @@ export function segmentMidpoint(points: Point[]): Point {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
+/** 整条折线按长度计算的中点，用于导线名称定位。 */
+export function polylineMidpoint(points: Point[]): Point {
+  if (points.length === 0) return { x: 0, y: 0 };
+  if (points.length === 1) return { ...points[0] };
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) total += distance(points[i - 1], points[i]);
+  if (total <= 0) return { ...points[0] };
+  let target = total / 2;
+  for (let i = 1; i < points.length; i += 1) {
+    const a = points[i - 1];
+    const b = points[i];
+    const length = distance(a, b);
+    if (length <= 0) continue;
+    if (target <= length) {
+      const t = target / length;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    target -= length;
+  }
+  return { ...points[points.length - 1] };
+}
+
 export function fitView(
   parts: Array<{ x: number; y: number; width: number; height: number }>,
   viewportSize: { width: number; height: number },

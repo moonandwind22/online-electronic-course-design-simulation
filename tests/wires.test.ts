@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildAnalogExample } from '../src/examples';
 import { buildNetlist } from '../src/lib/netlist';
 import { useCircuitStore } from '../src/store/useCircuitStore';
-import { nearestPointOnPolyline, orthoRouteDirected, pinWorld, polylineIntersectsRect } from '../src/lib/geometry';
+import { nearestPointOnPolyline, orthoRouteDirected, pinWorld, polylineIntersectsRect, polylineMidpoint } from '../src/lib/geometry';
 import {
   advanceWireRoute,
   createWireRoute,
@@ -239,6 +239,11 @@ describe('导线交互与网表', () => {
     useCircuitStore.getState().patchWire(wire.id, { netLabel: 'PC13' });
     const next = useCircuitStore.getState().doc.wires.find((w) => w.id === wire.id);
     expect(next?.netLabel).toBe('PC13');
+  });
+
+  it('导线名称定位在整条导线长度中点', () => {
+    expect(polylineMidpoint([{ x: 0, y: 0 }, { x: 100, y: 0 }])).toEqual({ x: 50, y: 0 });
+    expect(polylineMidpoint([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }])).toEqual({ x: 75, y: 0 });
   });
 
   it('框选会同时命中器件范围和穿过选择框的导线', () => {

@@ -33,6 +33,7 @@ import {
   fitView,
   snap,
   nearestPointOnPolyline,
+  polylineMidpoint,
   type RouteAxis,
 } from '../../lib/geometry';
 import {
@@ -806,10 +807,9 @@ export function Canvas({ netlist }: CanvasProps) {
               const levelClass = level === undefined ? 'none' : LEVEL_CLASS[String(level)] ?? 'float';
               const isSelected = selection.wires.includes(wire.id);
               const path = pointsToPath(wire.points);
-              const mid = wire.points[Math.max(0, Math.floor((wire.points.length - 1) / 2))];
-              const nxt = wire.points[Math.min(wire.points.length - 1, Math.floor((wire.points.length - 1) / 2) + 1)] ?? mid;
-              const labelX = (mid.x + nxt.x) / 2;
-              const labelY = (mid.y + nxt.y) / 2 - 4;
+              const labelPoint = polylineMidpoint(wire.points);
+              const labelX = labelPoint.x;
+              const labelY = labelPoint.y - 4;
               const endpoint = wire.points[wire.points.length - 1];
               const connectable = Boolean(wireStart);
               return (

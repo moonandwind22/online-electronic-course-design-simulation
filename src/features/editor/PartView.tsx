@@ -857,9 +857,9 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
           <path d="M56 6 V34" className="passive-body" />
           {comp.type === 'LED' && (
             <g className="led-arrows" fill={lit ? color : 'var(--golden-muted-foreground)'}>
-              <path d="M60 8 L68 2 M64 10 L72 4" stroke="currentColor" strokeWidth={1.4} fill="none" />
-              <path d="M68 2 l-3 1 l1 3 z" />
-              <path d="M72 4 l-3 1 l1 3 z" />
+              <path d="M56 10 L64 2 M68 10 L76 2" stroke="currentColor" strokeWidth={1.4} fill="none" />
+              <path d="M64 2 l-3 1 l1 3 z" />
+              <path d="M76 2 l-3 1 l1 3 z" />
             </g>
           )}
         </>

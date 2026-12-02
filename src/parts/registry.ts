@@ -299,7 +299,7 @@ export const PARTS: PartDef[] = [
         options: [
           { value: 'red', label: '红色' },
           { value: 'green', label: '绿色' },
-          { value: 'amber', label: '琥珀' },
+          { value: 'amber', label: '黄色' },
           { value: 'blue', label: '蓝色' },
         ],
       },

@@ -232,20 +232,15 @@ export function Canvas({ netlist }: CanvasProps) {
       const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if (typing) return;
       if (e.key === 'Escape') {
-        if (wireStart) {
-          e.preventDefault();
-          setWireStart(null);
-          setHoverWireId(null);
-        } else {
-          setWireStart(null);
-          setHoverWireId(null);
-          setMarquee(null);
-          dragRef.current = null;
-          wireDragRef.current = null;
-          endpointDragRef.current = null;
-          textDragRef.current = null;
-          if (tool === 'wire') setTool('select');
-        }
+        e.preventDefault();
+        setWireStart(null);
+        setHoverWireId(null);
+        setMarquee(null);
+        dragRef.current = null;
+        wireDragRef.current = null;
+        endpointDragRef.current = null;
+        textDragRef.current = null;
+        if (tool === 'wire') setTool('select');
       }
       if (e.key.toLowerCase() === 'f') window.dispatchEvent(new Event('ecs:fit'));
     };
@@ -280,6 +275,12 @@ export function Canvas({ netlist }: CanvasProps) {
       moved: false,
       historyStarted: true,
     };
+  };
+
+  const endWiring = () => {
+    setWireStart(null);
+    setHoverWireId(null);
+    setTool('select');
   };
 
   const handlePartPointerDown = (e: ReactPointerEvent, comp: Component) => {
@@ -372,15 +373,15 @@ export function Canvas({ netlist }: CanvasProps) {
         );
         showToast(`已连接 ${comp.label}.${pinId}`, 'ok');
       }
-      setWireStart(null);
+      endWiring();
       return;
     }
     if (!wireStart.componentId || !wireStart.pinId) {
-      setWireStart(null);
+      endWiring();
       return;
     }
     if (wireStart.componentId === comp.id && wireStart.pinId === pinId) {
-      setWireStart(null);
+      endWiring();
       return;
     }
     const points = finishWireRoute(
@@ -394,7 +395,7 @@ export function Canvas({ netlist }: CanvasProps) {
       { componentId: comp.id, pinId },
       points,
     );
-    setWireStart(null);
+    endWiring();
     showToast(`已连接 ${wireStart.componentId} → ${comp.label}.${pinId}`, 'ok');
   };
 
@@ -472,8 +473,7 @@ export function Canvas({ netlist }: CanvasProps) {
           null,
         ),
       );
-      setWireStart(null);
-      setHoverWireId(null);
+      endWiring();
       showToast('已连接到导线上', 'ok');
       return;
     }
@@ -529,7 +529,7 @@ export function Canvas({ netlist }: CanvasProps) {
           { componentId: wireStart.componentId, pinId: wireStart.pinId },
           finishWireRoute({ points: wireStart.points, axis: wireStart.axis }, point, wireStart.dir, null),
         );
-        setWireStart(null);
+        endWiring();
         return;
       }
       if (wireStart.wireId && wireStart.end) {
@@ -547,10 +547,10 @@ export function Canvas({ netlist }: CanvasProps) {
               : [...route.slice().reverse(), ...wire.points.slice(1)];
           patchWire(wire.id, { points: nextPoints });
         }
-        setWireStart(null);
+        endWiring();
         return;
       }
-      setWireStart(null);
+      endWiring();
       return;
     }
     const point = toDoc(e.clientX, e.clientY);

@@ -488,7 +488,7 @@ select {
   paint-order: stroke;
   stroke: var(--golden-background);
   stroke-width: 2.5px;
-  pointer-events: none;
+  cursor: text;
 }
 
 .wire-preview {
@@ -965,6 +965,10 @@ body.is-resizing-rows * {
   --eda-symbol-body: var(--golden-card);
   --eda-soft: var(--golden-muted);
   --eda-accent: var(--golden-chart-5);
+}
+
+.part-asset.is-lit {
+  filter: drop-shadow(0 0 3px var(--eda-soft)) drop-shadow(0 0 7px var(--eda-soft));
 }
 
 .part-sim > svg,

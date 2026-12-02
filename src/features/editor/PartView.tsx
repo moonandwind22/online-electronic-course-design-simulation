@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Component, LogicLevel } from '../../model/types';
 import type { PartDef } from '../../parts/types';
 import { partSvgAssets, type PartSvgAssets } from '../../parts/svgAssets';
@@ -366,6 +366,27 @@ export function PartView({
   const valueWidth = valueInfo ? estimateTextWidth(valueInfo.text) : 0;
   const labelMoved = Math.abs(labelOffset.x) + Math.abs(labelOffset.y) > 0.5;
   const valueMoved = Math.abs(valueOffset.x) + Math.abs(valueOffset.y) > 0.5;
+  const ledLit =
+    comp.type === 'LED' &&
+    pinLevels[`${comp.id}:A`] === 1 &&
+    (pinLevels[`${comp.id}:K`] === 0 ||
+      pinLevels[`${comp.id}:K`] === 'z' ||
+      pinLevels[`${comp.id}:K`] === undefined);
+  const ledColor =
+    comp.params.color === 'green'
+      ? '#3f8f5f'
+      : comp.params.color === 'amber'
+        ? '#d99a2b'
+        : comp.params.color === 'blue'
+          ? '#4a6fd1'
+          : '#d9503f';
+  const ledAssetStyle =
+    comp.type === 'LED'
+      ? ({
+          '--eda-soft': ledLit ? ledColor : undefined,
+          '--eda-accent': ledLit ? ledColor : undefined,
+        } as CSSProperties)
+      : undefined;
   let transform = `translate(${comp.x} ${comp.y})`;
   if (comp.rot) transform += ` rotate(${comp.rot} ${cx} ${cy})`;
   if (comp.mirror) transform += ` translate(${part.width} 0) scale(-1 1)`;
@@ -398,7 +419,8 @@ export function PartView({
         <g className="part-sim" dangerouslySetInnerHTML={{ __html: sim }} />
       ) : useAsset && asset && assetTransform && asset.canvasLarge ? (
         <g
-          className="part-asset"
+          className={`part-asset ${comp.type === 'LED' && ledLit ? 'is-lit' : ''}`}
+          style={ledAssetStyle}
           transform={`translate(${assetTransform.tx} ${assetTransform.ty}) scale(${assetTransform.sx} ${assetTransform.sy})`}
           dangerouslySetInnerHTML={{ __html: asset.canvasLarge }}
         />
@@ -653,8 +675,8 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
     case 'board':
       return (
         <>
-          <rect x={14} y={10} width={part.width - 28} height={part.height - 20} rx={14} className="board-body" />
-          <rect x={14} y={10} width={part.width - 28} height={36} rx={14} className="board-head" />
+          <rect x={0} y={4} width={part.width} height={part.height - 8} rx={14} className="board-body" />
+          <rect x={0} y={4} width={part.width} height={40} rx={14} className="board-head" />
           <text className="board-title" x={part.width / 2} y={34} textAnchor="middle">
             {part.name}
           </text>

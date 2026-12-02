@@ -106,6 +106,13 @@ export function Canvas({ netlist }: CanvasProps) {
   } | null>(null);
   const [marquee, setMarquee] = useState<{ start: Point; current: Point } | null>(null);
   const [hoverWireId, setHoverWireId] = useState<string | null>(null);
+  const [wireLabelEdit, setWireLabelEdit] = useState<{
+    wireId: string;
+    x: number;
+    y: number;
+    draft: string;
+  } | null>(null);
+  const wireLabelCancelRef = useRef(false);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const wireDragRef = useRef<{
     mode: 'segment' | 'straight';
@@ -413,6 +420,19 @@ export function Canvas({ netlist }: CanvasProps) {
     );
     endWiring();
     showToast(`已连接 ${wireStart.componentId} → ${comp.label}.${pinId}`, 'ok');
+  };
+
+  const openWireLabelEditor = (wire: Wire, x: number, y: number) => {
+    wireLabelCancelRef.current = false;
+    setWireLabelEdit({ wireId: wire.id, x, y, draft: wire.netLabel ?? '' });
+  };
+
+  const commitWireLabelEditor = () => {
+    const edit = wireLabelEdit;
+    if (!edit) return;
+    const next = edit.draft.trim();
+    patchWire(edit.wireId, { netLabel: next || undefined });
+    setWireLabelEdit(null);
   };
 
   const handleWirePointerDown = (e: ReactPointerEvent, wire: Wire) => {
@@ -788,6 +808,8 @@ export function Canvas({ netlist }: CanvasProps) {
               const path = pointsToPath(wire.points);
               const mid = wire.points[Math.max(0, Math.floor((wire.points.length - 1) / 2))];
               const nxt = wire.points[Math.min(wire.points.length - 1, Math.floor((wire.points.length - 1) / 2) + 1)] ?? mid;
+              const labelX = (mid.x + nxt.x) / 2;
+              const labelY = (mid.y + nxt.y) / 2 - 4;
               const endpoint = wire.points[wire.points.length - 1];
               const connectable = Boolean(wireStart);
               return (
@@ -801,6 +823,11 @@ export function Canvas({ netlist }: CanvasProps) {
                     d={path}
                     className={`wire-hit ${connectable ? 'is-connectable' : ''}`}
                     onPointerDown={(e) => handleWirePointerDown(e, wire)}
+                    onDoubleClick={(e) => {
+                      if (wireStart) return;
+                      e.stopPropagation();
+                      openWireLabelEditor(wire, labelX, labelY);
+                    }}
                     onPointerEnter={() => {
                       if (connectable) setHoverWireId(wire.id);
                     }}
@@ -823,14 +850,60 @@ export function Canvas({ netlist }: CanvasProps) {
                       r={3}
                     />
                   )}
-                  {wire.netLabel && (
-                    <text className="wire-label" x={(mid.x + nxt.x) / 2} y={(mid.y + nxt.y) / 2 - 4} textAnchor="middle">
+                  {wire.netLabel && wireLabelEdit?.wireId !== wire.id && (
+                    <text
+                      className="wire-label"
+                      x={labelX}
+                      y={labelY}
+                      textAnchor="middle"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        selectWire(wire.id);
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        openWireLabelEditor(wire, labelX, labelY);
+                      }}
+                    >
                       {wire.netLabel}
                     </text>
                   )}
                 </g>
               );
             })}
+            {wireLabelEdit && (
+              <foreignObject
+                x={wireLabelEdit.x - 60}
+                y={wireLabelEdit.y - 14}
+                width={120}
+                height={22}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <div className="canvas-value-editor" onPointerDown={(e) => e.stopPropagation()}>
+                  <input
+                    className="canvas-value-input"
+                    autoFocus
+                    value={wireLabelEdit.draft}
+                    placeholder="导线名称"
+                    onChange={(e) =>
+                      setWireLabelEdit((edit) => (edit ? { ...edit, draft: e.target.value } : edit))
+                    }
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onBlur={() => {
+                      if (!wireLabelCancelRef.current) commitWireLabelEditor();
+                    }}
+                    onKeyDown={(e) => {
+                      e.stopPropagation();
+                      if (e.key === 'Enter') commitWireLabelEditor();
+                      if (e.key === 'Escape') {
+                        wireLabelCancelRef.current = true;
+                        setWireLabelEdit(null);
+                      }
+                    }}
+                  />
+                </div>
+              </foreignObject>
+            )}
             {wireStart && cursor && (
               <path
                 d={pointsToPath(previewWireRoute({ points: wireStart.points, axis: wireStart.axis }, cursor))}

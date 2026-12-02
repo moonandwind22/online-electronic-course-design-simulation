@@ -232,6 +232,15 @@ describe('导线交互与网表', () => {
     expect(worldDeltaToLocal(mirrored, 10, 0)).toEqual({ x: -10, y: 0 });
   });
 
+  it('导线命名会写入 netLabel', () => {
+    const doc = buildAnalogExample();
+    useCircuitStore.getState().setDoc(doc);
+    const wire = doc.wires[0];
+    useCircuitStore.getState().patchWire(wire.id, { netLabel: 'PC13' });
+    const next = useCircuitStore.getState().doc.wires.find((w) => w.id === wire.id);
+    expect(next?.netLabel).toBe('PC13');
+  });
+
   it('框选会同时命中器件范围和穿过选择框的导线', () => {
     const rect = { x: 50, y: 50, width: 100, height: 100 };
     expect(polylineIntersectsRect([{ x: 0, y: 100 }, { x: 200, y: 100 }], rect)).toBe(true);

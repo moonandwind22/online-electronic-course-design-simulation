@@ -22,10 +22,21 @@ export function useSimulation(): void {
     () =>
       JSON.stringify({
         domain: doc.domain,
-        components: doc.components.map((c) => [c.id, c.type, c.params, c.state]),
+        // state（开关/按键）不参与重建：运行中由 setControls 增量同步，避免每次按键都重启仿真。
+        components: doc.components.map((c) => [c.id, c.type, c.params]),
         wires: doc.wires.map((w) => [w.id, w.from, w.to, w.netLabel]),
         firmware: doc.firmware?.hex ?? '',
       }),
+    [doc],
+  );
+
+  const controlSignature = useMemo(
+    () =>
+      JSON.stringify(
+        doc.components
+          .filter((c) => c.type === 'SWITCH' || c.type === 'LOGIC_SWITCH' || c.type === 'BUTTON')
+          .map((c) => [c.id, c.state]),
+      ),
     [doc],
   );
 
@@ -86,6 +97,22 @@ export function useSimulation(): void {
       });
     }
   }, [resetToken]);
+
+  // 开关/按键状态变化时增量同步到已有引擎，不重建电路、不清零仿真时间。
+  useEffect(() => {
+    if (kindRef.current !== 'digital') return;
+    const engine = engineRef.current as DigitalEngine | null;
+    if (!engine) return;
+    engine.setControls(useCircuitStore.getState().doc.components);
+    const snap = engine.snapshot();
+    useSimStore.getState().applyLevels({
+      time: snap.time,
+      events: snap.events,
+      nets: snap.nets,
+      netLevels: snap.netLevels,
+      pinLevels: snap.pinLevels,
+    });
+  }, [controlSignature]);
 
   useEffect(() => {
     if (!running) return;

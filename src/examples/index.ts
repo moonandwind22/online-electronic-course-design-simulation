@@ -183,7 +183,7 @@ export function buildDigitalMusicBoxExample(): CircuitDoc {
     'demo-music-box',
     'digital',
     '555 八音琴',
-    'NE555 多谐振荡器约 4.8 kHz 主音，74LS393 两级分频得到 8 个八度音（4.8 kHz → 37.5 Hz）。K1–K8 为八个按键，双击按键切换发声（再双击松开），经 74LS125 三态门选通到无源蜂鸣器，一次只按一个键。R1=R2=1kΩ，C1=0.1µF。',
+    'NE555 多谐振荡器约 4.8 kHz 主音，74LS393 两级分频得到 8 个八度音（4.8 kHz → 37.5 Hz）。K1–K8 为八个按键：运行后按键盘数字键 1–8 发声（也可双击按键切换），松开即静音，一次只发一个音。R1=R2=1kΩ，C1=0.1µF。',
     [pwr1, pwr2, gnd1, gnd2, gnd3, u1, r1, r2, c1, u2, u3, u4, bz1, ...keys],
     links,
     { x: 20, y: 20, zoom: 0.6 },

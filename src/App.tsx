@@ -19,6 +19,7 @@ import { useBuzzerAudio } from './features/audio/useBuzzerAudio';
 import { primeBuzzerAudio } from './features/audio/buzzerAudio';
 import { DOMAINS, domainMeta } from './model/domains';
 import { examplesForDomain } from './examples';
+import { controlIndexFromCode, controlStateKey, controlTargets } from './lib/controlKeys';
 import { buildNetlist } from './lib/netlist';
 import { runChecks } from './lib/checks';
 import { getPart } from './parts/registry';
@@ -139,6 +140,49 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    /** 数字键 1–8：按下闭合/按下画布上的按键，松开复原；同一时刻只触发一个键。 */
+    const held = new Map<string, { id: string; key: 'pressed' | 'closed' }>();
+    const setState = (id: string, key: 'pressed' | 'closed', value: boolean) => {
+      useCircuitStore.getState().toggleState(id, key, value);
+    };
+    const onDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      const index = controlIndexFromCode(e.code);
+      if (index === null) return;
+      const comp = controlTargets(useCircuitStore.getState().doc.components)[index];
+      if (!comp) return;
+      for (const [code, item] of held) {
+        if (code === e.code) continue;
+        setState(item.id, item.key, false);
+        held.delete(code);
+      }
+      const key = controlStateKey(comp.type);
+      held.set(e.code, { id: comp.id, key });
+      setState(comp.id, key, true);
+    };
+    const onUp = (e: KeyboardEvent) => {
+      const item = held.get(e.code);
+      if (!item) return;
+      held.delete(e.code);
+      setState(item.id, item.key, false);
+    };
+    const releaseAll = () => {
+      for (const item of held.values()) setState(item.id, item.key, false);
+      held.clear();
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', releaseAll);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', releaseAll);
+    };
   }, []);
 
   const toggleRun = () => {

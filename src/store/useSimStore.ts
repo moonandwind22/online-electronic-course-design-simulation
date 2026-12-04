@@ -73,6 +73,14 @@ interface SimState {
     pinLevels: Record<string, LogicLevel>;
     waves: WaveSample[];
   }) => void;
+  /** 只刷新电平与统计，不动逻辑分析仪波形（用于按键等局部交互）。 */
+  applyLevels: (payload: {
+    time: number;
+    events: number;
+    nets: Array<{ name: string; level: LogicLevel }>;
+    netLevels: Record<string, LogicLevel>;
+    pinLevels: Record<string, LogicLevel>;
+  }) => void;
   appendScope: (ch1: number[], ch2: number[], vmax: number, labels?: [string, string]) => void;
   setBuzzerFreqs: (freqs: Record<string, number>) => void;
   setFrequencies: (frequencies: Array<{ name: string; hz: number }>) => void;
@@ -129,6 +137,10 @@ export const useSimStore = create<SimState>()((set, get) => ({
       return { name: w.name, samples: samples.slice(-WAVE_LENGTH) };
     });
     set({ time, events, nets, netLevels, pinLevels, waveforms });
+  },
+
+  applyLevels: ({ time, events, nets, netLevels, pinLevels }) => {
+    set({ time, events, nets, netLevels, pinLevels });
   },
 
   setBuzzerFreqs: (freqs) => set({ buzzerFreqs: freqs }),

@@ -983,7 +983,11 @@ export function Canvas({ netlist }: CanvasProps) {
       <div className="canvas-hint">
         {wireStart
           ? '点击引脚或导线完成连线，Esc 取消'
-          : '点击引脚连线 · 拖动导线调整走线 · 空格旋转 · 中键拖拽平移 · 滚轮缩放'}
+          : `点击引脚连线 · 拖动导线调整走线 · 空格旋转 · 中键拖拽平移 · 滚轮缩放${
+              doc.components.some((c) => c.type === 'BUTTON' || c.type === 'SWITCH' || c.type === 'LOGIC_SWITCH')
+                ? ' · 数字键 1–8 触发按键'
+                : ''
+            }`}
       </div>
 
       <div className="zoom-box">

@@ -249,3 +249,56 @@ describe('译码、选择与运算', () => {
     expect(pins['U1:Q2']).toBe(1);
   });
 });
+
+describe('简易逻辑门与开关', () => {
+  it('AND2 / OR2 / NOT / NAND2 / XOR2 / XNOR2 真值表', () => {
+    const cases: Array<[string, Array<[boolean, boolean, 0 | 1]>]> = [
+      ['AND2', [[false, false, 0], [false, true, 0], [true, false, 0], [true, true, 1]]],
+      ['OR2', [[false, false, 0], [false, true, 1], [true, false, 1], [true, true, 1]]],
+      ['NAND2', [[false, false, 1], [false, true, 1], [true, false, 1], [true, true, 0]]],
+      ['XOR2', [[false, false, 0], [false, true, 1], [true, false, 1], [true, true, 0]]],
+      ['XNOR2', [[false, false, 1], [false, true, 0], [true, false, 0], [true, true, 1]]],
+    ];
+    for (const [type, rows] of cases) {
+      for (const [a, b, expected] of rows) {
+        const doc = build([sw('SWA', a), sw('SWB', b), comp('Q1', type, 300, 100, 'Q1')], [
+          { from: ['SWA', 'OUT'], to: ['Q1', 'A'] },
+          { from: ['SWB', 'OUT'], to: ['Q1', 'B'] },
+        ]);
+        expect(new DigitalEngine(doc).snapshot().pinLevels['Q1:Y']).toBe(expected);
+      }
+    }
+    // NOT 输入悬空按高电平处理。
+    const notDoc = build([comp('Q1', 'NOT', 300, 100, 'Q1')], []);
+    expect(new DigitalEngine(notDoc).snapshot().pinLevels['Q1:Y']).toBe(0);
+  });
+
+  it('SWITCH 闭合时按对侧电平导通，断开时两侧悬空', () => {
+    const sw1 = comp('SW1', 'SWITCH', 100, 100, 'SW1', {}, { state: { closed: true } });
+    const gndRef = gnd('GND1');
+    const not = comp('Q1', 'NOT', 300, 100, 'Q1');
+    const doc = build([sw1, gndRef, not], [
+      { from: ['GND1', '1'], to: ['SW1', '1'] },
+      { from: ['SW1', '2'], to: ['Q1', 'A'] },
+    ]);
+    const engine = new DigitalEngine(doc);
+    expect(engine.snapshot().pinLevels['Q1:A']).toBe(0);
+    expect(engine.snapshot().pinLevels['Q1:Y']).toBe(1);
+
+    // 断开后输入回到悬空，TTL 按高电平处理。
+    engine.setControls([{ ...sw1, state: { closed: false } }]);
+    expect(engine.snapshot().pinLevels['Q1:A']).toBe('z');
+    expect(engine.snapshot().pinLevels['Q1:Y']).toBe(0);
+  });
+
+  it('SWITCH 直接短接 VCC 与 GND 时给出冲突 X', () => {
+    const sw1 = comp('SW1', 'SWITCH', 100, 100, 'SW1', {}, { state: { closed: true } });
+    const doc = build([sw1, vcc('VCC1'), gnd('GND1')], [
+      { from: ['VCC1', '1'], to: ['SW1', '1'] },
+      { from: ['GND1', '1'], to: ['SW1', '2'] },
+    ]);
+    const pins = new DigitalEngine(doc).snapshot().pinLevels;
+    expect(pins['SW1:1']).toBe('x');
+    expect(pins['SW1:2']).toBe('x');
+  });
+});

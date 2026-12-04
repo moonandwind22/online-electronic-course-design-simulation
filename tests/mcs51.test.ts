@@ -9,6 +9,21 @@ function program(entries: Array<[number, number[]]>): Uint8Array {
   return image;
 }
 
+function toHex(bytes: number[]): string {
+  const lines: string[] = [];
+  for (let i = 0; i < bytes.length; i += 16) {
+    const chunk = bytes.slice(i, i + 16);
+    const body = [chunk.length, (i >> 8) & 0xff, i & 0xff, 0x00, ...chunk];
+    const sum = body.reduce((a, b) => a + b, 0) & 0xff;
+    const hex = [...body, (0x100 - sum) & 0xff]
+      .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
+      .join('');
+    lines.push(`:${hex}`);
+  }
+  lines.push(':00000001FF');
+  return lines.join('\n');
+}
+
 const runSteps = (cpu: Mcs51, steps: number) => {
   for (let i = 0; i < steps; i += 1) cpu.run(4);
 };
@@ -126,6 +141,46 @@ describe('MCS-51 指令集', () => {
     expect(cpu.takeTxBytes()).toEqual([0x41]);
     expect(cpu.snapshot().uartTx).toBe(0);
   });
+
+  it('位寻址 00H–7FH 落在内部 RAM 20H–2FH', () => {
+    const cpu = new Mcs51();
+    cpu.loadBytes(
+      program([
+        [0x0000, [0xd2, 0x00]], // SETB 00H → 20H.0
+        [0x0002, [0xd2, 0x7f]], // SETB 7FH → 2FH.7
+        [0x0004, [0xe5, 0x20]], // MOV A,20H
+        [0x0006, [0xf5, 0x30]], // MOV 30H,A
+        [0x0008, [0xe5, 0x2f]], // MOV A,2FH
+        [0x000a, [0x80, 0xfe]],
+      ]),
+    );
+    runSteps(cpu, 8);
+    const snap = cpu.snapshot();
+    expect(snap.a).toBe(0x80);
+    // 位寻址区不能与 00H–0FH 的寄存器区混叠。
+    expect(snap.psw & 0x80).toBe(0);
+  });
+
+  it('串口中断进入时保留 RI/TI，由软件清零', () => {
+    const cpu = new Mcs51();
+    cpu.loadBytes(
+      program([
+        [0x0000, [0x02, 0x00, 0x30]], // LJMP 0x0030
+        // ISR：TI 仍为 1 则清零并发送一次 'B'，随后关闭串口中断。
+        [0x0023, [0x30, 0x99, 0x05]], // JNB TI,EXIT
+        [0x0026, [0xc2, 0x99]], // CLR TI
+        [0x0028, [0x75, 0x99, 0x42]], // MOV SBUF,#'B'
+        [0x002b, [0xc2, 0xac]], // CLR ES
+        [0x002d, [0x32]], // EXIT: RETI
+        [0x0030, [0x75, 0x98, 0x50]], // MOV SCON,#50H
+        [0x0033, [0x75, 0xa8, 0x90]], // MOV IE,#90H（EA+ES）
+        [0x0036, [0x75, 0x99, 0x41]], // MOV SBUF,#'A'
+        [0x0039, [0x80, 0xfe]],
+      ]),
+    );
+    cpu.run(40);
+    expect(cpu.takeTxBytes()).toEqual([0x41, 0x42]);
+  });
 });
 
 describe('blink51 固件端到端', () => {
@@ -162,5 +217,68 @@ describe('51 示例与数字引擎联动', () => {
     const mcu = engine.mcuSnapshot();
     expect(mcu?.state.codeSize).toBe(48);
     expect(mcu?.state.cycles ?? 0).toBeGreaterThan(1_000_000);
+  });
+
+  it('板卡未引出的 P2 高位按上拉读作 1', async () => {
+    const { DigitalEngine } = await import('../src/engines/digital/engine');
+    const { comp, createDoc } = await import('../src/examples/helpers');
+    const doc = createDoc('p2', 'mcs51', 'p2', '', [comp('MCU1', 'MCU51', 0, 0, 'MCU1')], []);
+    // MOV A,P2 ; MOV P1,A ; SJMP $
+    doc.firmware = { name: 'p2.hex', hex: toHex([0xe5, 0xa0, 0xf5, 0x90, 0x80, 0xfe]), size: 6 };
+    const engine = new DigitalEngine(doc);
+    engine.tick(0.01);
+    expect(engine.mcuSnapshot()?.state.pins[2]).toBe(0xff);
+    const pins = engine.snapshot().pinLevels;
+    for (let i = 0; i < 8; i += 1) expect(pins[`MCU1:P1.${i}`]).toBe(1);
+  });
+
+  it('帧内软件移位能被 74HC595 完整接收', async () => {
+    const { DigitalEngine } = await import('../src/engines/digital/engine');
+    const { comp, createDoc } = await import('../src/examples/helpers');
+    // P1.0=SER、P1.1=SRCLK、P1.2=RCLK，逐位移入 0xA5 后锁存输出。
+    const doc = createDoc(
+      'mcs51-595',
+      'mcs51',
+      'mcs51-595',
+      '',
+      [
+        comp('MCU1', 'MCU51', 0, 0, 'MCU1'),
+        comp('U1', '74HC595', 400, 0, 'U1'),
+        comp('VCC1', 'VCC', 600, 0, 'VCC1'),
+        comp('GND1', 'GND', 600, 100, 'GND1'),
+      ],
+      [
+        { from: ['MCU1', 'P1.0'], to: ['U1', 'SER'] },
+        { from: ['MCU1', 'P1.1'], to: ['U1', 'SRCLK'] },
+        { from: ['MCU1', 'P1.2'], to: ['U1', 'RCLK'] },
+        { from: ['VCC1', '1'], to: ['U1', 'SRCLR'] },
+        { from: ['GND1', '1'], to: ['U1', 'OE'] },
+      ],
+    );
+    doc.firmware = {
+      name: 'shift.hex',
+      hex: toHex([
+        0x74, 0xa5, // MOV A,#0A5H
+        0x7f, 0x08, // MOV R7,#08H
+        0xc2, 0x91, // CLR P1.1（SRCLK 先拉低，保证每次 SETB 都产生上升沿）
+        0xc2, 0x92, // CLR P1.2（RCLK）
+        0x33, // LOOP: RLC A
+        0x92, 0x90, // MOV P1.0,C
+        0xd2, 0x91, // SETB P1.1
+        0xc2, 0x91, // CLR P1.1
+        0xdf, 0xf7, // DJNZ R7,LOOP
+        0xd2, 0x92, // SETB P1.2
+        0x80, 0xfe, // SJMP $
+      ]),
+      size: 22,
+    };
+    const engine = new DigitalEngine(doc);
+    engine.tick(0.02);
+    const pins = engine.snapshot().pinLevels;
+    const value = ['QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH'].reduce(
+      (acc, pin, i) => acc | ((pins[`U1:${pin}`] === 1 ? 1 : 0) << i),
+      0,
+    );
+    expect(value).toBe(0xa5);
   });
 });

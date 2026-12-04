@@ -3,7 +3,7 @@ import type { PartDef } from '../../parts/types';
 import { buildNetlist } from '../../lib/netlist';
 import { getPart } from '../../parts/registry';
 import { Mcs51, type Mcs51Snapshot } from '../mcs51/cpu';
-import { DIGITAL_CHIPS } from '../../parts/digitalChips';
+import { DIGITAL_CHIPS, type GateOp } from '../../parts/digitalChips';
 import { createModel, type ModelFn } from './models';
 import { resolveDrivers, type Driver, type Strength } from './resolver';
 
@@ -32,16 +32,30 @@ const MODEL_BY_TYPE = new Map<string, ModelFn>();
 for (const spec of DIGITAL_CHIPS) {
   MODEL_BY_TYPE.set(spec.type, createModel(spec.model));
 }
-MODEL_BY_TYPE.set(
-  'NAND2',
-  createModel({
-    kind: 'gates',
-    gates: [{ op: 'nand', inputs: ['A', 'B'], output: 'Y' }],
-  }),
-);
+// 画布上的简易逻辑门符号（引脚 A/B/Y），与 74LS 系列共用同一套门模型。
+const SIMPLE_GATES: Record<string, GateOp> = {
+  AND2: 'and',
+  OR2: 'or',
+  NOT: 'not',
+  NAND2: 'nand',
+  XOR2: 'xor',
+  XNOR2: 'xnor',
+};
+for (const [type, op] of Object.entries(SIMPLE_GATES)) {
+  MODEL_BY_TYPE.set(
+    type,
+    createModel({
+      kind: 'gates',
+      gates: [{ op, inputs: op === 'not' ? ['A'] : ['A', 'B'], output: 'Y' }],
+    }),
+  );
+}
 
 const MAX_SETTLE_PASSES = 80;
 const MAX_EVENTS_PER_TICK = 20000;
+/** 单帧内最多为 MCU 端口变化结算的次数，超出后合并到帧末结算。 */
+const MAX_MCU_SETTLES = 128;
+const MAX_WARNINGS = 32;
 
 const key = (componentId: string, pinId: string) => `${componentId}:${pinId}`;
 
@@ -206,7 +220,7 @@ export class DigitalEngine {
       this.settle();
       guard += 1;
       if (guard > MAX_EVENTS_PER_TICK) {
-        this.warnings.push('时钟事件超出单帧预算，已跳到目标时刻（可能存在高频振荡）');
+        this.warn('时钟事件超出单帧预算，已跳到目标时刻（可能存在高频振荡）');
         this.time = target;
         break;
       }
@@ -218,22 +232,34 @@ export class DigitalEngine {
       const cycles = Math.min(200_000, Math.floor(dt / 1e-6));
       if (cycles > 0) {
         for (const [id, mcu] of this.mcus) {
-          const portBits = (prefix: string, count: number): number => {
+          const portBits = (prefix: string): number => {
             let mask = 0;
-            for (let i = 0; i < count; i += 1) {
+            for (let i = 0; i < 8; i += 1) {
+              // 板卡未引出的引脚没有网络，levelOf 返回 Z，按准双向口上拉读作 1。
               const level = this.levelOf(id, `${prefix}.${i}`);
               if (level === 0) mask &= ~(1 << i);
               else mask |= 1 << i;
             }
             return mask;
           };
-          mcu.setPortPins(0, portBits('P0', 8));
-          mcu.setPortPins(1, portBits('P1', 8));
-          mcu.setPortPins(2, portBits('P2', 2));
-          mcu.run(cycles);
+          const samplePins = (): void => {
+            mcu.setPortPins(0, portBits('P0'));
+            mcu.setPortPins(1, portBits('P1'));
+            mcu.setPortPins(2, portBits('P2'));
+          };
+          let settles = 0;
+          samplePins();
+          // 端口锁存每变化一次就结算一次，片外逻辑才能看到帧内的脉冲；超出预算后合并到帧末。
+          mcu.run(cycles, () => {
+            if (settles >= MAX_MCU_SETTLES) return;
+            settles += 1;
+            this.dirty.add(id);
+            this.settle();
+            samplePins();
+          });
           this.dirty.add(id);
+          this.settle();
         }
-        this.settle();
       }
     }
     this.buildPinLevels();
@@ -268,7 +294,7 @@ export class DigitalEngine {
       pass += 1;
     }
     if (this.dirty.size > 0) {
-      this.warnings.push('组合逻辑在 80 轮 delta 循环内未收敛，可能存在反馈振荡');
+      this.warn('组合逻辑在 80 轮 delta 循环内未收敛，可能存在反馈振荡');
       this.dirty.clear();
     }
     this.buildPinLevels();
@@ -312,9 +338,16 @@ export class DigitalEngine {
         drive('OUT', rt.comp.state?.pressed ? 0 : 1);
         return;
       case 'SWITCH': {
-        const closed = Boolean(rt.comp.state?.closed);
-        drive('1', closed ? 1 : 'z');
-        drive('2', closed ? 1 : 'z');
+        // 断开时两侧悬空；闭合时按对侧电平短接，两侧电平冲突时由仲裁器给出 X。
+        if (!rt.comp.state?.closed) {
+          drive('1', 'z');
+          drive('2', 'z');
+          return;
+        }
+        const a = this.levelExcluding(componentId, '1');
+        const b = this.levelExcluding(componentId, '2');
+        if (a !== 'z') drive('2', a);
+        if (b !== 'z') drive('1', b);
         return;
       }
       case 'BUZZER':
@@ -463,6 +496,11 @@ export class DigitalEngine {
 
   getWarnings(): string[] {
     return [...this.warnings];
+  }
+
+  private warn(message: string): void {
+    if (this.warnings.length >= MAX_WARNINGS) this.warnings.shift();
+    this.warnings.push(message);
   }
 
   mcuSnapshot(): { componentId: string; state: Mcs51Snapshot } | null {

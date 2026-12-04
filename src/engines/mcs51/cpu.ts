@@ -68,6 +68,7 @@ export class Mcs51 {
   private pc = 0;
   private cycles = 0;
   private inIsr = false;
+  private portDirty = false;
   private txBuffer: number[] = [];
   private rxByte = 0;
   private unsupported = new Set<number>();
@@ -90,6 +91,7 @@ export class Mcs51 {
     this.unsupported.clear();
     this.writeSfr(SFR_SP, 0x07);
     for (const addr of PORT_ADDRS) this.writeSfr(addr, 0xff);
+    this.portDirty = false;
   }
 
   loadHex(text: string): { size: number; errors: string[] } {
@@ -133,13 +135,17 @@ export class Mcs51 {
     return this.cycles;
   }
 
-  run(cyclesBudget: number): number {
+  run(cyclesBudget: number, onPortWrite?: () => void): number {
     let used = 0;
     while (used < cyclesBudget) {
       const cycles = this.step();
       used += cycles;
       this.advanceTimers(cycles);
       this.serviceInterrupts();
+      if (this.portDirty) {
+        this.portDirty = false;
+        onPortWrite?.();
+      }
     }
     this.cycles += used;
     return used;
@@ -200,6 +206,7 @@ export class Mcs51 {
     if (idx < 0 || idx >= 0x80) return;
     if (PORT_ADDRS.includes(addr)) {
       this.sfr[idx] = v;
+      this.portDirty = true;
       return;
     }
     this.sfr[idx] = v;
@@ -216,7 +223,8 @@ export class Mcs51 {
 
   private readBit(bitAddr: number): number {
     if (bitAddr < 0x80) {
-      return bit(this.ram[(bitAddr >> 3) & 0x0f], bitAddr & 7);
+      // 位地址 00H–7FH 对应内部 RAM 20H–2FH。
+      return bit(this.ram[0x20 + (bitAddr >> 3)], bitAddr & 7);
     }
     const sfrAddr = bitAddr & 0xf8;
     return bit(this.readSfr(sfrAddr), bitAddr & 7);
@@ -224,7 +232,7 @@ export class Mcs51 {
 
   private writeBit(bitAddr: number, value: number): void {
     if (bitAddr < 0x80) {
-      const byteAddr = (bitAddr >> 3) & 0x0f;
+      const byteAddr = 0x20 + (bitAddr >> 3);
       const mask = 1 << (bitAddr & 7);
       this.ram[byteAddr] = value ? this.ram[byteAddr] | mask : this.ram[byteAddr] & ~mask;
       return;
@@ -407,7 +415,7 @@ export class Mcs51 {
     const scon = this.readSfr(SFR_SCON);
     const ip = this.readSfr(SFR_IP);
 
-    const candidates: Array<{ vector: number; priority: number; clear: () => void; order: number }> = [];
+    const candidates: Array<{ vector: number; priority: number; clear?: () => void; order: number }> = [];
     if (ie & IE_EX0 && tcon & TCON_IE0) {
       candidates.push({
         vector: 0x0003,
@@ -441,20 +449,17 @@ export class Mcs51 {
       });
     }
     if (ie & IE_ES && scon & 0x03) {
+      // 串口标志 RI/TI 不会在进入中断时由硬件清零，必须由中断服务程序自行清零。
       candidates.push({
         vector: 0x0023,
         priority: ip & 0x10 ? 1 : 0,
         order: 4,
-        clear: () => {
-          const s = this.readSfr(SFR_SCON);
-          this.writeSfr(SFR_SCON, s & ~(SCON_RI | SCON_TI));
-        },
       });
     }
     if (candidates.length === 0) return;
     candidates.sort((a, b) => b.priority - a.priority || a.order - b.order);
     const chosen = candidates[0];
-    chosen.clear();
+    chosen.clear?.();
     this.push16(this.pc);
     this.pc = chosen.vector;
     this.inIsr = true;

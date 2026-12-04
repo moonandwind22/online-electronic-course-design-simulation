@@ -56,6 +56,8 @@ const MAX_EVENTS_PER_TICK = 20000;
 /** 单帧内最多为 MCU 端口变化结算的次数，超出后合并到帧末结算。 */
 const MAX_MCU_SETTLES = 128;
 const MAX_WARNINGS = 32;
+/** 频率测量窗口（秒）：只统计最近的边沿，换频后迅速收敛。 */
+const FREQ_WINDOW = 0.4;
 
 const key = (componentId: string, pinId: string) => `${componentId}:${pinId}`;
 
@@ -76,6 +78,7 @@ export class DigitalEngine {
   private netLevels = new Map<string, LogicLevel>();
   private netEdges = new Map<string, number[]>();
   private pinLevels: Record<string, LogicLevel> = {};
+  private pinLevelsDirty = true;
   private dirty = new Set<string>();
   private time = 0;
   private events = 0;
@@ -168,6 +171,7 @@ export class DigitalEngine {
     this.time = 0;
     this.events = 0;
     this.warnings = [];
+    this.pinLevelsDirty = true;
     this.drives.clear();
     this.compDrives.clear();
     this.netLevels.clear();
@@ -208,15 +212,16 @@ export class DigitalEngine {
       }
       this.time = Math.max(this.time, next);
       let toggled = false;
-      for (const clock of this.clocks.values()) {
+      for (const [id, clock] of this.clocks) {
         if (clock.nextEdge <= this.time + 1e-12) {
           clock.level = clock.level ? 0 : 1;
           clock.nextEdge += clock.half;
+          // 只重算翻转的时钟，其余器件由网络变化在 delta 循环里被唤醒。
+          this.dirty.add(id);
           toggled = true;
         }
       }
       if (!toggled) break;
-      this.markAllDirty();
       this.settle();
       guard += 1;
       if (guard > MAX_EVENTS_PER_TICK) {
@@ -262,7 +267,7 @@ export class DigitalEngine {
         }
       }
     }
-    this.buildPinLevels();
+    this.pinLevelsDirty = true;
   }
 
   private nextClockEdge(target: number): number | null {
@@ -297,7 +302,6 @@ export class DigitalEngine {
       this.warn('组合逻辑在 80 轮 delta 循环内未收敛，可能存在反馈振荡');
       this.dirty.clear();
     }
-    this.buildPinLevels();
   }
 
   private evaluate(componentId: string): void {
@@ -423,6 +427,7 @@ export class DigitalEngine {
       const level = resolveDrivers(drivers);
       if (this.netLevels.get(net.name) !== level) {
         this.netLevels.set(net.name, level);
+        this.pinLevelsDirty = true;
         this.events += 1;
         changed.push(net.name);
         const edges = this.netEdges.get(net.name) ?? [];
@@ -452,6 +457,10 @@ export class DigitalEngine {
   }
 
   snapshot(): EngineSnapshot {
+    if (this.pinLevelsDirty) {
+      this.buildPinLevels();
+      this.pinLevelsDirty = false;
+    }
     const nets = this.netlist.nets.map((n) => ({
       name: n.name,
       level: this.netLevels.get(n.name) ?? ('z' as LogicLevel),
@@ -481,10 +490,19 @@ export class DigitalEngine {
   netFrequencyByName(name: string): number {
     const edges = this.netEdges.get(name);
     if (!edges || edges.length < 3) return 0;
-    const span = edges[edges.length - 1] - edges[0];
+    const last = edges[edges.length - 1];
+    // 只用最近 0.4 s 的边沿：换音/换频时旧边沿不会长期拉偏测量值。
+    const cutoff = this.time - FREQ_WINDOW;
+    let start = 0;
+    while (start < edges.length - 1 && edges[start] < cutoff) start += 1;
+    // 低频信号在窗口内不足 3 个边沿时，回退到最近 3 个边沿保证仍能测出周期。
+    if (edges.length - start < 3) start = Math.max(0, edges.length - 3);
+    const count = edges.length - start;
+    if (count < 3) return 0;
+    const span = last - edges[start];
     if (span <= 0) return 0;
-    const hz = (edges.length - 1) / (span * 2);
-    if (this.time - edges[edges.length - 1] > Math.max(2, 4 / hz)) return 0;
+    const hz = (count - 1) / (span * 2);
+    if (this.time - last > Math.max(0.2, 4 / hz)) return 0;
     return hz;
   }
 
@@ -529,5 +547,6 @@ export class DigitalEngine {
       this.dirty.add(comp.id);
     }
     this.settle();
+    this.pinLevelsDirty = true;
   }
 }

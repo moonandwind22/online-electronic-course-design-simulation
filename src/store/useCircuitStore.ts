@@ -3,7 +3,7 @@ import type { CircuitDoc, Domain, PinRef, Point, Wire } from '../model/types';
 import { getPart } from '../parts/registry';
 import { uid } from '../lib/id';
 import { loadLastDoc, scheduleSave } from '../lib/storage';
-import { EXAMPLE_BUILDERS, blankDoc } from '../examples';
+import { EXAMPLE_BUILDERS, blankDoc, findExample } from '../examples';
 import { forceWireEndpoints, reanchorWires, syncJoinedWires } from '../lib/wires';
 
 export type Tool = 'select' | 'wire';
@@ -32,6 +32,7 @@ interface CircuitState {
   loadDomain: (domain: Domain, doc?: CircuitDoc) => void;
   setDoc: (doc: CircuitDoc) => void;
   loadExample: (domain: Domain) => void;
+  loadExampleDoc: (id: string) => boolean;
   createBlank: (domain: Domain) => void;
   renameProject: (name: string) => void;
   addComponent: (type: string, x: number, y: number) => string | null;
@@ -105,6 +106,22 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       future: [],
     });
     scheduleSave(next);
+  },
+
+  loadExampleDoc: (id) => {
+    const entry = findExample(id);
+    if (!entry) return false;
+    const next = entry.build();
+    set({
+      doc: next,
+      selection: { components: [], wires: [] },
+      textSelection: null,
+      tool: 'select',
+      past: [],
+      future: [],
+    });
+    scheduleSave(next);
+    return true;
   },
 
   createBlank: (domain) => {

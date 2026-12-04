@@ -88,6 +88,10 @@ select {
   outline: none;
 }
 
+.example-select {
+  max-width: 168px;
+}
+
 /* palette search */
 .palette-search {
   display: flex;

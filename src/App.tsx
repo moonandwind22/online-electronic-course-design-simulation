@@ -18,6 +18,7 @@ import { useSimulation } from './engines/useSimulation';
 import { useBuzzerAudio } from './features/audio/useBuzzerAudio';
 import { primeBuzzerAudio } from './features/audio/buzzerAudio';
 import { DOMAINS, domainMeta } from './model/domains';
+import { examplesForDomain } from './examples';
 import { buildNetlist } from './lib/netlist';
 import { runChecks } from './lib/checks';
 import { getPart } from './parts/registry';
@@ -34,13 +35,14 @@ const SPEEDS = [0.1, 0.5, 1, 4];
 
 /** 首页跳转参数只在模块初始化时读取一次，避免 StrictMode 二次执行时丢失 domain。 */
 const BOOT_ROUTE = (() => {
-  if (typeof window === 'undefined') return { domain: undefined, blank: false, hasParams: false };
+  if (typeof window === 'undefined') return { domain: undefined, blank: false, example: null, hasParams: false };
   const params = new URLSearchParams(window.location.search);
   const requested = params.get('domain');
   return {
     domain: DOMAINS.find((d) => d.id === requested)?.id,
     blank: params.get('blank') === '1',
-    hasParams: params.has('domain') || params.has('blank'),
+    example: params.get('example'),
+    hasParams: params.has('domain') || params.has('blank') || params.has('example'),
   };
 })();
 
@@ -49,6 +51,7 @@ let bootLoaded = false;
 export default function App() {
   const doc = useCircuitStore((s) => s.doc);
   const loadDomain = useCircuitStore((s) => s.loadDomain);
+  const loadExampleDoc = useCircuitStore((s) => s.loadExampleDoc);
   const createBlank = useCircuitStore((s) => s.createBlank);
   const renameProject = useCircuitStore((s) => s.renameProject);
   const running = useSimStore((s) => s.running);
@@ -76,12 +79,18 @@ export default function App() {
   useEffect(() => {
     if (bootLoaded) return;
     bootLoaded = true;
-    if (BOOT_ROUTE.blank) createBlank(BOOT_ROUTE.domain ?? 'digital');
-    else loadDomain(BOOT_ROUTE.domain ?? 'digital');
+    const bootExample = BOOT_ROUTE.example
+      ? useCircuitStore.getState().loadExampleDoc(BOOT_ROUTE.example)
+      : false;
+    if (!bootExample) {
+      if (BOOT_ROUTE.blank) createBlank(BOOT_ROUTE.domain ?? 'digital');
+      else loadDomain(BOOT_ROUTE.domain ?? 'digital');
+    }
     if (BOOT_ROUTE.hasParams) {
       const url = new URL(window.location.href);
       url.searchParams.delete('domain');
       url.searchParams.delete('blank');
+      url.searchParams.delete('example');
       window.history.replaceState({}, '', url);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,6 +227,26 @@ export default function App() {
           ))}
         </nav>
         <div className="topbar-actions">
+          <select
+            className="speed-select example-select"
+            value={examplesForDomain(doc.domain).some((e) => e.id === doc.id) ? doc.id : ''}
+            onChange={(e) => {
+              const id = e.target.value;
+              if (!id) return;
+              useSimStore.getState().setRunning(false);
+              const entry = examplesForDomain(doc.domain).find((x) => x.id === id);
+              if (loadExampleDoc(id)) showToast(`已载入示例：${entry?.label ?? id}`, 'ok');
+            }}
+            aria-label="示例工程"
+            title="载入示例工程"
+          >
+            <option value="">示例</option>
+            {examplesForDomain(doc.domain).map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.label}
+              </option>
+            ))}
+          </select>
           <span className="engine-chip">
             <span className={`dot ${running ? 'dot--live' : 'dot--low'}`} />
             {running ? '仿真运行中' : '已暂停'}

@@ -4,7 +4,10 @@ import { getPart } from '../parts/registry';
 
 export interface LinkSpec {
   from: [string, string];
-  to: [string, string];
+  /** 末端引脚；与 `toPoint` 二选一。 */
+  to?: [string, string];
+  /** 悬空端点（用于带网络标签的引出线）。 */
+  toPoint?: Point;
   lane?: number;
   netLabel?: string;
   points?: Point[];
@@ -35,20 +38,27 @@ export function createDoc(
   const wires: Wire[] = [];
   links.forEach((link, index) => {
     const fromComp = byId.get(link.from[0]);
-    const toComp = byId.get(link.to[0]);
-    if (!fromComp || !toComp) return;
+    if (!fromComp) return;
     const fromPart = getPart(fromComp.type);
-    const toPart = getPart(toComp.type);
-    if (!fromPart || !toPart) return;
+    if (!fromPart) return;
     const a = pinWorld(fromComp, fromPart, link.from[1]);
-    const b = pinWorld(toComp, toPart, link.to[1]);
-    if (!a || !b) return;
+    if (!a) return;
+    let b: Point | null = null;
+    if (link.to) {
+      const toComp = byId.get(link.to[0]);
+      const toPart = toComp ? getPart(toComp.type) : undefined;
+      if (!toComp || !toPart) return;
+      b = pinWorld(toComp, toPart, link.to[1]);
+    } else if (link.toPoint) {
+      b = link.toPoint;
+    }
+    if (!b) return;
     const points = link.points ?? orthoRoute(a, b, link.lane);
     wires.push({
       id: `w_${id}_${index}`,
       points,
       from: { componentId: link.from[0], pinId: link.from[1] },
-      to: { componentId: link.to[0], pinId: link.to[1] },
+      to: link.to ? { componentId: link.to[0], pinId: link.to[1] } : undefined,
       netLabel: link.netLabel,
     });
   });

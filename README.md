@@ -15,16 +15,16 @@
 - **数电演示**：1 Hz 时钟 + 74LS161 + 74LS47 + 共阳七段数码管 + NAND 反馈，运行后按 0–9 循环；逻辑分析仪与引脚电平着色。
 - **555 八音琴**：NE555 无稳态（R1=R2=1 kΩ、C=0.1 µF，约 4.8 kHz）经 74LS393 两级分频得到 8 个八度音（4.8 kHz → 37.5 Hz），K1–K8 八个按键经两片 74LS125 三态门选通到无源蜂鸣器；运行后按键盘数字键 1–8 发声（松开静音），顶栏“示例”下拉或 `?example=demo-music-box` 直接打开。
 - **模电演示**：brownout 0.7.1 MNA 求解器，12 V → 1 kΩ → 10 µF RC 阶跃；双通道示波器展示 VOUT/VIN 充电曲线与 Vpp/Vavg 测量。
-- **51 单片机**：自研 MCS-51 内核（指令集、SFR、定时器 0/1、中断、UART 发送、准双向口），Intel HEX 解析与 `blink51.hex` 烧录；运行后 P1.0 驱动 LED 闪烁，检查器显示 PC/A/B/DPTR/PSW/端口锁存，串口终端接收 SBUF 输出。
+- **电力电子**：brownout 功率级适配——N/P MOSFET（含体二极管）、IGBT 等效、SCR、快恢复二极管、PWM 源、交流源、R-L 负载、RC 缓冲与栅极电阻；内置单相半波整流、桥式整流 + 电容滤波、Buck 12 V→5 V、Boost 5 V→9.5 V、单相全桥逆变 5 个模板。示波器滚动采样、CH1−CH2 差分测量与 Vavg/Vpp 读数。
+- **51 单片机**：自研 MCS-51 内核（完整指令集、SFR、定时器 0/1、两级中断、UART 收发、P0 开漏/P1–P3 准双向口），Intel HEX 解析、烧录进度与 PC 复位；串口终端支持发送文本到 SBUF，固件可通过 RI 中断回显。调试视图显示 PC/A/B/DPTR/PSW、SCON/TMOD/TCON/IE/IP/TH/TL 与 P0–P3 锁存/引脚。
+- **51 外设**：HD44780 LCD1602（8 位/4 位写模式、DDRAM 文本渲染）与 4×4 矩阵键盘（逐行扫描、画布点击按键）；新增定时器中断计数、UART 收发回显、LCD + 矩阵键盘 3 个示例。
 - **AI 网表**：紧凑文本 / 自然语言 / JSON 三种格式，包含器件、引脚号、网络、仿真快照、检查结果，支持复制与下载。
-- **固件面板**：Intel HEX 载入、大小与校验和显示；51 已接通执行与烧录流程，STM32 执行/烧录闭环待接入。
-- **示例固件**：`scripts/make-samples.mjs` 生成 `public/firmware/blink_stm32.hex` 与 `blink51.hex`。
-- **单元测试**：Vitest 70 个用例，覆盖网络提取、74LS 器件模型、数字计数、NE555 无稳态、555 八音琴八键发音频段、MCS-51 指令/定时器中断/固件端到端、模拟 RC 阶跃、AI 导出、导线路由/回溯/框选/命名，以及 brownout / stm32f1-emu 的 Phase 0 Spike。
+- **固件面板**：Intel HEX 校验、解析→校验→写入→复位四阶段烧录进度；`scripts/make-samples.mjs` 与 `scripts/asm51.mjs` 生成 `blink51.hex`、`timer51.hex`、`uart51.hex`、`keypad_lcd51.hex` 与 `blink_stm32.hex`。
+- **单元测试**：Vitest 88 个用例，覆盖网络提取、74LS 器件模型、数字计数、NE555 无稳态、555 八音琴、MCS-51 指令/定时器中断/UART 收发/固件端到端、LCD1602 8/4 位驱动、矩阵键盘、Buck/Boost/整流/逆变拓扑、模拟 RC 阶跃、AI 导出、导线路由，以及 brownout / stm32f1-emu 的 Phase 0 Spike。
 
 尚未接通：
 
-- 电力电子与 STM32 的仿真内核及烧录执行（界面、模板、固件面板已就位）。
-- 51 的 LCD1602、矩阵键盘、步进电机等外设驱动，以及串口接收交互。
+- STM32 的 WASM 内核与烧录执行（界面、模板、固件面板已就位）。
 - 编辑器拖入器件（当前为点击放置）、总线/结点等进阶绘图能力。
 
 ### 本地运行
@@ -307,7 +307,7 @@ node "$TRAE_DESIGN_SKILL/shared-runtime/deterministic-tooling/validate-finish-re
 
 ## 如何继续开发仿真能力
 
-当前 SPA 已接通数电、模电与 51 的真实仿真引擎；电力电子与 STM32 的内核仍待接入。后续实现路线见 [实施计划](.trae/documents/在线电子课设仿真平台-实施计划.md)。
+当前 SPA 已接通数电、模电、电力电子与 51 的真实仿真引擎；STM32 内核仍待接入。后续实现路线见 [实施计划](.trae/documents/在线电子课设仿真平台-实施计划.md)。
 
 建议的技术栈与顺序：
 
@@ -331,7 +331,7 @@ node "$TRAE_DESIGN_SKILL/shared-runtime/deterministic-tooling/validate-finish-re
 5. 在 51/STM32 工作台右侧查看固件面板与寄存器，底部查看串口终端。
 6. 点击顶栏或检查器中的“AI 网表”，切换三种格式并复制示例文本。
 
-当前数电、模电与 51 工作台由真实引擎驱动：数电为事件驱动仿真，模电为 brownout MNA，51 为自研内核；电力电子与 STM32 内核尚未接入，相关按钮与面板仍以界面流程提示。
+当前数电、模电、电力电子与 51 工作台由真实引擎驱动：数电为事件驱动仿真，模电/电力电子为 brownout MNA，51 为自研内核；STM32 内核尚未接入，相关按钮与面板仍以界面流程提示。51 工作台的底坞“固件”提供烧录进度，运行后再用“串口终端”发送文本即可验证 UART 接收回显。
 
 ## 部署与更新
 

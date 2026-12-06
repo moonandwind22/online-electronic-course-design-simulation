@@ -11465,12 +11465,274 @@
       ]
     },
     {
+      "type": "NE555",
+      "name": "NE555",
+      "subtitle": "定时器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/ne555.svg",
+      "public": "/simulation-assets/chips/ne555.svg",
+      "width": 150,
+      "height": 136,
+      "pin_count": 8,
+      "pins": [
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "TRIG",
+          "name": "TRIG",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "RESET",
+          "name": "RESET",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "8",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "DIS",
+          "name": "DIS",
+          "number": "7",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "THR",
+          "name": "THR",
+          "number": "6",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "CTRL",
+          "name": "CTRL",
+          "number": "5",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "AND2",
+      "name": "AND2",
+      "subtitle": "二输入与门",
+      "symbol": "and",
+      "file": "assets/simulation/basic/and2.svg",
+      "public": "/simulation-assets/basic/and2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "OR2",
+      "name": "OR2",
+      "subtitle": "二输入或门",
+      "symbol": "or",
+      "file": "assets/simulation/basic/or2.svg",
+      "public": "/simulation-assets/basic/or2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "NOT",
+      "name": "NOT",
+      "subtitle": "非门",
+      "symbol": "not",
+      "file": "assets/simulation/basic/not.svg",
+      "public": "/simulation-assets/basic/not.svg",
+      "width": 64,
+      "height": 56,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 64,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
       "type": "NAND2",
       "name": "NAND2",
       "subtitle": "二输入与非门",
       "symbol": "nand",
       "file": "assets/simulation/basic/nand2.svg",
       "public": "/simulation-assets/basic/nand2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "XOR2",
+      "name": "XOR2",
+      "subtitle": "二输入异或门",
+      "symbol": "xor",
+      "file": "assets/simulation/basic/xor2.svg",
+      "public": "/simulation-assets/basic/xor2.svg",
+      "width": 76,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "XNOR2",
+      "name": "XNOR2",
+      "subtitle": "二输入同或门",
+      "symbol": "xnor",
+      "file": "assets/simulation/basic/xnor2.svg",
+      "public": "/simulation-assets/basic/xnor2.svg",
       "width": 76,
       "height": 56,
       "pin_count": 3,
@@ -11703,6 +11965,35 @@
       ]
     },
     {
+      "type": "PASSIVE_BUZZER",
+      "name": "无源蜂鸣器",
+      "subtitle": "频率驱动发声",
+      "symbol": "buzzer",
+      "file": "assets/simulation/basic/passive_buzzer.svg",
+      "public": "/simulation-assets/basic/passive_buzzer.svg",
+      "width": 80,
+      "height": 62,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 80,
+          "y": 30,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
       "type": "PROBE",
       "name": "逻辑探针",
       "subtitle": "0/1/高阻指示",
@@ -11819,6 +12110,72 @@
           "x": 84,
           "y": 20,
           "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "ELECTROLYTIC",
+      "name": "电解电容",
+      "subtitle": "极性电容",
+      "symbol": "electrolytic",
+      "file": "assets/simulation/basic/electrolytic.svg",
+      "public": "/simulation-assets/basic/electrolytic.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "POTENTIOMETER",
+      "name": "电位器",
+      "subtitle": "可调电阻",
+      "symbol": "potentiometer",
+      "file": "assets/simulation/basic/potentiometer.svg",
+      "public": "/simulation-assets/basic/potentiometer.svg",
+      "width": 84,
+      "height": 56,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "3",
+          "name": "3",
+          "x": 84,
+          "y": 28,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
           "kind": "passive"
         }
       ]
@@ -11969,6 +12326,546 @@
       ]
     },
     {
+      "type": "NMOS_POWER",
+      "name": "N-MOSFET",
+      "subtitle": "功率开关管（带体二极管）",
+      "symbol": "mosfet",
+      "file": "assets/simulation/basic/nmos_power.svg",
+      "public": "/simulation-assets/basic/nmos_power.svg",
+      "width": 84,
+      "height": 72,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "D",
+          "name": "D",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 38,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "S",
+          "name": "S",
+          "x": 42,
+          "y": 72,
+          "dir": "down",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "PMOS_POWER",
+      "name": "P-MOSFET",
+      "subtitle": "高边功率开关（带体二极管）",
+      "symbol": "pmos",
+      "file": "assets/simulation/basic/pmos_power.svg",
+      "public": "/simulation-assets/basic/pmos_power.svg",
+      "width": 84,
+      "height": 72,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "D",
+          "name": "D",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 38,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "S",
+          "name": "S",
+          "x": 42,
+          "y": 72,
+          "dir": "down",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "IGBT",
+      "name": "IGBT",
+      "subtitle": "绝缘栅双极晶体管（等效）",
+      "symbol": "mosfet",
+      "file": "assets/simulation/basic/igbt.svg",
+      "public": "/simulation-assets/basic/igbt.svg",
+      "width": 84,
+      "height": 72,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "C",
+          "name": "C",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 38,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 42,
+          "y": 72,
+          "dir": "down",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "SCR",
+      "name": "晶闸管",
+      "subtitle": "单向可控硅 SCR",
+      "symbol": "scr",
+      "file": "assets/simulation/basic/scr.svg",
+      "public": "/simulation-assets/basic/scr.svg",
+      "width": 84,
+      "height": 84,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 42,
+          "y": 84,
+          "dir": "down",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 60,
+          "dir": "left",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "FAST_DIODE",
+      "name": "快恢复二极管",
+      "subtitle": "续流 / 整流",
+      "symbol": "diode",
+      "file": "assets/simulation/basic/fast_diode.svg",
+      "public": "/simulation-assets/basic/fast_diode.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "PWM_SRC",
+      "name": "PWM 源",
+      "subtitle": "可调脉冲驱动",
+      "symbol": "pulse",
+      "file": "assets/simulation/basic/pwm_src.svg",
+      "public": "/simulation-assets/basic/pwm_src.svg",
+      "width": 104,
+      "height": 66,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 0,
+          "y": 24,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "AC_SRC",
+      "name": "交流源",
+      "subtitle": "正弦波 50 Hz",
+      "symbol": "acsource",
+      "file": "assets/simulation/basic/ac_src.svg",
+      "public": "/simulation-assets/basic/ac_src.svg",
+      "width": 84,
+      "height": 64,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 0,
+          "y": 24,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "POWER_LOAD",
+      "name": "功率负载",
+      "subtitle": "R-L 负载",
+      "symbol": "inductor",
+      "file": "assets/simulation/basic/power_load.svg",
+      "public": "/simulation-assets/basic/power_load.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "RC_SNUBBER",
+      "name": "RC 缓冲",
+      "subtitle": "吸收网络",
+      "symbol": "capacitor",
+      "file": "assets/simulation/basic/rc_snubber.svg",
+      "public": "/simulation-assets/basic/rc_snubber.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "GATE_RES",
+      "name": "栅极电阻",
+      "subtitle": "限制栅极电流",
+      "symbol": "resistor",
+      "file": "assets/simulation/basic/gate_res.svg",
+      "public": "/simulation-assets/basic/gate_res.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 14,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 14,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "LCD1602",
+      "name": "LCD1602",
+      "subtitle": "HD44780 字符液晶",
+      "symbol": "lcd",
+      "file": "assets/simulation/basic/lcd1602.svg",
+      "public": "/simulation-assets/basic/lcd1602.svg",
+      "width": 340,
+      "height": 320,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "RS",
+          "name": "RS",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "RW",
+          "name": "RW",
+          "x": 0,
+          "y": 74,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 0,
+          "y": 98,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D0",
+          "name": "D0",
+          "x": 0,
+          "y": 130,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D1",
+          "name": "D1",
+          "x": 0,
+          "y": 150,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D2",
+          "name": "D2",
+          "x": 0,
+          "y": 170,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D3",
+          "name": "D3",
+          "x": 0,
+          "y": 190,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D4",
+          "name": "D4",
+          "x": 0,
+          "y": 210,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D5",
+          "name": "D5",
+          "x": 0,
+          "y": 230,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D6",
+          "name": "D6",
+          "x": 0,
+          "y": 250,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D7",
+          "name": "D7",
+          "x": 0,
+          "y": 270,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "VDD",
+          "name": "VDD",
+          "x": 340,
+          "y": 50,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "VSS",
+          "name": "VSS",
+          "x": 340,
+          "y": 74,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "VO",
+          "name": "VO",
+          "x": 340,
+          "y": 98,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "A",
+          "name": "A",
+          "x": 340,
+          "y": 122,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 340,
+          "y": 146,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "MATRIX_KEYPAD",
+      "name": "4×4 矩阵键盘",
+      "subtitle": "16 键扫描键盘",
+      "symbol": "keypad",
+      "file": "assets/simulation/basic/matrix_keypad.svg",
+      "public": "/simulation-assets/basic/matrix_keypad.svg",
+      "width": 200,
+      "height": 200,
+      "pin_count": 8,
+      "pins": [
+        {
+          "id": "R1",
+          "name": "R1",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "R2",
+          "name": "R2",
+          "x": 0,
+          "y": 82,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "R3",
+          "name": "R3",
+          "x": 0,
+          "y": 114,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "R4",
+          "name": "R4",
+          "x": 0,
+          "y": 146,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "C1",
+          "name": "C1",
+          "x": 200,
+          "y": 50,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "C2",
+          "name": "C2",
+          "x": 200,
+          "y": 82,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "C3",
+          "name": "C3",
+          "x": 200,
+          "y": 114,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "C4",
+          "name": "C4",
+          "x": 200,
+          "y": 146,
+          "dir": "right",
+          "kind": "bidir"
+        }
+      ]
+    },
+    {
       "type": "MCU51",
       "name": "STC89C52RC",
       "subtitle": "51 最小系统板",
@@ -11976,8 +12873,8 @@
       "file": "assets/simulation/basic/mcu51.svg",
       "public": "/simulation-assets/basic/mcu51.svg",
       "width": 280,
-      "height": 380,
-      "pin_count": 26,
+      "height": 560,
+      "pin_count": 36,
       "pins": [
         {
           "id": "P1.0",
@@ -12047,7 +12944,7 @@
           "id": "RST",
           "name": "RST",
           "x": 0,
-          "y": 268,
+          "y": 258,
           "dir": "left",
           "kind": "input"
         },
@@ -12055,7 +12952,7 @@
           "id": "TXD",
           "name": "TXD",
           "x": 0,
-          "y": 294,
+          "y": 284,
           "dir": "left",
           "kind": "output"
         },
@@ -12063,7 +12960,7 @@
           "id": "RXD",
           "name": "RXD",
           "x": 0,
-          "y": 320,
+          "y": 310,
           "dir": "left",
           "kind": "input"
         },
@@ -12071,7 +12968,7 @@
           "id": "VCC",
           "name": "VCC",
           "x": 0,
-          "y": 346,
+          "y": 336,
           "dir": "left",
           "kind": "power"
         },
@@ -12079,9 +12976,41 @@
           "id": "GND",
           "name": "GND",
           "x": 0,
-          "y": 372,
+          "y": 362,
           "dir": "left",
           "kind": "power"
+        },
+        {
+          "id": "P3.0",
+          "name": "P3.0",
+          "x": 0,
+          "y": 392,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "P3.1",
+          "name": "P3.1",
+          "x": 0,
+          "y": 418,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "P3.2",
+          "name": "P3.2",
+          "x": 0,
+          "y": 444,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "P3.3",
+          "name": "P3.3",
+          "x": 0,
+          "y": 470,
+          "dir": "left",
+          "kind": "bidir"
         },
         {
           "id": "P0.0",
@@ -12151,7 +13080,7 @@
           "id": "XTAL1",
           "name": "XTAL1",
           "x": 280,
-          "y": 268,
+          "y": 258,
           "dir": "right",
           "kind": "input"
         },
@@ -12159,7 +13088,7 @@
           "id": "XTAL2",
           "name": "XTAL2",
           "x": 280,
-          "y": 294,
+          "y": 284,
           "dir": "right",
           "kind": "output"
         },
@@ -12167,7 +13096,7 @@
           "id": "EA",
           "name": "EA",
           "x": 280,
-          "y": 320,
+          "y": 310,
           "dir": "right",
           "kind": "input"
         },
@@ -12175,7 +13104,7 @@
           "id": "P2.0",
           "name": "P2.0",
           "x": 280,
-          "y": 346,
+          "y": 340,
           "dir": "right",
           "kind": "bidir"
         },
@@ -12183,7 +13112,55 @@
           "id": "P2.1",
           "name": "P2.1",
           "x": 280,
-          "y": 372,
+          "y": 366,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.2",
+          "name": "P2.2",
+          "x": 280,
+          "y": 392,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.3",
+          "name": "P2.3",
+          "x": 280,
+          "y": 418,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.4",
+          "name": "P2.4",
+          "x": 280,
+          "y": 444,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.5",
+          "name": "P2.5",
+          "x": 280,
+          "y": 470,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.6",
+          "name": "P2.6",
+          "x": 280,
+          "y": 496,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.7",
+          "name": "P2.7",
+          "x": 280,
+          "y": 522,
           "dir": "right",
           "kind": "bidir"
         }
@@ -12397,363 +13374,6 @@
           "name": "5V",
           "x": 300,
           "y": 372,
-          "dir": "right",
-          "kind": "power"
-        }
-      ]
-    },
-    {
-      "type": "AND2",
-      "name": "AND2",
-      "subtitle": "二输入与门",
-      "symbol": "and",
-      "file": "assets/simulation/basic/and2.svg",
-      "public": "/simulation-assets/basic/and2.svg",
-      "width": 76,
-      "height": 56,
-      "pin_count": 3,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ]
-    },
-    {
-      "type": "OR2",
-      "name": "OR2",
-      "subtitle": "二输入或门",
-      "symbol": "or",
-      "file": "assets/simulation/basic/or2.svg",
-      "public": "/simulation-assets/basic/or2.svg",
-      "width": 76,
-      "height": 56,
-      "pin_count": 3,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ]
-    },
-    {
-      "type": "NOT",
-      "name": "NOT",
-      "subtitle": "非门",
-      "symbol": "not",
-      "file": "assets/simulation/basic/not.svg",
-      "public": "/simulation-assets/basic/not.svg",
-      "width": 64,
-      "height": 56,
-      "pin_count": 2,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 28,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 64,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ]
-    },
-    {
-      "type": "XOR2",
-      "name": "XOR2",
-      "subtitle": "二输入异或门",
-      "symbol": "xor",
-      "file": "assets/simulation/basic/xor2.svg",
-      "public": "/simulation-assets/basic/xor2.svg",
-      "width": 76,
-      "height": 56,
-      "pin_count": 3,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ]
-    },
-    {
-      "type": "XNOR2",
-      "name": "XNOR2",
-      "subtitle": "二输入同或门",
-      "symbol": "xnor",
-      "file": "assets/simulation/basic/xnor2.svg",
-      "public": "/simulation-assets/basic/xnor2.svg",
-      "width": 76,
-      "height": 56,
-      "pin_count": 3,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ]
-    },
-    {
-      "type": "NE555",
-      "name": "NE555",
-      "subtitle": "定时器",
-      "symbol": "chip",
-      "file": "assets/simulation/chips/ne555.svg",
-      "public": "/simulation-assets/chips/ne555.svg",
-      "width": 150,
-      "height": 136,
-      "pin_count": 8,
-      "pins": [
-        {
-          "id": "GND",
-          "name": "GND",
-          "number": "1",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "power"
-        },
-        {
-          "id": "TRIG",
-          "name": "TRIG",
-          "number": "2",
-          "x": 0,
-          "y": 64,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "OUT",
-          "name": "OUT",
-          "number": "3",
-          "x": 0,
-          "y": 88,
-          "dir": "left",
-          "kind": "output"
-        },
-        {
-          "id": "RESET",
-          "name": "RESET",
-          "number": "4",
-          "x": 0,
-          "y": 112,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "VCC",
-          "name": "VCC",
-          "number": "8",
-          "x": 150,
-          "y": 40,
-          "dir": "right",
-          "kind": "power"
-        },
-        {
-          "id": "DIS",
-          "name": "DIS",
-          "number": "7",
-          "x": 150,
-          "y": 64,
-          "dir": "right",
-          "kind": "passive"
-        },
-        {
-          "id": "THR",
-          "name": "THR",
-          "number": "6",
-          "x": 150,
-          "y": 88,
-          "dir": "right",
-          "kind": "input"
-        },
-        {
-          "id": "CTRL",
-          "name": "CTRL",
-          "number": "5",
-          "x": 150,
-          "y": 112,
-          "dir": "right",
-          "kind": "input"
-        }
-      ]
-    },
-    {
-      "type": "POTENTIOMETER",
-      "name": "电位器",
-      "subtitle": "可调电阻",
-      "symbol": "potentiometer",
-      "file": "assets/simulation/basic/potentiometer.svg",
-      "public": "/simulation-assets/basic/potentiometer.svg",
-      "width": 84,
-      "height": 56,
-      "pin_count": 3,
-      "pins": [
-        {
-          "id": "1",
-          "name": "1",
-          "x": 0,
-          "y": 28,
-          "dir": "left",
-          "kind": "passive"
-        },
-        {
-          "id": "3",
-          "name": "3",
-          "x": 84,
-          "y": 28,
-          "dir": "right",
-          "kind": "passive"
-        },
-        {
-          "id": "2",
-          "name": "2",
-          "x": 42,
-          "y": 0,
-          "dir": "up",
-          "kind": "passive"
-        }
-      ]
-    },
-    {
-      "type": "ELECTROLYTIC",
-      "name": "电解电容",
-      "subtitle": "极性电容",
-      "symbol": "electrolytic",
-      "file": "assets/simulation/basic/electrolytic.svg",
-      "public": "/simulation-assets/basic/electrolytic.svg",
-      "width": 84,
-      "height": 40,
-      "pin_count": 2,
-      "pins": [
-        {
-          "id": "1",
-          "name": "1",
-          "x": 0,
-          "y": 20,
-          "dir": "left",
-          "kind": "passive"
-        },
-        {
-          "id": "2",
-          "name": "2",
-          "x": 84,
-          "y": 20,
-          "dir": "right",
-          "kind": "passive"
-        }
-      ]
-    },
-    {
-      "type": "PASSIVE_BUZZER",
-      "name": "无源蜂鸣器",
-      "subtitle": "频率驱动发声",
-      "symbol": "buzzer",
-      "file": "assets/simulation/basic/passive_buzzer.svg",
-      "public": "/simulation-assets/basic/passive_buzzer.svg",
-      "width": 80,
-      "height": 62,
-      "pin_count": 2,
-      "pins": [
-        {
-          "id": "IN",
-          "name": "IN",
-          "x": 0,
-          "y": 30,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 80,
-          "y": 30,
           "dir": "right",
           "kind": "power"
         }

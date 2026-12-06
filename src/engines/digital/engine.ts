@@ -1,10 +1,11 @@
-import type { CircuitDoc, Component, LogicLevel, NetlistResult } from '../../model/types';
+import type { CircuitDoc, Component, LogicLevel, NetlistResult, PeripheralView } from '../../model/types';
 import type { PartDef } from '../../parts/types';
 import { buildNetlist } from '../../lib/netlist';
 import { getPart } from '../../parts/registry';
 import { Mcs51, type Mcs51Snapshot } from '../mcs51/cpu';
 import { DIGITAL_CHIPS, type GateOp } from '../../parts/digitalChips';
 import { createModel, type ModelFn } from './models';
+import { createPeripheralModel, lcdView } from './peripherals';
 import { resolveDrivers, type Driver, type Strength } from './resolver';
 
 interface ClockState {
@@ -102,7 +103,7 @@ export class DigitalEngine {
         comp,
         part,
         state: {},
-        model: MODEL_BY_TYPE.get(comp.type) ?? null,
+        model: MODEL_BY_TYPE.get(comp.type) ?? createPeripheralModel(comp.type),
       });
       if (comp.type === 'CLOCK') {
         const freq = Math.max(0.01, Number(comp.params.freq ?? 1));
@@ -251,6 +252,7 @@ export class DigitalEngine {
             mcu.setPortPins(0, portBits('P0'));
             mcu.setPortPins(1, portBits('P1'));
             mcu.setPortPins(2, portBits('P2'));
+            mcu.setPortPins(3, portBits('P3'));
           };
           let settles = 0;
           samplePins();
@@ -371,15 +373,15 @@ export class DigitalEngine {
       case 'MCU51': {
         const mcu = this.mcus.get(componentId);
         if (!mcu) return;
-        const p1 = mcu.portLatch(1);
-        const p0 = mcu.portLatch(0);
-        const p2 = mcu.portLatch(2);
-        for (let i = 0; i < 8; i += 1) {
-          drive(`P1.${i}`, ((p1 >> i) & 1) as LogicLevel);
-          drive(`P0.${i}`, ((p0 >> i) & 1) === 1 ? 'z' : 0);
-        }
-        for (let i = 0; i < 2; i += 1) {
-          drive(`P2.${i}`, ((p2 >> i) & 1) as LogicLevel);
+        // P0 开漏：锁存 1 释放为高阻，锁存 0 强下拉。
+        // P1–P3 准双向：锁存 1 为弱上拉（约 50 kΩ），锁存 0 为强下拉。
+        for (let port = 0; port < 4; port += 1) {
+          const latch = mcu.portLatch(port);
+          for (let i = 0; i < 8; i += 1) {
+            const bit = (latch >> i) & 1;
+            if (port === 0) drive(`P0.${i}`, bit === 1 ? 'z' : 0);
+            else drive(`P${port}.${i}`, bit === 1 ? 1 : 0, bit === 1 ? 'weak' : 'strong');
+          }
         }
         return;
       }
@@ -392,6 +394,7 @@ export class DigitalEngine {
       input: (pinId) => this.levelOf(componentId, pinId),
       drive,
       state: rt.state,
+      compState: { ...rt.comp.params, ...(rt.comp.state ?? {}) },
     });
   }
 
@@ -526,6 +529,25 @@ export class DigitalEngine {
       return { componentId: id, state: mcu.snapshot() };
     }
     return null;
+  }
+
+  primaryMcuId(): string | null {
+    const first = this.mcus.keys().next();
+    return first.done ? null : first.value;
+  }
+
+  /** LCD 文本、键盘按键等外设可观测状态，供画布与检查器渲染。 */
+  peripherals(): Record<string, PeripheralView> {
+    const out: Record<string, PeripheralView> = {};
+    for (const [id, rt] of this.devices) {
+      if (rt.comp.type === 'LCD1602') {
+        out[id] = { lcd: lcdView(rt.state) };
+      } else if (rt.comp.type === 'MATRIX_KEYPAD') {
+        const keys = Array.isArray(rt.comp.state?.keys) ? (rt.comp.state?.keys as number[]) : [];
+        out[id] = { keypad: { keys } };
+      }
+    }
+    return out;
   }
 
   takeSerial(): number[] {

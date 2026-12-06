@@ -1,7 +1,7 @@
 {
   "source": "src/parts/digitalChips.ts + src/parts/registry.ts",
   "chipCount": 56,
-  "partCount": 82,
+  "partCount": 94,
   "chips": [
     {
       "type": "74LS00",
@@ -7254,6 +7254,71 @@
           }
         ]
       }
+    },
+    {
+      "type": "NE555",
+      "name": "NE555",
+      "subtitle": "定时器",
+      "category": "逻辑门",
+      "description": "NE555 定时器，DIP-8。当前提供封装与画布符号，仿真模型待接入。",
+      "tags": [
+        "timer",
+        "555",
+        "ne555"
+      ],
+      "domains": [
+        "digital",
+        "mcs51",
+        "stm32"
+      ],
+      "left": [
+        {
+          "id": "GND",
+          "name": "GND",
+          "kind": "power"
+        },
+        {
+          "id": "TRIG",
+          "name": "TRIG",
+          "kind": "input"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "kind": "output"
+        },
+        {
+          "id": "RESET",
+          "name": "RESET",
+          "kind": "input"
+        }
+      ],
+      "right": [
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "kind": "power"
+        },
+        {
+          "id": "DIS",
+          "name": "DIS",
+          "kind": "passive"
+        },
+        {
+          "id": "THR",
+          "name": "THR",
+          "kind": "input"
+        },
+        {
+          "id": "CTRL",
+          "name": "CTRL",
+          "kind": "input"
+        }
+      ],
+      "model": {
+        "kind": "gates",
+        "gates": []
+      }
     }
   ],
   "parts": [
@@ -7557,7 +7622,8 @@
         "gate",
         "nand",
         "74ls03"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS08",
@@ -7859,7 +7925,8 @@
         "gate",
         "and",
         "74ls09"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS32",
@@ -8161,7 +8228,8 @@
         "gate",
         "nand",
         "74ls37"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS38",
@@ -8312,7 +8380,8 @@
         "gate",
         "nand",
         "74ls38"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS86",
@@ -8614,7 +8683,8 @@
         "gate",
         "nand",
         "74ls132"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS136",
@@ -8765,7 +8835,8 @@
         "gate",
         "xor",
         "74ls136"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS266",
@@ -9218,7 +9289,8 @@
         "gate",
         "nor",
         "74ls28"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS33",
@@ -9369,7 +9441,8 @@
         "gate",
         "nor",
         "74ls33"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS04",
@@ -9671,7 +9744,8 @@
         "gate",
         "not",
         "74ls05"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS06",
@@ -9822,7 +9896,8 @@
         "gate",
         "not",
         "74ls06"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS07",
@@ -9972,7 +10047,8 @@
       "tags": [
         "buffer",
         "74ls07"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74HC14",
@@ -10123,7 +10199,8 @@
         "gate",
         "not",
         "74hc14"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS10",
@@ -11180,7 +11257,8 @@
         "buffer",
         "tri-state",
         "74ls126"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS240",
@@ -11385,7 +11463,8 @@
         "buffer",
         "tri-state",
         "74ls240"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS241",
@@ -11590,7 +11669,8 @@
         "buffer",
         "tri-state",
         "74ls241"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74LS244",
@@ -15582,7 +15662,8 @@
         "gate",
         "nand",
         "74hc00"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74HC02",
@@ -15733,7 +15814,8 @@
         "gate",
         "nor",
         "74hc02"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74HC08",
@@ -15884,7 +15966,8 @@
         "gate",
         "and",
         "74hc08"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74HC32",
@@ -16035,7 +16118,8 @@
         "gate",
         "or",
         "74hc32"
-      ]
+      ],
+      "hidden": true
     },
     {
       "type": "74HC86",
@@ -16186,13 +16270,244 @@
         "gate",
         "xor",
         "74hc86"
+      ],
+      "hidden": true
+    },
+    {
+      "type": "NE555",
+      "name": "NE555",
+      "subtitle": "定时器",
+      "category": "逻辑门",
+      "domains": [
+        "digital",
+        "mcs51",
+        "stm32"
+      ],
+      "symbol": "chip",
+      "width": 150,
+      "height": 136,
+      "pins": [
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "TRIG",
+          "name": "TRIG",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "RESET",
+          "name": "RESET",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "8",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "DIS",
+          "name": "DIS",
+          "number": "7",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "THR",
+          "name": "THR",
+          "number": "6",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "CTRL",
+          "name": "CTRL",
+          "number": "5",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "U",
+      "description": "NE555 定时器，DIP-8。当前提供封装与画布符号，仿真模型待接入。",
+      "tags": [
+        "timer",
+        "555",
+        "ne555"
+      ]
+    },
+    {
+      "type": "AND2",
+      "name": "AND2",
+      "subtitle": "二输入与门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "and",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入与门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "and",
+        "逻辑"
+      ]
+    },
+    {
+      "type": "OR2",
+      "name": "OR2",
+      "subtitle": "二输入或门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "or",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入或门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "or",
+        "逻辑"
+      ]
+    },
+    {
+      "type": "NOT",
+      "name": "NOT",
+      "subtitle": "非门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "not",
+      "width": 64,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 64,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准非门（反相器），输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "not",
+        "逻辑"
       ]
     },
     {
       "type": "NAND2",
       "name": "NAND2",
       "subtitle": "二输入与非门",
-      "category": "逻辑门",
+      "category": "简易逻辑门",
       "domains": [
         "digital"
       ],
@@ -16232,6 +16547,100 @@
       "tags": [
         "gate",
         "nand",
+        "逻辑"
+      ]
+    },
+    {
+      "type": "XOR2",
+      "name": "XOR2",
+      "subtitle": "二输入异或门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "xor",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入异或门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "xor",
+        "逻辑"
+      ]
+    },
+    {
+      "type": "XNOR2",
+      "name": "XNOR2",
+      "subtitle": "二输入同或门",
+      "category": "简易逻辑门",
+      "domains": [
+        "digital"
+      ],
+      "symbol": "xnor",
+      "width": 76,
+      "height": 56,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 16,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 76,
+          "y": 28,
+          "dir": "right",
+          "kind": "output"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "Q",
+      "description": "标准二输入同或门，输入悬空按高电平处理。",
+      "tags": [
+        "gate",
+        "xnor",
         "逻辑"
       ]
     },
@@ -16524,6 +16933,43 @@
       ]
     },
     {
+      "type": "PASSIVE_BUZZER",
+      "name": "无源蜂鸣器",
+      "subtitle": "频率驱动发声",
+      "category": "显示与指示",
+      "domains": "all",
+      "symbol": "buzzer",
+      "width": 80,
+      "height": 62,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 80,
+          "y": 30,
+          "dir": "right",
+          "kind": "power"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "BZ",
+      "description": "无源蜂鸣器，输入方波频率决定音高，低频时发出咔哒声。",
+      "tags": [
+        "buzzer",
+        "passive",
+        "无源蜂鸣器"
+      ]
+    },
+    {
       "type": "PROBE",
       "name": "逻辑探针",
       "subtitle": "0/1/高阻指示",
@@ -16686,13 +17132,139 @@
           "unit": "µF",
           "min": 0.001,
           "step": 0.1
+        },
+        {
+          "key": "esr",
+          "label": "ESR",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0,
+          "step": 0.01
         }
       ],
       "defaults": {
-        "capacitance": 10
+        "capacitance": 10,
+        "esr": 0.05
       },
       "prefix": "C",
-      "description": "通用电容，用于滤波、定时与耦合。"
+      "description": "通用电容，用于滤波、定时与耦合；ESR 参与电力电子纹波计算。"
+    },
+    {
+      "type": "ELECTROLYTIC",
+      "name": "电解电容",
+      "subtitle": "极性电容",
+      "category": "基础器件",
+      "domains": "all",
+      "symbol": "electrolytic",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "capacitance",
+          "label": "容值",
+          "type": "number",
+          "unit": "µF",
+          "min": 0.001,
+          "step": 0.1
+        },
+        {
+          "key": "esr",
+          "label": "ESR",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0,
+          "step": 0.01
+        }
+      ],
+      "defaults": {
+        "capacitance": 470,
+        "esr": 0.05
+      },
+      "prefix": "C",
+      "description": "极性电解电容，长脚为正极，常用于电源滤波。"
+    },
+    {
+      "type": "POTENTIOMETER",
+      "name": "电位器",
+      "subtitle": "可调电阻",
+      "category": "基础器件",
+      "domains": "all",
+      "symbol": "potentiometer",
+      "width": 84,
+      "height": 56,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "3",
+          "name": "3",
+          "x": 84,
+          "y": 28,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "resistance",
+          "label": "阻值",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.1,
+          "step": 10
+        },
+        {
+          "key": "position",
+          "label": "滑动位置",
+          "type": "number",
+          "unit": "%",
+          "min": 0,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "resistance": 10000,
+        "position": 50
+      },
+      "prefix": "RP",
+      "description": "单圈线性电位器，2 脚为滑动端。",
+      "tags": [
+        "potentiometer",
+        "可变电阻",
+        "pot"
+      ]
     },
     {
       "type": "INDUCTOR",
@@ -16729,13 +17301,22 @@
           "unit": "µH",
           "min": 0.1,
           "step": 1
+        },
+        {
+          "key": "dcr",
+          "label": "直流电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0,
+          "step": 0.01
         }
       ],
       "defaults": {
-        "inductance": 220
+        "inductance": 220,
+        "dcr": 0.05
       },
       "prefix": "L",
-      "description": "储能电感，Buck / Boost 拓扑使用。"
+      "description": "储能电感，Buck / Boost 拓扑使用；直流电阻用于损耗与纹波。"
     },
     {
       "type": "DIODE",
@@ -16918,6 +17499,970 @@
       ]
     },
     {
+      "type": "NMOS_POWER",
+      "name": "N-MOSFET",
+      "subtitle": "功率开关管（带体二极管）",
+      "category": "电力电子",
+      "domains": [
+        "power",
+        "analog"
+      ],
+      "symbol": "mosfet",
+      "width": 84,
+      "height": 72,
+      "pins": [
+        {
+          "id": "D",
+          "name": "D",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 38,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "S",
+          "name": "S",
+          "x": 42,
+          "y": 72,
+          "dir": "down",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "vto",
+          "label": "阈值电压",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 0.1
+        },
+        {
+          "key": "k",
+          "label": "跨导参数",
+          "type": "number",
+          "unit": "A/V²",
+          "min": 0.01,
+          "step": 0.1
+        },
+        {
+          "key": "bodyDiodeVf",
+          "label": "体二极管压降",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.05
+        }
+      ],
+      "defaults": {
+        "vto": 2.5,
+        "k": 8,
+        "bodyDiodeVf": 0.8
+      },
+      "prefix": "Q",
+      "description": "N 沟道功率 MOSFET，含体二极管。栅极驱动电压需高于源极；Buck 高边请使用 P-MOSFET 或自举驱动。",
+      "tags": [
+        "mosfet",
+        "nmos",
+        "功率管",
+        "开关管"
+      ]
+    },
+    {
+      "type": "PMOS_POWER",
+      "name": "P-MOSFET",
+      "subtitle": "高边功率开关（带体二极管）",
+      "category": "电力电子",
+      "domains": [
+        "power",
+        "analog"
+      ],
+      "symbol": "pmos",
+      "width": 84,
+      "height": 72,
+      "pins": [
+        {
+          "id": "D",
+          "name": "D",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 38,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "S",
+          "name": "S",
+          "x": 42,
+          "y": 72,
+          "dir": "down",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "vto",
+          "label": "阈值电压",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 0.1
+        },
+        {
+          "key": "k",
+          "label": "跨导参数",
+          "type": "number",
+          "unit": "A/V²",
+          "min": 0.01,
+          "step": 0.1
+        },
+        {
+          "key": "bodyDiodeVf",
+          "label": "体二极管压降",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.05
+        }
+      ],
+      "defaults": {
+        "vto": 2.5,
+        "k": 8,
+        "bodyDiodeVf": 0.8
+      },
+      "prefix": "Q",
+      "description": "P 沟道功率 MOSFET，适合 Buck 高边或全桥高边；栅极拉低到源极以下导通。",
+      "tags": [
+        "mosfet",
+        "pmos",
+        "功率管",
+        "高边"
+      ]
+    },
+    {
+      "type": "IGBT",
+      "name": "IGBT",
+      "subtitle": "绝缘栅双极晶体管（等效）",
+      "category": "电力电子",
+      "domains": [
+        "power"
+      ],
+      "symbol": "mosfet",
+      "width": 84,
+      "height": 72,
+      "pins": [
+        {
+          "id": "C",
+          "name": "C",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 38,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 42,
+          "y": 72,
+          "dir": "down",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "vto",
+          "label": "阈值电压",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 0.1
+        },
+        {
+          "key": "k",
+          "label": "跨导参数",
+          "type": "number",
+          "unit": "A/V²",
+          "min": 0.01,
+          "step": 0.1
+        },
+        {
+          "key": "bodyDiodeVf",
+          "label": "饱和压降",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.05
+        }
+      ],
+      "defaults": {
+        "vto": 3,
+        "k": 8,
+        "bodyDiodeVf": 1.2
+      },
+      "prefix": "Q",
+      "description": "IGBT 以 MOSFET + 体二极管子电路等效，饱和压降约 1.2 V；用于逆变与斩波拓扑。",
+      "tags": [
+        "igbt",
+        "开关管",
+        "逆变"
+      ]
+    },
+    {
+      "type": "SCR",
+      "name": "晶闸管",
+      "subtitle": "单向可控硅 SCR",
+      "category": "电力电子",
+      "domains": [
+        "power"
+      ],
+      "symbol": "scr",
+      "width": 84,
+      "height": 84,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
+          "kind": "passive"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 42,
+          "y": 84,
+          "dir": "down",
+          "kind": "passive"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 60,
+          "dir": "left",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "vgt",
+          "label": "触发电压",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.1
+        },
+        {
+          "key": "igt",
+          "label": "触发电流",
+          "type": "number",
+          "unit": "mA",
+          "min": 0.1,
+          "step": 0.1
+        },
+        {
+          "key": "ih",
+          "label": "维持电流",
+          "type": "number",
+          "unit": "mA",
+          "min": 0.1,
+          "step": 0.1
+        },
+        {
+          "key": "vtm",
+          "label": "通态压降",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.1
+        },
+        {
+          "key": "ron",
+          "label": "通态电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.001,
+          "step": 0.01
+        }
+      ],
+      "defaults": {
+        "vgt": 0.8,
+        "igt": 5,
+        "ih": 5,
+        "vtm": 1.2,
+        "ron": 0.1
+      },
+      "prefix": "VS",
+      "description": "单向晶闸管：门极加正向触发电流后导通，阳极电流低于维持电流时关断。",
+      "tags": [
+        "scr",
+        "晶闸管",
+        "可控硅"
+      ]
+    },
+    {
+      "type": "FAST_DIODE",
+      "name": "快恢复二极管",
+      "subtitle": "续流 / 整流",
+      "category": "电力电子",
+      "domains": [
+        "power",
+        "analog"
+      ],
+      "symbol": "diode",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "vf",
+          "label": "正向压降",
+          "type": "number",
+          "unit": "V",
+          "min": 0.05,
+          "step": 0.05
+        }
+      ],
+      "defaults": {
+        "vf": 0.4
+      },
+      "prefix": "D",
+      "description": "快恢复二极管，用于 Buck/Boost 续流与桥式整流，正向压降较低。",
+      "tags": [
+        "diode",
+        "续流",
+        "快恢复"
+      ]
+    },
+    {
+      "type": "PWM_SRC",
+      "name": "PWM 源",
+      "subtitle": "可调脉冲驱动",
+      "category": "电力电子",
+      "domains": [
+        "power"
+      ],
+      "symbol": "pulse",
+      "width": 104,
+      "height": 66,
+      "pins": [
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 0,
+          "y": 24,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "v1",
+          "label": "起始电平",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 0.1
+        },
+        {
+          "key": "v2",
+          "label": "脉冲电平",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 0.1
+        },
+        {
+          "key": "period",
+          "label": "周期",
+          "type": "number",
+          "unit": "µs",
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "duty",
+          "label": "占空比",
+          "type": "number",
+          "unit": "%",
+          "min": 0,
+          "step": 1
+        },
+        {
+          "key": "delay",
+          "label": "延迟",
+          "type": "number",
+          "unit": "µs",
+          "min": 0,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "v1": 0,
+        "v2": 10,
+        "period": 50,
+        "duty": 50,
+        "delay": 0
+      },
+      "prefix": "PWM",
+      "description": "理想 PWM 电压源，输出从起始电平跳变到脉冲电平；用于 MOSFET/IGBT 栅极驱动或功率级测试。",
+      "tags": [
+        "pwm",
+        "脉冲",
+        "驱动",
+        "gate"
+      ]
+    },
+    {
+      "type": "AC_SRC",
+      "name": "交流源",
+      "subtitle": "正弦波 50 Hz",
+      "category": "电力电子",
+      "domains": [
+        "power",
+        "analog"
+      ],
+      "symbol": "acsource",
+      "width": 84,
+      "height": 64,
+      "pins": [
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 0,
+          "y": 24,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "amplitude",
+          "label": "峰值",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 1
+        },
+        {
+          "key": "frequency",
+          "label": "频率",
+          "type": "number",
+          "unit": "Hz",
+          "min": 0.1,
+          "step": 1
+        },
+        {
+          "key": "offset",
+          "label": "偏置",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "amplitude": 12,
+        "frequency": 50,
+        "offset": 0
+      },
+      "prefix": "AC",
+      "description": "理想正弦交流源，用于半波/桥式整流与逆变输出测试。",
+      "tags": [
+        "ac",
+        "sine",
+        "交流",
+        "正弦"
+      ]
+    },
+    {
+      "type": "POWER_LOAD",
+      "name": "功率负载",
+      "subtitle": "R-L 负载",
+      "category": "电力电子",
+      "domains": [
+        "power"
+      ],
+      "symbol": "inductor",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "resistance",
+          "label": "等效电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.1,
+          "step": 1
+        },
+        {
+          "key": "inductance",
+          "label": "等效电感",
+          "type": "number",
+          "unit": "mH",
+          "min": 0,
+          "step": 0.1
+        }
+      ],
+      "defaults": {
+        "resistance": 10,
+        "inductance": 1
+      },
+      "prefix": "RL",
+      "description": "R-L 功率负载，电阻与电感串联；用于整流、斩波与逆变负载测试。",
+      "tags": [
+        "load",
+        "rl",
+        "负载"
+      ]
+    },
+    {
+      "type": "RC_SNUBBER",
+      "name": "RC 缓冲",
+      "subtitle": "吸收网络",
+      "category": "电力电子",
+      "domains": [
+        "power"
+      ],
+      "symbol": "capacitor",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "resistance",
+          "label": "电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.1,
+          "step": 1
+        },
+        {
+          "key": "capacitance",
+          "label": "电容",
+          "type": "number",
+          "unit": "nF",
+          "min": 0.1,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "resistance": 10,
+        "capacitance": 10
+      },
+      "prefix": "SN",
+      "description": "RC 吸收网络，并联在开关管或二极管两端抑制电压尖峰、帮助收敛。",
+      "tags": [
+        "snubber",
+        "缓冲",
+        "吸收"
+      ]
+    },
+    {
+      "type": "GATE_RES",
+      "name": "栅极电阻",
+      "subtitle": "限制栅极电流",
+      "category": "电力电子",
+      "domains": [
+        "power"
+      ],
+      "symbol": "resistor",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 14,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 14,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "resistance",
+          "label": "阻值",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.1,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "resistance": 10
+      },
+      "prefix": "RG",
+      "description": "栅极串联电阻，抑制开关沿振荡与驱动电流。",
+      "tags": [
+        "gate",
+        "resistor",
+        "栅极"
+      ]
+    },
+    {
+      "type": "LCD1602",
+      "name": "LCD1602",
+      "subtitle": "HD44780 字符液晶",
+      "category": "显示与交互",
+      "domains": [
+        "mcs51",
+        "stm32",
+        "digital"
+      ],
+      "symbol": "lcd",
+      "width": 340,
+      "height": 320,
+      "pins": [
+        {
+          "id": "RS",
+          "name": "RS",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "RW",
+          "name": "RW",
+          "x": 0,
+          "y": 74,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 0,
+          "y": 98,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D0",
+          "name": "D0",
+          "x": 0,
+          "y": 130,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D1",
+          "name": "D1",
+          "x": 0,
+          "y": 150,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D2",
+          "name": "D2",
+          "x": 0,
+          "y": 170,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D3",
+          "name": "D3",
+          "x": 0,
+          "y": 190,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D4",
+          "name": "D4",
+          "x": 0,
+          "y": 210,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D5",
+          "name": "D5",
+          "x": 0,
+          "y": 230,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D6",
+          "name": "D6",
+          "x": 0,
+          "y": 250,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "D7",
+          "name": "D7",
+          "x": 0,
+          "y": 270,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "VDD",
+          "name": "VDD",
+          "x": 340,
+          "y": 50,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "VSS",
+          "name": "VSS",
+          "x": 340,
+          "y": 74,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "VO",
+          "name": "VO",
+          "x": 340,
+          "y": 98,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "A",
+          "name": "A",
+          "x": 340,
+          "y": 122,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 340,
+          "y": 146,
+          "dir": "right",
+          "kind": "power"
+        }
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "数据模式",
+          "type": "select",
+          "options": [
+            {
+              "value": "8bit",
+              "label": "8 位"
+            },
+            {
+              "value": "4bit",
+              "label": "4 位"
+            }
+          ]
+        }
+      ],
+      "defaults": {
+        "mode": "8bit"
+      },
+      "prefix": "LCD",
+      "description": "HD44780 兼容 1602 字符液晶，支持 8 位/4 位写模式；RW 读忙返回 0，VO 接地为最高对比度。",
+      "tags": [
+        "lcd",
+        "1602",
+        "hd44780",
+        "液晶"
+      ]
+    },
+    {
+      "type": "MATRIX_KEYPAD",
+      "name": "4×4 矩阵键盘",
+      "subtitle": "16 键扫描键盘",
+      "category": "显示与交互",
+      "domains": [
+        "mcs51",
+        "stm32",
+        "digital"
+      ],
+      "symbol": "keypad",
+      "width": 200,
+      "height": 200,
+      "pins": [
+        {
+          "id": "R1",
+          "name": "R1",
+          "x": 0,
+          "y": 50,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "R2",
+          "name": "R2",
+          "x": 0,
+          "y": 82,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "R3",
+          "name": "R3",
+          "x": 0,
+          "y": 114,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "R4",
+          "name": "R4",
+          "x": 0,
+          "y": 146,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "C1",
+          "name": "C1",
+          "x": 200,
+          "y": 50,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "C2",
+          "name": "C2",
+          "x": 200,
+          "y": 82,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "C3",
+          "name": "C3",
+          "x": 200,
+          "y": 114,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "C4",
+          "name": "C4",
+          "x": 200,
+          "y": 146,
+          "dir": "right",
+          "kind": "bidir"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "KP",
+      "description": "4×4 矩阵键盘：逐行拉低扫描，按下按键会把对应列拉低；画布上点击按键/松开切换状态。",
+      "tags": [
+        "keypad",
+        "keyboard",
+        "矩阵键盘",
+        "按键"
+      ]
+    },
+    {
       "type": "MCU51",
       "name": "STC89C52RC",
       "subtitle": "51 最小系统板",
@@ -16927,7 +18472,7 @@
       ],
       "symbol": "board",
       "width": 280,
-      "height": 380,
+      "height": 560,
       "pins": [
         {
           "id": "P1.0",
@@ -16997,7 +18542,7 @@
           "id": "RST",
           "name": "RST",
           "x": 0,
-          "y": 268,
+          "y": 258,
           "dir": "left",
           "kind": "input"
         },
@@ -17005,7 +18550,7 @@
           "id": "TXD",
           "name": "TXD",
           "x": 0,
-          "y": 294,
+          "y": 284,
           "dir": "left",
           "kind": "output"
         },
@@ -17013,7 +18558,7 @@
           "id": "RXD",
           "name": "RXD",
           "x": 0,
-          "y": 320,
+          "y": 310,
           "dir": "left",
           "kind": "input"
         },
@@ -17021,7 +18566,7 @@
           "id": "VCC",
           "name": "VCC",
           "x": 0,
-          "y": 346,
+          "y": 336,
           "dir": "left",
           "kind": "power"
         },
@@ -17029,9 +18574,41 @@
           "id": "GND",
           "name": "GND",
           "x": 0,
-          "y": 372,
+          "y": 362,
           "dir": "left",
           "kind": "power"
+        },
+        {
+          "id": "P3.0",
+          "name": "P3.0",
+          "x": 0,
+          "y": 392,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "P3.1",
+          "name": "P3.1",
+          "x": 0,
+          "y": 418,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "P3.2",
+          "name": "P3.2",
+          "x": 0,
+          "y": 444,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "P3.3",
+          "name": "P3.3",
+          "x": 0,
+          "y": 470,
+          "dir": "left",
+          "kind": "bidir"
         },
         {
           "id": "P0.0",
@@ -17101,7 +18678,7 @@
           "id": "XTAL1",
           "name": "XTAL1",
           "x": 280,
-          "y": 268,
+          "y": 258,
           "dir": "right",
           "kind": "input"
         },
@@ -17109,7 +18686,7 @@
           "id": "XTAL2",
           "name": "XTAL2",
           "x": 280,
-          "y": 294,
+          "y": 284,
           "dir": "right",
           "kind": "output"
         },
@@ -17117,7 +18694,7 @@
           "id": "EA",
           "name": "EA",
           "x": 280,
-          "y": 320,
+          "y": 310,
           "dir": "right",
           "kind": "input"
         },
@@ -17125,7 +18702,7 @@
           "id": "P2.0",
           "name": "P2.0",
           "x": 280,
-          "y": 346,
+          "y": 340,
           "dir": "right",
           "kind": "bidir"
         },
@@ -17133,7 +18710,55 @@
           "id": "P2.1",
           "name": "P2.1",
           "x": 280,
-          "y": 372,
+          "y": 366,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.2",
+          "name": "P2.2",
+          "x": 280,
+          "y": 392,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.3",
+          "name": "P2.3",
+          "x": 280,
+          "y": 418,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.4",
+          "name": "P2.4",
+          "x": 280,
+          "y": 444,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.5",
+          "name": "P2.5",
+          "x": 280,
+          "y": 470,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.6",
+          "name": "P2.6",
+          "x": 280,
+          "y": 496,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "P2.7",
+          "name": "P2.7",
+          "x": 280,
+          "y": 522,
           "dir": "right",
           "kind": "bidir"
         }
@@ -17141,7 +18766,7 @@
       "params": [],
       "defaults": {},
       "prefix": "MCU",
-      "description": "STC89C52RC 最小系统板，12 MHz 时钟，P1 口板载流水灯。",
+      "description": "STC89C52RC 最小系统板，12 MHz 时钟：P0 开漏、P1–P3 准双向口，P1 口可驱动板载流水灯。",
       "tags": [
         "8051",
         "mcu",
@@ -17369,480 +18994,6 @@
         "stm32",
         "mcu",
         "bluepill"
-      ]
-    },
-    {
-      "type": "AND2",
-      "name": "AND2",
-      "subtitle": "二输入与门",
-      "category": "简易逻辑门",
-      "domains": [
-        "digital"
-      ],
-      "symbol": "and",
-      "width": 76,
-      "height": 56,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ],
-      "params": [],
-      "defaults": {},
-      "prefix": "Q",
-      "description": "标准二输入与门，输入悬空按高电平处理。",
-      "tags": [
-        "gate",
-        "and",
-        "and2"
-      ]
-    },
-    {
-      "type": "OR2",
-      "name": "OR2",
-      "subtitle": "二输入或门",
-      "category": "简易逻辑门",
-      "domains": [
-        "digital"
-      ],
-      "symbol": "or",
-      "width": 76,
-      "height": 56,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ],
-      "params": [],
-      "defaults": {},
-      "prefix": "Q",
-      "description": "标准二输入或门，输入悬空按高电平处理。",
-      "tags": [
-        "gate",
-        "or",
-        "or2"
-      ]
-    },
-    {
-      "type": "NOT",
-      "name": "NOT",
-      "subtitle": "非门",
-      "category": "简易逻辑门",
-      "domains": [
-        "digital"
-      ],
-      "symbol": "not",
-      "width": 64,
-      "height": 56,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 28,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 64,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ],
-      "params": [],
-      "defaults": {},
-      "prefix": "Q",
-      "description": "标准非门（反相器），输入悬空按高电平处理。",
-      "tags": [
-        "gate",
-        "not",
-        "not"
-      ]
-    },
-    {
-      "type": "XOR2",
-      "name": "XOR2",
-      "subtitle": "二输入异或门",
-      "category": "简易逻辑门",
-      "domains": [
-        "digital"
-      ],
-      "symbol": "xor",
-      "width": 76,
-      "height": 56,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ],
-      "params": [],
-      "defaults": {},
-      "prefix": "Q",
-      "description": "标准二输入异或门，输入悬空按高电平处理。",
-      "tags": [
-        "gate",
-        "xor",
-        "xor2"
-      ]
-    },
-    {
-      "type": "XNOR2",
-      "name": "XNOR2",
-      "subtitle": "二输入同或门",
-      "category": "简易逻辑门",
-      "domains": [
-        "digital"
-      ],
-      "symbol": "xnor",
-      "width": 76,
-      "height": 56,
-      "pins": [
-        {
-          "id": "A",
-          "name": "A",
-          "x": 0,
-          "y": 16,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "B",
-          "name": "B",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "Y",
-          "name": "Y",
-          "x": 76,
-          "y": 28,
-          "dir": "right",
-          "kind": "output"
-        }
-      ],
-      "params": [],
-      "defaults": {},
-      "prefix": "Q",
-      "description": "标准二输入同或门，输入悬空按高电平处理。",
-      "tags": [
-        "gate",
-        "xnor",
-        "xnor2"
-      ]
-    },
-    {
-      "type": "NE555",
-      "name": "NE555",
-      "subtitle": "定时器",
-      "category": "逻辑门",
-      "domains": [
-        "digital",
-        "mcs51",
-        "stm32"
-      ],
-      "symbol": "chip",
-      "width": 150,
-      "height": 136,
-      "pins": [
-        {
-          "id": "GND",
-          "name": "GND",
-          "number": "1",
-          "x": 0,
-          "y": 40,
-          "dir": "left",
-          "kind": "power"
-        },
-        {
-          "id": "TRIG",
-          "name": "TRIG",
-          "number": "2",
-          "x": 0,
-          "y": 64,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "OUT",
-          "name": "OUT",
-          "number": "3",
-          "x": 0,
-          "y": 88,
-          "dir": "left",
-          "kind": "output"
-        },
-        {
-          "id": "RESET",
-          "name": "RESET",
-          "number": "4",
-          "x": 0,
-          "y": 112,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "VCC",
-          "name": "VCC",
-          "number": "8",
-          "x": 150,
-          "y": 40,
-          "dir": "right",
-          "kind": "power"
-        },
-        {
-          "id": "DIS",
-          "name": "DIS",
-          "number": "7",
-          "x": 150,
-          "y": 64,
-          "dir": "right",
-          "kind": "passive"
-        },
-        {
-          "id": "THR",
-          "name": "THR",
-          "number": "6",
-          "x": 150,
-          "y": 88,
-          "dir": "right",
-          "kind": "input"
-        },
-        {
-          "id": "CTRL",
-          "name": "CTRL",
-          "number": "5",
-          "x": 150,
-          "y": 112,
-          "dir": "right",
-          "kind": "input"
-        }
-      ],
-      "params": [],
-      "defaults": {},
-      "prefix": "U",
-      "description": "NE555 定时器，DIP-8。当前提供封装与画布符号，仿真模型待接入。",
-      "tags": [
-        "timer",
-        "555",
-        "ne555"
-      ]
-    },
-    {
-      "type": "POTENTIOMETER",
-      "name": "电位器",
-      "subtitle": "可调电阻",
-      "category": "基础器件",
-      "domains": "all",
-      "symbol": "potentiometer",
-      "width": 84,
-      "height": 56,
-      "pins": [
-        {
-          "id": "1",
-          "name": "1",
-          "x": 0,
-          "y": 28,
-          "dir": "left",
-          "kind": "passive"
-        },
-        {
-          "id": "3",
-          "name": "3",
-          "x": 84,
-          "y": 28,
-          "dir": "right",
-          "kind": "passive"
-        },
-        {
-          "id": "2",
-          "name": "2",
-          "x": 42,
-          "y": 0,
-          "dir": "up",
-          "kind": "passive"
-        }
-      ],
-      "params": [
-        {
-          "key": "resistance",
-          "label": "阻值",
-          "type": "number",
-          "unit": "Ω",
-          "min": 0.1,
-          "step": 10
-        },
-        {
-          "key": "position",
-          "label": "滑动位置",
-          "type": "number",
-          "unit": "%",
-          "min": 0,
-          "step": 1
-        }
-      ],
-      "defaults": {
-        "resistance": 10000,
-        "position": 50
-      },
-      "prefix": "RP",
-      "description": "单圈线性电位器，2 脚为滑动端。",
-      "tags": [
-        "potentiometer",
-        "可变电阻",
-        "pot"
-      ]
-    },
-    {
-      "type": "ELECTROLYTIC",
-      "name": "电解电容",
-      "subtitle": "极性电容",
-      "category": "基础器件",
-      "domains": "all",
-      "symbol": "electrolytic",
-      "width": 84,
-      "height": 40,
-      "pins": [
-        {
-          "id": "1",
-          "name": "1",
-          "x": 0,
-          "y": 20,
-          "dir": "left",
-          "kind": "passive"
-        },
-        {
-          "id": "2",
-          "name": "2",
-          "x": 84,
-          "y": 20,
-          "dir": "right",
-          "kind": "passive"
-        }
-      ],
-      "params": [
-        {
-          "key": "capacitance",
-          "label": "容值",
-          "type": "number",
-          "unit": "µF",
-          "min": 0.001,
-          "step": 0.1
-        }
-      ],
-      "defaults": {
-        "capacitance": 10
-      },
-      "prefix": "C",
-      "description": "极性电解电容，长脚为正极。",
-      "tags": [
-        "capacitor",
-        "电解电容",
-        "极性"
-      ]
-    },
-    {
-      "type": "PASSIVE_BUZZER",
-      "name": "无源蜂鸣器",
-      "subtitle": "频率驱动发声",
-      "category": "显示与指示",
-      "domains": "all",
-      "symbol": "buzzer",
-      "width": 80,
-      "height": 62,
-      "pins": [
-        {
-          "id": "IN",
-          "name": "IN",
-          "x": 0,
-          "y": 30,
-          "dir": "left",
-          "kind": "input"
-        },
-        {
-          "id": "GND",
-          "name": "GND",
-          "x": 80,
-          "y": 30,
-          "dir": "right",
-          "kind": "power"
-        }
-      ],
-      "params": [],
-      "defaults": {},
-      "prefix": "BZ",
-      "description": "无源蜂鸣器，输入方波频率决定音高，低频时发出咔哒声。",
-      "tags": [
-        "buzzer",
-        "passive",
-        "无源蜂鸣器"
       ]
     }
   ]

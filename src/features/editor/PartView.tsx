@@ -4,6 +4,7 @@ import type { PartDef } from '../../parts/types';
 import { partSvgAssets, type PartSvgAssets } from '../../parts/svgAssets';
 import { simulationSymbol } from '../../parts/simulationAssets';
 import { useCircuitStore } from '../../store/useCircuitStore';
+import { useSimStore, type PeripheralView } from '../../store/useSimStore';
 
 interface PartViewProps {
   comp: Component;
@@ -23,7 +24,11 @@ const LEVEL_CLASS: Record<string, string> = {
   x: 'conflict',
 };
 
-const isLabeled = (part: PartDef) => part.symbol === 'chip' || part.symbol === 'board' || part.symbol === 'sevenseg';
+const isLabeled = (part: PartDef) =>
+  part.symbol === 'chip' ||
+  part.symbol === 'board' ||
+  part.symbol === 'sevenseg' ||
+  part.symbol === 'lcd';
 
 const SIMPLE_GATE_TYPES = new Set(['AND2', 'OR2', 'NOT', 'NAND2', 'XOR2', 'XNOR2']);
 
@@ -335,6 +340,7 @@ function stubLength(part: PartDef, dir: string): number {
   if (part.symbol === 'chip') return dir === 'left' || dir === 'right' ? 25 : 12;
   if (part.symbol === 'board') return dir === 'left' || dir === 'right' ? 14 : 12;
   if (part.symbol === 'sevenseg') return dir === 'left' ? 24 : 12;
+  if (part.symbol === 'lcd' || part.symbol === 'keypad') return dir === 'left' || dir === 'right' ? 20 : 12;
   return 12;
 }
 
@@ -349,6 +355,7 @@ export function PartView({
   onTextPointerDown,
 }: PartViewProps) {
   const renameComponent = useCircuitStore((s) => s.renameComponent);
+  const peripherals = useSimStore((s) => s.peripherals);
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState(comp.label);
   const cx = part.width / 2;
@@ -397,7 +404,14 @@ export function PartView({
   const asset = useSim ? undefined : partSvgAssets(comp.type);
   const assetTransform = asset ? canvasAssetTransform(part, asset) : null;
   const useAsset = Boolean(asset && assetTransform && asset.canvasLarge);
-  const body = useSim || useAsset ? null : renderBody(comp, part, pinLevels);
+  const body =
+    useSim || useAsset
+      ? null
+      : renderBody(comp, part, pinLevels, peripherals[comp.id], (index) => {
+          const keys = Array.isArray(comp.state?.keys) ? (comp.state.keys as number[]) : [];
+          const next = keys.includes(index) ? keys.filter((k) => k !== index) : [...keys, index];
+          useCircuitStore.getState().toggleState(comp.id, 'keys', next);
+        });
 
   return (
     <g
@@ -657,7 +671,13 @@ export function PartView({
   );
 }
 
-function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, LogicLevel>) {
+function renderBody(
+  comp: Component,
+  part: PartDef,
+  pinLevels: Record<string, LogicLevel>,
+  peripheral?: PeripheralView,
+  toggleKey?: (index: number) => void,
+) {
   const lv = (pin: string) => pinLevels[`${comp.id}:${pin}`];
   const litColor = 'var(--golden-chart-5)';
 
@@ -825,17 +845,19 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
           <path d="M37 12 L42 20 L47 12 Z" className="passive-body" />
         </>
       );
-    case 'inductor':
+    case 'inductor': {
+      const y = comp.type === 'POWER_LOAD' ? 20 : 14;
       return (
         <>
-          <path d="M0 14 H18" className="passive-lead" />
+          <path d={`M0 ${y} H18`} className="passive-lead" />
           <path
-            d="M18 14 A6 8 0 0 1 30 14 A6 8 0 0 1 42 14 A6 8 0 0 1 54 14 A6 8 0 0 1 66 14"
+            d={`M18 ${y} A6 8 0 0 1 30 ${y} A6 8 0 0 1 42 ${y} A6 8 0 0 1 54 ${y} A6 8 0 0 1 66 ${y}`}
             className="passive-body"
           />
-          <path d="M66 14 H84" className="passive-lead" />
+          <path d={`M66 ${y} H84`} className="passive-lead" />
         </>
       );
+    }
     case 'diode':
     case 'led': {
       const lit =
@@ -878,6 +900,60 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
           </text>
           <text className="part-value" x={42} y={56} textAnchor="middle">
             {formatValue(comp.params.voltage, 'V')}
+          </text>
+        </>
+      );
+    case 'acsource':
+      return (
+        <>
+          <path d="M0 24 H20 M64 24 H84 M0 50 H20 M64 50 H84" className="passive-lead" />
+          <circle cx={42} cy={37} r={20} className="source-body" />
+          <path d="M26 37 Q31 26 36 37 T46 37 T56 37" className="clock-wave" />
+          <text className="source-sign" x={56} y={20} textAnchor="middle">+</text>
+          <text className="source-sign" x={28} y={32} textAnchor="middle">−</text>
+          <text className="part-value" x={42} y={66} textAnchor="middle">
+            {formatValue(comp.params.amplitude, 'V')} / {formatValue(comp.params.frequency, 'Hz')}
+          </text>
+        </>
+      );
+    case 'pulse':
+      return (
+        <>
+          <path d="M0 24 H12 M0 50 H12 M92 24 H104 M92 50 H104" className="passive-lead" />
+          <rect x={12} y={8} width={80} height={50} rx={6} className="clock-body" />
+          <path d="M18 44 H30 V22 H44 V44 H58 V22 H72 V44 H86" className="clock-wave" />
+          <text className="part-value" x={52} y={70} textAnchor="middle">
+            {formatValue(comp.params.period, 'µs')} · {formatValue(comp.params.duty, '%')}
+          </text>
+        </>
+      );
+    case 'mosfet':
+    case 'pmos': {
+      const isP = comp.type === 'PMOS_POWER';
+      return (
+        <>
+          <path d="M42 0 V14 M0 38 H22 M42 72 V56" className="passive-lead" />
+          <path d="M22 18 V58" className="passive-body" />
+          <path d="M34 16 H42 M34 32 H42 M34 48 H42" className="passive-lead" />
+          <path d="M34 16 V48" className="passive-body" />
+          <path d="M34 32 L42 27 V37 Z" className="passive-body" fill="currentColor" />
+          <path d="M42 56 H68 V14 H42" className="passive-lead" />
+          <path d="M62 34 L70 42 L62 50 Z" className="passive-body" />
+          <path d="M70 34 V50" className="passive-body" />
+          <text className="part-value" x={42} y={66} textAnchor="middle">
+            {isP ? 'P' : 'N'}-MOS
+          </text>
+        </>
+      );
+    }
+    case 'scr':
+      return (
+        <>
+          <path d="M42 0 V22 M42 48 V84 M0 60 H22 V42" className="passive-lead" />
+          <path d="M28 22 L56 22 L42 48 Z" className="passive-body" />
+          <path d="M56 22 V16 H64" className="passive-lead" />
+          <text className="part-value" x={42} y={78} textAnchor="middle">
+            SCR
           </text>
         </>
       );
@@ -928,6 +1004,78 @@ function renderBody(comp: Component, part: PartDef, pinLevels: Record<string, Lo
           <path d="M22 38 H30 V20 H42 V38 H54 V20 H62" className="clock-wave" />
         </>
       );
+    case 'lcd': {
+      const rawLines = peripheral?.lcd?.lines ?? ['LCD1602', 'READY'];
+      const displayOn = peripheral?.lcd?.displayOn ?? true;
+      const lines = [0, 1].map((row) => {
+        const text = (rawLines[row] ?? '').slice(0, 16).padEnd(16, ' ');
+        return text.replace(/[^\x20-\x7e\u00a0-\uffff]/g, ' ');
+      });
+      return (
+        <>
+          <rect x={16} y={12} width={308} height={296} rx={12} className="lcd-body" />
+          <rect x={46} y={28} width={266} height={104} rx={5} className="lcd-screen" />
+          {lines.map((line, row) => (
+            <text
+              key={row}
+              x={56}
+              y={65 + row * 44}
+              className="lcd-line"
+              opacity={displayOn ? 1 : 0.35}
+              xmlSpace="preserve"
+            >
+              {line}
+            </text>
+          ))}
+          <circle cx={302} cy={152} r={4} className="lcd-dot" />
+          <text className="lcd-brand" x={296} y={176} textAnchor="end">
+            LCD1602
+          </text>
+          <text className="lcd-brand" x={296} y={196} textAnchor="end">
+            HD44780 · {comp.params.mode === '4bit' ? '4-BIT' : '8-BIT'}
+          </text>
+        </>
+      );
+    }
+    case 'keypad': {
+      const keys = Array.isArray(comp.state?.keys) ? (comp.state.keys as number[]) : [];
+      const labels = ['1', '2', '3', 'A', '4', '5', '6', 'B', '7', '8', '9', 'C', '*', '0', '#', 'D'];
+      return (
+        <>
+          <rect x={10} y={14} width={180} height={172} rx={9} className="keypad-body" />
+          {labels.map((label, index) => {
+            const row = Math.floor(index / 4);
+            const col = index % 4;
+            const active = keys.includes(index);
+            return (
+              <g
+                key={label}
+                className="keypad-key"
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                  toggleKey?.(index);
+                }}
+              >
+                <rect
+                  x={24 + col * 40}
+                  y={30 + row * 34}
+                  width={34}
+                  height={27}
+                  rx={5}
+                  className={`keypad-btn ${active ? 'is-active' : ''}`}
+                />
+                <text className="keypad-label" x={41 + col * 40} y={48 + row * 34} textAnchor="middle">
+                  {label}
+                </text>
+              </g>
+            );
+          })}
+          <text className="part-value" x={100} y={182} textAnchor="middle">
+            点击按键切换
+          </text>
+        </>
+      );
+    }
     case 'power-vcc':
       return (
         <>

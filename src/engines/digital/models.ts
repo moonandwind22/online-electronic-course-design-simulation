@@ -7,6 +7,8 @@ export interface ModelIO {
   input: (pinId: string) => LogicLevel;
   drive: (pinId: string, level: LogicLevel, strength?: Strength) => void;
   state: Record<string, any>;
+  /** 器件在文档中的交互状态（按键、模式等）。 */
+  compState?: Record<string, any>;
 }
 
 export type ModelFn = (io: ModelIO) => void;

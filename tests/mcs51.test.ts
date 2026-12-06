@@ -183,6 +183,38 @@ describe('MCS-51 指令集', () => {
   });
 });
 
+describe('定时器方式 3', () => {
+  it('TH0 借 TR1 计数并置位 TF1', () => {
+    const cpu = new Mcs51();
+    cpu.loadBytes(
+      program([
+        [0x0000, [0x75, 0x89, 0x03]], // MOV TMOD,#03H
+        [0x0003, [0x75, 0x8c, 0xff]], // MOV TH0,#FFH
+        [0x0006, [0xd2, 0x8e]], // SETB TR1
+        [0x0008, [0x80, 0xfe]], // SJMP $
+      ]),
+    );
+    cpu.run(20);
+    expect((cpu.snapshot().sfr.tcon & 0x80) !== 0).toBe(true);
+  });
+});
+
+describe('MCS-51 指令集覆盖率', () => {
+  it('除保留的 0xA5 外，所有定义的操作码都能执行', () => {
+    const missing: string[] = [];
+    for (let op = 0; op <= 0xff; op += 1) {
+      if (op === 0xa5) continue;
+      const cpu = new Mcs51();
+      const code = new Uint8Array(0x10000);
+      code[0] = op;
+      cpu.loadBytes(code);
+      cpu.run(1);
+      if (cpu.snapshot().unsupported.includes(op)) missing.push(op.toString(16));
+    }
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('blink51 固件端到端', () => {
   it('运行后 P1.0 持续翻转', () => {
     const cpu = new Mcs51(BLINK51_HEX);

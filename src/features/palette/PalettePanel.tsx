@@ -119,7 +119,10 @@ export function PalettePanel() {
             <div className="part-grid">
               {list.map((part) => {
                 const small = partSvgAssets(part.type)?.small;
-                const sim = small ? undefined : simulationSymbol(part.type);
+                const nativeThumb = ['mosfet', 'pmos', 'scr', 'pulse', 'acsource', 'lcd', 'keypad'].includes(
+                  part.symbol,
+                );
+                const sim = small || nativeThumb ? undefined : simulationSymbol(part.type);
                 return (
                   <button key={part.type} className="part-card" onClick={() => place(part)} title={part.description}>
                     <span className={`part-symbol ${small ? 'part-symbol--asset' : sim ? 'part-symbol--sim' : ''}`}>
@@ -264,6 +267,62 @@ function PartThumb({ symbol }: { symbol: PartSymbol }) {
         <svg viewBox="0 0 44 28" aria-hidden="true">
           <path d="M22 3v8M10 11h24M14 17h16M18 23h8" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <circle cx="22" cy="11" r="2.4" fill="currentColor" />
+        </svg>
+      );
+    case 'mosfet':
+    case 'pmos':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <path d="M16 4v9M28 4v9M16 15v9M28 15v9M16 14h12M10 14h6M34 14h4M28 9h8V4h-8z" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M22 11v6M18 14h8" fill="none" stroke="currentColor" strokeWidth="1.1" />
+        </svg>
+      );
+    case 'scr':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <path d="M22 3v6M22 17v8M14 8h16l-8 9zM30 8V4h5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <circle cx="22" cy="13" r="1.4" fill="currentColor" />
+        </svg>
+      );
+    case 'pulse':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <rect x="4" y="6" width="36" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M8 18h5V10h6v8h6v-8h6v8h5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      );
+    case 'acsource':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <circle cx="22" cy="14" r="9" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M15 14q2-5 4 0t4 0 4 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        </svg>
+      );
+    case 'lcd':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <rect x="4" y="4" width="36" height="20" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <rect x="9" y="9" width="26" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="0.9" />
+          <path d="M11 12h10M11 16h7" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      );
+    case 'keypad':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <rect x="7" y="3" width="30" height="22" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          {Array.from({ length: 16 }).map((_, i) => (
+            <rect
+              key={i}
+              x={10 + (i % 4) * 6.5}
+              y={6 + Math.floor(i / 4) * 4.6}
+              width={4.6}
+              height={3.4}
+              rx={1}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="0.8"
+            />
+          ))}
         </svg>
       );
     default:

@@ -15,9 +15,9 @@
 6. assets/large-schematic/
    92 枚器件的原理图大符号版本，按 23-unit 引脚间距动态扩展。
 7. assets/simulation/ 与 simulation/parts.json
-   与编辑器 DIGITAL_CHIPS / PARTS 完全一致的 73 款仿真符号：55 款芯片、18 款通用/基础器件，共 928 个引脚。simulation/parts.json 是引脚契约快照。
+   与编辑器 DIGITAL_CHIPS / PARTS 完全一致的 94 款仿真符号：56 款芯片、38 款通用/基础器件，共 1015 个引脚。simulation/parts.json 是引脚契约快照。
 8. preview/
-   index.html 为器件总览；simulation.html 为 73 款编辑器仿真符号总览；ui-icons.html 为品牌与五个领域图标总览。
+   index.html 为器件总览；simulation.html 为 94 款编辑器仿真符号总览；ui-icons.html 为品牌与五个领域图标总览。
 9. manifest.json 与 validation.json
    资产清单、来源映射与自动校验结果；simulation_symbols 记录仿真符号与引脚契约。
 

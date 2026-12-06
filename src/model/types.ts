@@ -38,6 +38,16 @@ export interface Wire {
   netLabel?: string;
 }
 
+/** 模拟/电力电子模板推荐的求解与示波器时基。 */
+export interface SimConfig {
+  /** 求解步长（秒）。 */
+  step: number;
+  /** 示波器可见时间窗（秒）。 */
+  window: number;
+  /** 每帧推进的求解步数。 */
+  frameSteps: number;
+}
+
 export interface CircuitDoc {
   id: string;
   name: string;
@@ -48,6 +58,7 @@ export interface CircuitDoc {
   viewport: { x: number; y: number; zoom: number };
   createdAt: number;
   updatedAt: number;
+  sim?: SimConfig;
   firmware?: {
     name: string;
     hex: string;
@@ -91,6 +102,17 @@ export interface SimSnapshot {
   netLevels: Record<string, LogicLevel>;
   pinLevels: Record<string, LogicLevel>;
   notes: string[];
+}
+
+export interface LcdDisplayState {
+  lines: string[];
+  cursor: number;
+  displayOn: boolean;
+}
+
+export interface PeripheralView {
+  lcd?: LcdDisplayState;
+  keypad?: { keys: number[] };
 }
 
 export interface ProjectMeta {

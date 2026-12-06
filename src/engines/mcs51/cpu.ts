@@ -55,6 +55,19 @@ export interface Mcs51Snapshot {
   codeSize: number;
   unsupported: number[];
   uartTx: number;
+  sfr: {
+    tcon: number;
+    tmod: number;
+    scon: number;
+    ie: number;
+    ip: number;
+    th0: number;
+    tl0: number;
+    th1: number;
+    tl1: number;
+  };
+  interruptActive: boolean;
+  rxPending: number;
 }
 
 const bit = (v: number, n: number): number => (v >> n) & 1;
@@ -67,10 +80,11 @@ export class Mcs51 {
   private portPins: [number, number, number, number] = [0xff, 0xff, 0xff, 0xff];
   private pc = 0;
   private cycles = 0;
-  private inIsr = false;
+  private isrStack: number[] = [];
   private portDirty = false;
   private txBuffer: number[] = [];
   private rxByte = 0;
+  private rxQueue: number[] = [];
   private unsupported = new Set<number>();
   private codeSize = 0;
 
@@ -84,9 +98,10 @@ export class Mcs51 {
     this.sfr.fill(0);
     this.pc = 0;
     this.cycles = 0;
-    this.inIsr = false;
+    this.isrStack = [];
     this.txBuffer = [];
     this.rxByte = 0;
+    this.rxQueue = [];
     this.portPins = [0xff, 0xff, 0xff, 0xff];
     this.unsupported.clear();
     this.writeSfr(SFR_SP, 0x07);
@@ -98,9 +113,7 @@ export class Mcs51 {
     const parsed = parseIntelHex(text);
     this.code = parsed.bytes;
     this.codeSize = parsed.size;
-    this.pc = 0;
-    this.cycles = 0;
-    this.inIsr = false;
+    this.reset();
     return { size: parsed.size, errors: parsed.errors };
   }
 
@@ -108,12 +121,33 @@ export class Mcs51 {
     this.code.fill(0);
     this.code.set(bytes.slice(0, this.code.length));
     this.codeSize = Math.min(bytes.length, this.code.length);
-    this.pc = 0;
-    this.cycles = 0;
+    this.reset();
   }
 
   setPortPins(port: number, bits: number): void {
-    if (port >= 0 && port < 4) this.portPins[port] = bits & 0xff;
+    if (port < 0 || port > 3) return;
+    const next = bits & 0xff;
+    const prev = this.portPins[port];
+    this.portPins[port] = next;
+    if (port !== 3 || prev === next) return;
+    // P3.2/P3.3 = INT0/INT1：边沿触发时锁存 IE0/IE1，电平触发时随引脚更新。
+    const tcon = this.readSfr(SFR_TCON);
+    let flags = tcon;
+    if (tcon & 0x01) {
+      if ((prev & 0x04) && !(next & 0x04)) flags |= TCON_IE0;
+    } else if (!(next & 0x04)) {
+      flags |= TCON_IE0;
+    } else {
+      flags &= ~TCON_IE0;
+    }
+    if (tcon & 0x04) {
+      if ((prev & 0x08) && !(next & 0x08)) flags |= TCON_IE1;
+    } else if (!(next & 0x08)) {
+      flags |= TCON_IE1;
+    } else {
+      flags &= ~TCON_IE1;
+    }
+    if (flags !== tcon) this.writeSfr(SFR_TCON, flags);
   }
 
   portLatch(port: number): number {
@@ -121,7 +155,10 @@ export class Mcs51 {
   }
 
   receiveByte(value: number): void {
+    // 只有 REN=1 时串口才接收；接收缓冲保留少量 FIFO，避免终端连续发送时丢字节。
+    if (!(this.readSfr(SFR_SCON) & 0x10)) return;
     this.rxByte = value & 0xff;
+    if (this.rxQueue.length < 64) this.rxQueue.push(this.rxByte);
     this.writeSfr(SFR_SCON, this.readSfr(SFR_SCON) | SCON_RI);
   }
 
@@ -170,6 +207,19 @@ export class Mcs51 {
       codeSize: this.codeSize,
       unsupported: [...this.unsupported].slice(0, 8),
       uartTx: this.txBuffer.length,
+      sfr: {
+        tcon: this.readSfr(SFR_TCON),
+        tmod: this.readSfr(SFR_TMOD),
+        scon: this.readSfr(SFR_SCON),
+        ie: this.readSfr(SFR_IE),
+        ip: this.readSfr(SFR_IP),
+        th0: this.readSfr(SFR_TH0),
+        tl0: this.readSfr(SFR_TL0),
+        th1: this.readSfr(SFR_TH1),
+        tl1: this.readSfr(SFR_TL1),
+      },
+      interruptActive: this.isrStack.length > 0,
+      rxPending: this.rxQueue.length,
     };
   }
 
@@ -180,7 +230,12 @@ export class Mcs51 {
       const stored = this.sfr[SFR_PSW - 0x80];
       return ((stored & 0xfe) | parity(this.readSfr(SFR_ACC))) & 0xff;
     }
-    if (addr === SFR_SBUF) return this.rxByte;
+    if (addr === SFR_SBUF) {
+      this.rxByte = this.rxQueue.shift() ?? this.rxByte;
+      const scon = this.readSfr(SFR_SCON);
+      this.writeSfr(SFR_SCON, this.rxQueue.length > 0 ? scon | SCON_RI : scon & ~SCON_RI);
+      return this.rxByte;
+    }
     const idx = addr - 0x80;
     if (idx < 0 || idx >= 0x80) return 0;
     if (PORT_ADDRS.includes(addr)) {
@@ -219,6 +274,20 @@ export class Mcs51 {
   private writeDirect(addr: number, value: number): void {
     if (addr < 0x80) this.ram[addr & 0xff] = value & 0xff;
     else this.writeSfr(addr, value);
+  }
+
+  /** 读-改-写指令（INC/DEC/ANL/ORL/XRL/DJNZ/位操作）读端口锁存器而不是引脚。 */
+  private readLatch(addr: number): number {
+    if (PORT_ADDRS.includes(addr)) return this.sfr[addr - 0x80];
+    return this.readDirect(addr);
+  }
+
+  private readBitLatch(bitAddr: number): number {
+    if (bitAddr >= 0x80) {
+      const sfrAddr = bitAddr & 0xf8;
+      if (PORT_ADDRS.includes(sfrAddr)) return (this.sfr[sfrAddr - 0x80] >> (bitAddr & 7)) & 1;
+    }
+    return this.readBit(bitAddr);
   }
 
   private readBit(bitAddr: number): number {
@@ -367,8 +436,14 @@ export class Mcs51 {
   private advanceTimers(cycles: number): void {
     for (let i = 0; i < cycles; i += 1) {
       const tcon = this.readSfr(SFR_TCON);
-      if (tcon & TCON_TR0) this.tickTimer(0);
-      if (tcon & TCON_TR1) this.tickTimer(1);
+      const mode0 = this.readSfr(SFR_TMOD) & 0x03;
+      if (mode0 === 3) {
+        // 方式 3 下定时器 1 停止，TH0 借由 TR1 计数；统一由 timer0 处理一次。
+        if (tcon & (TCON_TR0 | TCON_TR1)) this.tickTimer(0);
+      } else {
+        if (tcon & TCON_TR0) this.tickTimer(0);
+        if (tcon & TCON_TR1) this.tickTimer(1);
+      }
     }
   }
 
@@ -379,6 +454,29 @@ export class Mcs51 {
     const th = index === 0 ? SFR_TH0 : SFR_TH1;
     const tf = index === 0 ? TCON_TF0 : TCON_TF1;
     let tcon = this.readSfr(SFR_TCON);
+
+    if (mode === 3) {
+      // 定时器 0 方式 3：TL0 由 TR0 控制，TH0 由 TR1 控制；定时器 1 停止。
+      if (index === 1) return;
+      if (tcon & TCON_TR0) {
+        let v = this.readSfr(SFR_TL0) + 1;
+        if (v > 0xff) {
+          v = 0;
+          tcon |= TCON_TF0;
+        }
+        this.writeSfr(SFR_TL0, v & 0xff);
+      }
+      if (tcon & TCON_TR1) {
+        let v = this.readSfr(SFR_TH0) + 1;
+        if (v > 0xff) {
+          v = 0;
+          tcon |= TCON_TF1;
+        }
+        this.writeSfr(SFR_TH0, v & 0xff);
+      }
+      this.writeSfr(SFR_TCON, tcon);
+      return;
+    }
 
     if (mode === 2) {
       let v = this.readSfr(tl) + 1;
@@ -408,9 +506,9 @@ export class Mcs51 {
   }
 
   private serviceInterrupts(): void {
-    if (this.inIsr) return;
     const ie = this.readSfr(SFR_IE);
     if (!(ie & IE_EA)) return;
+    const currentPriority = this.isrStack.length > 0 ? this.isrStack[this.isrStack.length - 1] : -1;
     const tcon = this.readSfr(SFR_TCON);
     const scon = this.readSfr(SFR_SCON);
     const ip = this.readSfr(SFR_IP);
@@ -458,11 +556,16 @@ export class Mcs51 {
     }
     if (candidates.length === 0) return;
     candidates.sort((a, b) => b.priority - a.priority || a.order - b.order);
-    const chosen = candidates[0];
+    let chosen = candidates[0];
+    if (currentPriority >= 0) {
+      // 两级优先级：低优先级中断服务中只允许高优先级中断嵌套。
+      chosen = candidates.find((c) => c.priority > currentPriority) ?? chosen;
+      if (chosen.priority <= currentPriority) return;
+    }
     chosen.clear?.();
     this.push16(this.pc);
     this.pc = chosen.vector;
-    this.inIsr = true;
+    this.isrStack.push(chosen.priority);
   }
 
   // ---------- 指令 ----------
@@ -536,7 +639,7 @@ export class Mcs51 {
         return 2;
       case 0x32:
         this.pc = this.pop16();
-        this.inIsr = false;
+        this.isrStack.pop();
         return 2;
       case 0x80: {
         const offset = this.rel();
@@ -566,7 +669,7 @@ export class Mcs51 {
       case 0x10: {
         const bitAddr = this.fetch();
         const offset = this.rel();
-        if (this.readBit(bitAddr)) {
+        if (this.readBitLatch(bitAddr)) {
           this.writeBit(bitAddr, 0);
           this.pc = (this.pc + offset) & 0xffff;
         }
@@ -617,7 +720,7 @@ export class Mcs51 {
       case 0xd5: {
         const addr = this.fetch();
         const offset = this.rel();
-        const v = (this.readDirect(addr) - 1) & 0xff;
+        const v = (this.readLatch(addr) - 1) & 0xff;
         this.writeDirect(addr, v);
         if (v !== 0) this.pc = (this.pc + offset) & 0xffff;
         return 2;
@@ -762,7 +865,7 @@ export class Mcs51 {
       }
       case 0xb2: {
         const b = this.fetch();
-        this.writeBit(b, this.readBit(b) ? 0 : 1);
+        this.writeBit(b, this.readBitLatch(b) ? 0 : 1);
         return 2;
       }
       case 0xb3:
@@ -786,7 +889,7 @@ export class Mcs51 {
         return 1;
       case 0x05: {
         const addr = this.fetch();
-        this.writeDirect(addr, this.readDirect(addr) + 1);
+        this.writeDirect(addr, this.readLatch(addr) + 1);
         return 1;
       }
       case 0x14:
@@ -794,7 +897,7 @@ export class Mcs51 {
         return 1;
       case 0x15: {
         const addr = this.fetch();
-        this.writeDirect(addr, this.readDirect(addr) - 1);
+        this.writeDirect(addr, this.readLatch(addr) - 1);
         return 1;
       }
       case 0x24:
@@ -999,19 +1102,19 @@ export class Mcs51 {
     if (op >= 0x42 && op <= 0x43) {
       const addr = this.fetch();
       const operand = op === 0x42 ? this.getA() : this.fetch();
-      this.writeDirect(addr, this.readDirect(addr) | operand);
+      this.writeDirect(addr, this.readLatch(addr) | operand);
       return 2;
     }
     if (op >= 0x52 && op <= 0x53) {
       const addr = this.fetch();
       const operand = op === 0x52 ? this.getA() : this.fetch();
-      this.writeDirect(addr, this.readDirect(addr) & operand);
+      this.writeDirect(addr, this.readLatch(addr) & operand);
       return 2;
     }
     if (op >= 0x62 && op <= 0x63) {
       const addr = this.fetch();
       const operand = op === 0x62 ? this.getA() : this.fetch();
-      this.writeDirect(addr, this.readDirect(addr) ^ operand);
+      this.writeDirect(addr, this.readLatch(addr) ^ operand);
       return 2;
     }
 

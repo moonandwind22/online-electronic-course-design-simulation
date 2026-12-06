@@ -2994,3 +2994,171 @@ svg {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- LCD1602 / 矩阵键盘 / 固件烧录 / 串口发送 ---------- */
+
+.lcd-body {
+  fill: var(--golden-panel);
+  stroke: var(--golden-border);
+  stroke-width: 1.4;
+}
+
+.lcd-screen {
+  fill: #10362b;
+  stroke: #1d5c47;
+  stroke-width: 1.2;
+}
+
+.lcd-line {
+  fill: #7ef0b0;
+  font-family: var(--golden-font-mono);
+  font-size: 17px;
+  letter-spacing: 2.4px;
+}
+
+.lcd-dot {
+  fill: var(--golden-chart-4);
+}
+
+.lcd-brand {
+  fill: var(--golden-muted-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.keypad-body {
+  fill: var(--golden-panel);
+  stroke: var(--golden-border);
+  stroke-width: 1.4;
+}
+
+.keypad-key {
+  cursor: pointer;
+}
+
+.keypad-btn {
+  fill: var(--golden-muted);
+  stroke: var(--golden-border);
+  stroke-width: 1.1;
+}
+
+.keypad-btn.is-active {
+  fill: color-mix(in srgb, var(--golden-accent) 32%, var(--golden-muted));
+  stroke: var(--golden-accent);
+}
+
+.keypad-label {
+  fill: var(--golden-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.serial-input-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--golden-border);
+}
+
+.terminal-prompt-label {
+  color: var(--golden-chart-4);
+  font-family: var(--golden-font-mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.serial-input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--golden-border);
+  border-radius: 6px;
+  background: var(--golden-panel);
+  color: var(--golden-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 9.5px;
+  outline: none;
+}
+
+.serial-input:focus {
+  border-color: var(--golden-accent);
+}
+
+.burn-progress {
+  margin-top: 9px;
+}
+
+.burn-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--golden-muted);
+  overflow: hidden;
+}
+
+.burn-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--golden-chart-4), var(--golden-accent));
+  transition: width 0.08s linear;
+}
+
+.burn-phase {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  color: var(--golden-muted-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 8.5px;
+}
+
+.burn-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--golden-border);
+  color: var(--golden-background);
+  font-family: var(--golden-font-mono);
+  font-size: 7.5px;
+}
+
+.burn-step.is-active {
+  color: var(--golden-foreground);
+  background: color-mix(in srgb, var(--golden-chart-4) 16%, var(--golden-muted));
+}
+
+.fw-errors {
+  margin-top: 7px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, #f87171 14%, transparent);
+  color: #fca5a5;
+  font-family: var(--golden-font-mono);
+  font-size: 8.5px;
+  line-height: 1.6;
+}
+
+.fw-sample-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fw-sample-row .param-key {
+  flex: 0 0 auto;
+}
+
+.fw-sample-row .param-input {
+  flex: 1;
+  min-width: 0;
+}

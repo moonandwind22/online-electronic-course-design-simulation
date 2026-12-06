@@ -1,14 +1,13 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Activity,
   AudioLines,
   Cpu,
   ScrollText,
+  Send,
   Sparkles,
   Terminal,
-  Upload,
   Trash2,
-  Play,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
@@ -18,6 +17,8 @@ import { useSimStore, type ScopeState } from '../../store/useSimStore';
 import { useUiStore, type DockTab } from '../../store/useUiStore';
 import { getPart } from '../../parts/registry';
 import { buildCompactNetlist } from '../ai/formats';
+import { FirmwarePanel } from '../mcu/FirmwarePanel';
+import { hasActiveMcu, sendSerialToMcu } from '../../engines/runtime';
 
 interface DockProps {
   netlist: NetlistResult;
@@ -35,7 +36,6 @@ const TABS: Array<{ id: DockTab; label: string; icon: typeof Activity }> = [
 
 export function DockPanel({ netlist, checks }: DockProps) {
   const doc = useCircuitStore((s) => s.doc);
-  const setFirmware = useCircuitStore((s) => s.setFirmware);
   const tab = useUiStore((s) => s.dockTab);
   const setTab = useUiStore((s) => s.setDockTab);
   const setAiOpen = useUiStore((s) => s.setAiOpen);
@@ -55,7 +55,8 @@ export function DockPanel({ netlist, checks }: DockProps) {
   const serial = useSimStore((s) => s.serial);
   const clearSerial = useSimStore((s) => s.clearSerial);
   const netLevels = useSimStore((s) => s.netLevels);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [serialDraft, setSerialDraft] = useState('');
+  const mcuReady = hasActiveMcu();
 
   const compact = useMemo(
     () =>
@@ -69,22 +70,14 @@ export function DockPanel({ netlist, checks }: DockProps) {
     [doc, netlist, checks, running, time, events, netLevels, pinLevels],
   );
 
-  const uploadFirmware = async (file: File) => {
-    const text = await file.text();
-    if (!text.trim().startsWith(':')) {
-      showToast('只支持 Intel HEX 文件（以 : 开头）', 'error');
+  const sendSerial = () => {
+    if (!serialDraft) return;
+    if (!sendSerialToMcu(serialDraft)) {
+      showToast('当前工程没有可接收数据的 51 内核', 'warn');
       return;
     }
-    let size = 0;
-    for (const line of text.split(/\r?\n/)) {
-      if (line.startsWith(':') && line.length >= 11 && line.slice(7, 9) === '00') {
-        size += parseInt(line.slice(1, 3), 16) || 0;
-      }
-    }
-    let crc = 0;
-    for (let i = 0; i < text.length; i += 1) crc = (crc + text.charCodeAt(i)) >>> 0;
-    setFirmware({ name: file.name, hex: text, size, crc32: crc });
-    showToast(`已载入固件 ${file.name} (${size} B)`, 'ok');
+    useSimStore.getState().logLine(`串口发送 → ${serialDraft}`, 'info');
+    setSerialDraft('');
   };
 
   return (
@@ -210,10 +203,12 @@ export function DockPanel({ netlist, checks }: DockProps) {
               <div className="inspect-label mt-12"><span>测量</span></div>
               <div className="param-row"><span className="param-key">Vpp</span><span className="param-val">{vpp(scope.ch1).toFixed(2)} V</span></div>
               <div className="param-row"><span className="param-key">Vavg</span><span className="param-val">{avg(scope.ch1).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">CH1−CH2 Vpp</span><span className="param-val">{vpp(diff(scope.ch1, scope.ch2)).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">CH1−CH2 均值</span><span className="param-val">{avg(diff(scope.ch1, scope.ch2)).toFixed(2)} V</span></div>
               <div className="param-row"><span className="param-key">纵轴</span><span className="param-val">0–{scope.vmax.toFixed(1)} V</span></div>
-              <div className="param-row"><span className="param-key">时间窗</span><span className="param-val">{(scope.ch1.length * 0.5).toFixed(0)} ms</span></div>
+              <div className="param-row"><span className="param-key">时间窗</span><span className="param-val">{formatWindow(scope)}</span></div>
               <div className="inspect-label mt-12"><span>状态</span></div>
-              <div className="param-row"><span className="param-key">引擎</span><span className="param-val">brownout · MNA</span></div>
+              <div className="param-row"><span className="param-key">引擎</span><span className="param-val">{doc.domain === 'power' ? 'brownout · 功率' : 'brownout · MNA'}</span></div>
             </aside>
           </>
         )}
@@ -221,7 +216,10 @@ export function DockPanel({ netlist, checks }: DockProps) {
         {tab === 'serial' && (
           <>
             <div className="terminal">
-              <div className="terminal-line terminal-dim">[serial] USART1 · 9600 8N1 · {doc.firmware ? `${doc.firmware.name} 已载入` : '等待固件'}</div>
+              <div className="terminal-line terminal-dim">
+                [serial] {doc.domain === 'mcs51' ? 'UART · 9600 8N1 · 51 内核' : 'USART1 · 9600 8N1'} ·{' '}
+                {doc.firmware ? `${doc.firmware.name} 已载入` : '等待固件'}
+              </div>
               {serial && <div className="terminal-line terminal-ok" style={{ whiteSpace: 'pre-wrap' }}>{serial}</div>}
               {!serial && <div className="terminal-line terminal-dim">等待串口数据…</div>}
               {log.slice(-14).map((line, i) => (
@@ -230,10 +228,26 @@ export function DockPanel({ netlist, checks }: DockProps) {
                   <span className={line.level === 'warn' ? 'terminal-warn' : line.level === 'ok' ? 'terminal-ok' : ''}>{line.text}</span>
                 </div>
               ))}
-              <div className="terminal-prompt">
-                <span>8051&gt;</span>
-                <span className="terminal-cursor" />
-              </div>
+              <form
+                className="serial-input-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendSerial();
+                }}
+              >
+                <span className="terminal-prompt-label">8051&gt;</span>
+                <input
+                  className="serial-input"
+                  value={serialDraft}
+                  onChange={(e) => setSerialDraft(e.target.value)}
+                  placeholder={mcuReady ? '输入要发送到 SBUF 的文本，回车发送' : '当前工程没有 51 内核'}
+                  disabled={!mcuReady}
+                  aria-label="串口发送"
+                />
+                <button className="btn btn--primary btn--sm" type="submit" disabled={!mcuReady || !serialDraft}>
+                  <Send className="icon" /> 发送
+                </button>
+              </form>
             </div>
             <aside className="dock-side">
               <div className="inspect-label">
@@ -242,6 +256,8 @@ export function DockPanel({ netlist, checks }: DockProps) {
                   <Trash2 className="icon" />
                 </button>
               </div>
+              <div className="param-row"><span className="param-key">接收</span><span className="param-val">{serial.length} 字符</span></div>
+              <div className="param-row"><span className="param-key">RX 待读</span><span className="param-val">{mcu?.rxPending ?? 0} B</span></div>
               <div className="param-row"><span className="param-key">波特率</span><span className="param-val">9600</span></div>
               <div className="param-row"><span className="param-key">数据位</span><span className="param-val">8</span></div>
               <div className="param-row"><span className="param-key">校验</span><span className="param-val">NONE</span></div>
@@ -251,71 +267,20 @@ export function DockPanel({ netlist, checks }: DockProps) {
                   <div className="inspect-label mt-12"><span>MCU</span></div>
                   <div className="param-row"><span className="param-key">PC</span><span className="param-val">0x{mcu.pc.toString(16).padStart(4, '0').toUpperCase()}</span></div>
                   <div className="param-row"><span className="param-key">周期</span><span className="param-val">{mcu.cycles}</span></div>
+                  <div className="param-row">
+                    <span className="param-key">SCON</span>
+                    <span className="param-val">
+                      0x{(mcu.sfr?.scon ?? 0).toString(16).padStart(2, '0').toUpperCase()} ·{' '}
+                      {(mcu.sfr?.scon ?? 0) & 0x10 ? 'REN=1' : 'REN=0'}
+                    </span>
+                  </div>
                 </>
               )}
             </aside>
           </>
         )}
 
-        {tab === 'firmware' && (
-          <>
-            <div className="terminal">
-              <div className="inspect-label"><span>固件烧录</span><span className="gt-mono">Intel HEX</span></div>
-              <div
-                className="fw-drop"
-                onClick={() => fileRef.current?.click()}
-                style={{ cursor: 'pointer' }}
-              >
-                <Upload className="icon" />
-                <span className="fw-drop-title">点击选择 .hex 文件</span>
-                <span className="fw-drop-sub">当前为界面流程，MCS-51 / STM32 内核将读取同一份固件</span>
-              </div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".hex,.ihx,text/plain"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void uploadFirmware(file);
-                  e.target.value = '';
-                }}
-              />
-              {doc.firmware ? (
-                <div className="fw-file">
-                  <span className="fw-file-icon"><Cpu className="icon" /></span>
-                  <span className="fw-file-copy">
-                    <span className="fw-file-name">{doc.firmware.name}</span>
-                    <span className="fw-file-meta">{doc.firmware.size} bytes · checksum 0x{doc.firmware.crc32?.toString(16).toUpperCase() ?? '----'}</span>
-                  </span>
-                  <button className="icon-btn" onClick={() => setFirmware(null)} title="移除固件">
-                    <Trash2 className="icon" />
-                  </button>
-                </div>
-              ) : (
-                <div className="burn-list mt-8">
-                  <div className="burn-step"><Play className="icon" /> 解析 Intel HEX</div>
-                  <div className="burn-step"><Play className="icon" /> 校验地址与校验和</div>
-                  <div className="burn-step"><Play className="icon" /> 写入代码空间并复位</div>
-                </div>
-              )}
-            </div>
-            <aside className="dock-side">
-              <div className="inspect-label"><span>目标</span></div>
-              <div className="param-row"><span className="param-key">板卡</span><span className="param-val">{doc.domain === 'stm32' ? 'STM32F103C8T6' : doc.domain === 'mcs51' ? 'STC89C52RC' : '—'}</span></div>
-              <div className="param-row"><span className="param-key">固件</span><span className="param-val">{doc.firmware ? doc.firmware.name : '未载入'}</span></div>
-              <div className="param-row"><span className="param-key">大小</span><span className="param-val">{doc.firmware?.size ?? 0} B</span></div>
-              {mcu && (
-                <>
-                  <div className="inspect-label mt-12"><span>运行状态</span></div>
-                  <div className="param-row"><span className="param-key">PC</span><span className="param-val">0x{mcu.pc.toString(16).padStart(4, '0').toUpperCase()}</span></div>
-                  <div className="param-row"><span className="param-key">周期</span><span className="param-val">{mcu.cycles}</span></div>
-                  <div className="param-row"><span className="param-key">P1 锁存</span><span className="param-val">0x{mcu.latches[1].toString(16).padStart(2, '0').toUpperCase()}</span></div>
-                </>
-              )}
-            </aside>
-          </>
-        )}
+        {tab === 'firmware' && <FirmwarePanel />}
 
         {tab === 'log' && (
           <div className="terminal">
@@ -358,6 +323,17 @@ const formatHz = (hz: number): string => {
   return `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
 };
 const avg = (arr: number[]): number => (arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+const diff = (a: number[], b: number[]): number[] => {
+  const n = Math.min(a.length, b.length);
+  return Array.from({ length: n }, (_, i) => a[i] - b[i]);
+};
+const formatWindow = (scope: ScopeState): string => {
+  const seconds = scope.ch1.length * scope.timePerSample;
+  if (!Number.isFinite(seconds) || seconds <= 0) return '—';
+  if (seconds >= 1) return `${seconds.toFixed(2)} s`;
+  if (seconds >= 1e-3) return `${(seconds * 1e3).toFixed(2)} ms`;
+  return `${(seconds * 1e6).toFixed(0)} µs`;
+};
 const vpp = (arr: number[]): number => {
   if (arr.length === 0) return 0;
   let min = Infinity;

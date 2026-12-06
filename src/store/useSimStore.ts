@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import type { LogicLevel } from '../model/types';
+import type { LogicLevel, PeripheralView } from '../model/types';
+
+export type { PeripheralView } from '../model/types';
 
 export interface WaveSample {
   name: string;
@@ -25,6 +27,19 @@ export interface McuView {
   pins: number[];
   codeSize: number;
   unsupported: number[];
+  sfr?: {
+    tcon: number;
+    tmod: number;
+    scon: number;
+    ie: number;
+    ip: number;
+    th0: number;
+    tl0: number;
+    th1: number;
+    tl1: number;
+  };
+  interruptActive?: boolean;
+  rxPending?: number;
 }
 
 export interface ScopeState {
@@ -33,6 +48,8 @@ export interface ScopeState {
   vmax: number;
   label1: string;
   label2: string;
+  /** 每个采样点对应的仿真时间（秒）。 */
+  timePerSample: number;
 }
 
 const emptyScope = (): ScopeState => ({
@@ -41,6 +58,7 @@ const emptyScope = (): ScopeState => ({
   vmax: 12,
   label1: 'CH1 VOUT',
   label2: 'CH2 VIN',
+  timePerSample: 1e-3,
 });
 
 const WAVE_LENGTH = 240;
@@ -58,6 +76,7 @@ interface SimState {
   frequencies: Array<{ name: string; hz: number }>;
   waveforms: WaveSample[];
   scope: ScopeState;
+  peripherals: Record<string, PeripheralView>;
   mcu: McuView | null;
   serial: string;
   log: SimLogLine[];
@@ -72,6 +91,7 @@ interface SimState {
     netLevels: Record<string, LogicLevel>;
     pinLevels: Record<string, LogicLevel>;
     waves: WaveSample[];
+    peripherals?: Record<string, PeripheralView>;
   }) => void;
   /** 只刷新电平与统计，不动逻辑分析仪波形（用于按键等局部交互）。 */
   applyLevels: (payload: {
@@ -80,8 +100,16 @@ interface SimState {
     nets: Array<{ name: string; level: LogicLevel }>;
     netLevels: Record<string, LogicLevel>;
     pinLevels: Record<string, LogicLevel>;
+    peripherals?: Record<string, PeripheralView>;
   }) => void;
-  appendScope: (ch1: number[], ch2: number[], vmax: number, labels?: [string, string]) => void;
+  appendScope: (
+    ch1: number[],
+    ch2: number[],
+    vmax: number,
+    labels?: [string, string],
+    timePerSample?: number,
+  ) => void;
+  setPeripherals: (peripherals: Record<string, PeripheralView>) => void;
   setBuzzerFreqs: (freqs: Record<string, number>) => void;
   setFrequencies: (frequencies: Array<{ name: string; hz: number }>) => void;
   advanceTime: (time: number) => void;
@@ -105,6 +133,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   frequencies: [],
   waveforms: [],
   scope: emptyScope(),
+  peripherals: {},
   mcu: null,
   serial: '',
   log: [],
@@ -125,40 +154,56 @@ export const useSimStore = create<SimState>()((set, get) => ({
       frequencies: [],
       waveforms: [],
       scope: emptyScope(),
+      peripherals: {},
       mcu: null,
       serial: '',
     })),
 
-  applyTick: ({ time, events, nets, netLevels, pinLevels, waves }) => {
+  applyTick: ({ time, events, nets, netLevels, pinLevels, waves, peripherals }) => {
     const prev = get().waveforms;
     const waveforms = waves.map((w) => {
       const old = prev.find((p) => p.name === w.name);
       const samples = old ? [...old.samples, ...w.samples] : [...w.samples];
       return { name: w.name, samples: samples.slice(-WAVE_LENGTH) };
     });
-    set({ time, events, nets, netLevels, pinLevels, waveforms });
+    set({
+      time,
+      events,
+      nets,
+      netLevels,
+      pinLevels,
+      waveforms,
+      ...(peripherals ? { peripherals } : {}),
+    });
   },
 
-  applyLevels: ({ time, events, nets, netLevels, pinLevels }) => {
-    set({ time, events, nets, netLevels, pinLevels });
+  applyLevels: ({ time, events, nets, netLevels, pinLevels, peripherals }) => {
+    set({
+      time,
+      events,
+      nets,
+      netLevels,
+      pinLevels,
+      ...(peripherals ? { peripherals } : {}),
+    });
   },
+
+  setPeripherals: (peripherals) => set({ peripherals }),
 
   setBuzzerFreqs: (freqs) => set({ buzzerFreqs: freqs }),
   setFrequencies: (frequencies) => set({ frequencies }),
 
-  appendScope: (ch1, ch2, vmax, labels) => {
+  appendScope: (ch1, ch2, vmax, labels, timePerSample) => {
+    if (ch1.length === 0) return;
     const prev = get().scope;
-    if (prev.ch1.length >= WAVE_LENGTH) {
-      set({ scope: { ...prev, vmax: Math.max(prev.vmax, vmax, 1) } });
-      return;
-    }
     set({
       scope: {
-        ch1: [...prev.ch1, ...ch1].slice(0, WAVE_LENGTH),
-        ch2: [...prev.ch2, ...ch2].slice(0, WAVE_LENGTH),
+        ch1: [...prev.ch1, ...ch1].slice(-WAVE_LENGTH),
+        ch2: [...prev.ch2, ...ch2].slice(-WAVE_LENGTH),
         vmax: Math.max(vmax, 1),
         label1: labels?.[0] ?? prev.label1,
         label2: labels?.[1] ?? prev.label2,
+        timePerSample: timePerSample ?? prev.timePerSample,
       },
     });
   },

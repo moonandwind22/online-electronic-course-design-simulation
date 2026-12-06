@@ -10,6 +10,7 @@ import { useSimStore } from '../../store/useSimStore';
 import { useUiStore } from '../../store/useUiStore';
 import { domainMeta } from '../../model/domains';
 import { buildCompactNetlist } from '../ai/formats';
+import { RegisterView } from '../mcu/RegisterView';
 
 interface InspectorProps {
   netlist: NetlistResult;
@@ -200,34 +201,15 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
                       <span className="gt-mono">{selectedComp.type}</span>
                     </div>
                     {mcu && mcu.componentId === selectedComp.id ? (
-                      <div className="param-list">
+                      <>
+                        <RegisterView />
                         <div className="param-row">
-                          <span className="param-key">PC</span>
-                          <span className="param-val">0x{mcu.pc.toString(16).padStart(4, '0').toUpperCase()}</span>
+                          <span className="param-key">代码 / 固件</span>
+                          <span className="param-val">{mcu.codeSize} B · {doc.firmware?.name ?? '未烧录'}</span>
                         </div>
-                        <div className="param-row">
-                          <span className="param-key">A / B</span>
-                          <span className="param-val">0x{mcu.a.toString(16).padStart(2, '0').toUpperCase()} / 0x{mcu.b.toString(16).padStart(2, '0').toUpperCase()}</span>
-                        </div>
-                        <div className="param-row">
-                          <span className="param-key">DPTR</span>
-                          <span className="param-val">0x{mcu.dptr.toString(16).padStart(4, '0').toUpperCase()}</span>
-                        </div>
-                        <div className="param-row">
-                          <span className="param-key">SP / PSW</span>
-                          <span className="param-val">0x{mcu.sp.toString(16).padStart(2, '0').toUpperCase()} / 0x{mcu.psw.toString(16).padStart(2, '0').toUpperCase()}</span>
-                        </div>
-                        <div className="param-row">
-                          <span className="param-key">P1 锁存 / 引脚</span>
-                          <span className="param-val">0x{mcu.latches[1].toString(16).padStart(2, '0').toUpperCase()} / 0x{mcu.pins[1].toString(16).padStart(2, '0').toUpperCase()}</span>
-                        </div>
-                        <div className="param-row">
-                          <span className="param-key">周期 / 代码</span>
-                          <span className="param-val">{mcu.cycles} / {mcu.codeSize} B</span>
-                        </div>
-                      </div>
+                      </>
                     ) : (
-                      <p className="inspect-desc">运行后显示 PC、A/B、DPTR、PSW 与端口锁存状态。</p>
+                      <p className="inspect-desc">运行后显示 PC、A/B、DPTR、PSW、SFR 与端口锁存状态。</p>
                     )}
                   </section>
                 )}

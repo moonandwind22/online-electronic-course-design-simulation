@@ -5,6 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assemble51 } from './asm51.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = resolve(root, 'public/firmware');
@@ -174,10 +175,230 @@ function buildBlink51() {
   return toIntelHex(0x0000, [...bytes]);
 }
 
+/** 定时器 0 方式 1 中断：每 1 ms 让 P1 口加一（二进制计数）。 */
+function buildTimer51() {
+  return toIntelHex(
+    0x0000,
+    [
+      ...assemble51(`
+.ORG 0x0000
+LJMP MAIN
+.ORG 0x000B
+LJMP T0ISR
+.ORG 0x0040
+MAIN:
+  MOV TMOD,#01H
+  MOV TH0,#0FCH
+  MOV TL0,#018H
+  SETB ET0
+  SETB EA
+  SETB TR0
+  MOV P1,#0FFH
+  SJMP $
+T0ISR:
+  MOV TH0,#0FCH
+  MOV TL0,#018H
+  INC R7
+  MOV P1,R7
+  RETI
+`),
+    ],
+  );
+}
+
+/** UART 模式 1：先打印 Hello 8051，之后把收到的每个字节原样回显。 */
+function buildUart51() {
+  return toIntelHex(
+    0x0000,
+    [
+      ...assemble51(`
+.ORG 0x0000
+LJMP MAIN
+.ORG 0x0023
+LJMP UART_ISR
+.ORG 0x0040
+MAIN:
+  MOV SCON,#50H
+  MOV TMOD,#20H
+  MOV TH1,#0FDH
+  MOV TL1,#0FDH
+  SETB TR1
+  MOV DPTR,#MSG
+  MOV R1,#0
+PRINT:
+  MOV A,R1
+  MOVC A,@A+DPTR
+  JZ PRINT_DONE
+  MOV SBUF,A
+WAIT_TI:
+  JNB TI,WAIT_TI
+  CLR TI
+  INC R1
+  SJMP PRINT
+PRINT_DONE:
+  MOV IE,#90H
+  MOV P1,#0FEH
+  SJMP $
+UART_ISR:
+  JNB RI,ISR_END
+  CLR RI
+  MOV A,SBUF
+  MOV SBUF,A
+WAIT_TX:
+  JNB TI,WAIT_TX
+  CLR TI
+ISR_END:
+  RETI
+MSG:
+  .DB "Hello 8051",13,10,0
+`),
+    ],
+  );
+}
+
+/** LCD1602 + 4×4 矩阵键盘：扫描按键，把键符写到 LCD 第二行并通过串口回显。 */
+function buildKeypadLcd51() {
+  return toIntelHex(
+    0x0000,
+    [
+      ...assemble51(`
+.ORG 0x0000
+LJMP MAIN
+.ORG 0x0040
+MAIN:
+  MOV SCON,#50H
+  MOV P0,#0FFH
+  MOV P1,#0FFH
+  MOV P2,#0FFH
+  MOV A,#38H
+  LCALL LCD_CMD
+  LCALL LCD_CMD
+  LCALL LCD_CMD
+  MOV A,#0CH
+  LCALL LCD_CMD
+  MOV A,#01H
+  LCALL LCD_CMD
+  MOV A,#06H
+  LCALL LCD_CMD
+  MOV DPTR,#BANNER
+  MOV R1,#0
+PRINT:
+  MOV A,R1
+  MOVC A,@A+DPTR
+  JZ PRINT_END
+  LCALL LCD_DATA
+  INC R1
+  SJMP PRINT
+PRINT_END:
+  MOV A,#0C0H
+  LCALL LCD_CMD
+  MOV R5,#0
+SCAN:
+  MOV R2,#0
+ROW_LOOP:
+  MOV DPTR,#ROWMASK
+  MOV A,R2
+  MOVC A,@A+DPTR
+  MOV P1,A
+  MOV A,P1
+  ANL A,#0F0H
+  CJNE A,#0F0H,ROW_FOUND
+  INC R2
+  CJNE R2,#4,ROW_LOOP
+  SJMP SCAN
+ROW_FOUND:
+  MOV R3,A
+  MOV A,R3
+  JNB ACC.4,COL0
+  JNB ACC.5,COL1
+  JNB ACC.6,COL2
+COL3:
+  MOV R4,#3
+  SJMP GETKEY
+COL2:
+  MOV R4,#2
+  SJMP GETKEY
+COL1:
+  MOV R4,#1
+  SJMP GETKEY
+COL0:
+  MOV R4,#0
+GETKEY:
+  MOV A,R2
+  RL A
+  RL A
+  ADD A,R4
+  MOV R6,A
+  MOV DPTR,#KEYMAP
+  MOVC A,@A+DPTR
+  MOV R7,A
+  MOV A,#0C0H
+  ADD A,R5
+  LCALL LCD_CMD
+  MOV A,R7
+  LCALL LCD_DATA
+  MOV A,#20H
+  LCALL LCD_DATA
+  INC R5
+  MOV A,R5
+  ANL A,#0FH
+  MOV R5,A
+  MOV A,R7
+  MOV SBUF,A
+WAIT_RELEASE:
+  MOV A,P1
+  ANL A,#0F0H
+  CJNE A,#0F0H,WAIT_RELEASE
+  MOV P1,#0FFH
+  SJMP SCAN
+LCD_CMD:
+  CLR P2.0
+  CLR P2.1
+  MOV P0,A
+  SETB P2.2
+  NOP
+  CLR P2.2
+  LCALL DELAY
+  RET
+LCD_DATA:
+  SETB P2.0
+  CLR P2.1
+  MOV P0,A
+  SETB P2.2
+  NOP
+  CLR P2.2
+  LCALL DELAY
+  RET
+DELAY:
+  MOV R0,#60
+DELAY_LOOP:
+  DJNZ R0,DELAY_LOOP
+  RET
+BANNER:
+  .DB "51 KEYPAD",0
+ROWMASK:
+  .DB 0FEH,0FDH,0FBH,0F7H
+KEYMAP:
+  .DB "123A456B789C*0#D"
+`),
+    ],
+  );
+}
+
 const blinkStm32 = buildBlinkStm32();
 const blink51 = buildBlink51();
-writeFileSync(resolve(outDir, 'blink_stm32.hex'), blinkStm32);
-writeFileSync(resolve(outDir, 'blink51.hex'), blink51);
+const timer51 = buildTimer51();
+const uart51 = buildUart51();
+const keypadLcd51 = buildKeypadLcd51();
+for (const [name, hex] of [
+  ['blink_stm32.hex', blinkStm32],
+  ['blink51.hex', blink51],
+  ['timer51.hex', timer51],
+  ['uart51.hex', uart51],
+  ['keypad_lcd51.hex', keypadLcd51],
+]) {
+  writeFileSync(resolve(outDir, name), hex);
+}
 
 // 同步生成供示例工程内嵌的固件常量（避免运行时 fetch public 资源）。
 const dataSize = (hex) =>
@@ -188,6 +409,12 @@ const dataSize = (hex) =>
 const firmwareTs = `// 由 scripts/make-samples.mjs 自动生成，请勿手工编辑。
 export const BLINK51_HEX = ${JSON.stringify(blink51)};
 export const BLINK51_SIZE = ${dataSize(blink51)};
+export const TIMER51_HEX = ${JSON.stringify(timer51)};
+export const TIMER51_SIZE = ${dataSize(timer51)};
+export const UART51_HEX = ${JSON.stringify(uart51)};
+export const UART51_SIZE = ${dataSize(uart51)};
+export const KEYPAD_LCD51_HEX = ${JSON.stringify(keypadLcd51)};
+export const KEYPAD_LCD51_SIZE = ${dataSize(keypadLcd51)};
 export const BLINK_STM32_HEX = ${JSON.stringify(blinkStm32)};
 export const BLINK_STM32_SIZE = ${dataSize(blinkStm32)};
 `;

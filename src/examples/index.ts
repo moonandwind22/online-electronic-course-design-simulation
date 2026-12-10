@@ -14,6 +14,8 @@ import {
   TIMER51_SIZE,
   UART51_HEX,
   UART51_SIZE,
+  UART_STM32_HEX,
+  UART_STM32_SIZE,
 } from './firmware';
 
 export function buildDigitalExample(): CircuitDoc {
@@ -572,32 +574,50 @@ export function buildMcs51LcdKeypadExample(): CircuitDoc {
 }
 
 export function buildStm32Example(): CircuitDoc {
+  const mcu = comp('MCU1', 'STM32', 120, 100, 'MCU1');
   const doc = createDoc(
     'demo-stm32',
     'stm32',
     'STM32 PC13 板载 LED',
-    'STM32F103C8T6 Blue Pill：PC13 经 330Ω 电阻驱动 LED，USART1（PA9/PA10）用于串口输出。',
+    'STM32F103C8T6 Blue Pill：PC13 经 330Ω 电阻驱动 LED；USART1 位于 PA9/PA10。烧录 blink_stm32.hex 后运行，PC13 板载指示灯与外部 LED 同步闪烁。',
     [
-      comp('MCU1', 'STM32', 160, 140, 'MCU1'),
-      comp('R1', 'RESISTOR', 560, 414, 'R1', { resistance: 330 }),
-      comp('LED1', 'LED', 700, 414, 'LED1', { color: 'green' }),
-      comp('GND1', 'GND', 768, 484, 'GND1'),
+      mcu,
+      comp('R1', 'RESISTOR', 560, 494, 'R1', { resistance: 330 }),
+      comp('LED1', 'LED', 700, 494, 'LED1', { color: 'green' }),
+      comp('GND1', 'GND', 768, 564, 'GND1'),
     ],
     [
-      { from: ['MCU1', 'PC13'], to: ['R1', '1'], lane: 520, netLabel: 'PC13' },
+      { from: ['MCU1', 'PC13'], to: ['R1', '1'], lane: 500, netLabel: 'PC13' },
       { from: ['R1', '2'], to: ['LED1', 'A'], lane: 680 },
       {
         from: ['LED1', 'K'],
         to: ['GND1', '1'],
         points: [
-          { x: 780, y: 434 },
-          { x: 790, y: 484 },
+          { x: 780, y: 514 },
+          { x: 790, y: 564 },
         ],
       },
+      stub(mcu, 'PA9', 'USART1_TX'),
+      stub(mcu, 'PA10', 'USART1_RX'),
     ],
-    { x: 70, y: 20, zoom: 0.9 },
+    { x: 40, y: 0, zoom: 0.72 },
   );
   doc.firmware = { name: 'blink_stm32.hex', hex: BLINK_STM32_HEX, size: BLINK_STM32_SIZE };
+  return doc;
+}
+
+export function buildStm32UartExample(): CircuitDoc {
+  const mcu = comp('MCU1', 'STM32', 180, 120, 'MCU1');
+  const doc = createDoc(
+    'demo-stm32-uart',
+    'stm32',
+    'STM32 USART1 收发回显',
+    '烧录 uart_stm32.hex 后运行：USART1（PA9 发送 / PA10 接收）先输出“Hello STM32”，随后把串口终端发送的每个字节原样回显。打开底坞“串口”即可收发。',
+    [mcu],
+    [stub(mcu, 'PA9', 'USART1_TX'), stub(mcu, 'PA10', 'USART1_RX')],
+    { x: 160, y: 60, zoom: 0.9 },
+  );
+  doc.firmware = { name: 'uart_stm32.hex', hex: UART_STM32_HEX, size: UART_STM32_SIZE };
   return doc;
 }
 
@@ -623,6 +643,7 @@ export const EXAMPLES: ExampleEntry[] = [
   { id: 'demo-mcs51-uart', domain: 'mcs51', label: '51 UART 收发回显', build: buildMcs51UartExample },
   { id: 'demo-mcs51-lcd-keypad', domain: 'mcs51', label: '51 LCD1602 + 矩阵键盘', build: buildMcs51LcdKeypadExample },
   { id: 'demo-stm32', domain: 'stm32', label: 'STM32 PC13 板载 LED', build: buildStm32Example },
+  { id: 'demo-stm32-uart', domain: 'stm32', label: 'STM32 USART1 收发回显', build: buildStm32UartExample },
 ];
 
 export const examplesForDomain = (domain: Domain): ExampleEntry[] =>

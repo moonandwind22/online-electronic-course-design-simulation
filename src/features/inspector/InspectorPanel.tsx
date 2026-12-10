@@ -11,6 +11,7 @@ import { useUiStore } from '../../store/useUiStore';
 import { domainMeta } from '../../model/domains';
 import { buildCompactNetlist } from '../ai/formats';
 import { RegisterView } from '../mcu/RegisterView';
+import { Stm32DebugView } from '../mcu/Stm32DebugView';
 
 interface InspectorProps {
   netlist: NetlistResult;
@@ -200,7 +201,15 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
                       <span>MCU 状态</span>
                       <span className="gt-mono">{selectedComp.type}</span>
                     </div>
-                    {mcu && mcu.componentId === selectedComp.id ? (
+                    {selectedComp.type === 'STM32' ? (
+                      <>
+                        <Stm32DebugView />
+                        <div className="param-row">
+                          <span className="param-key">固件</span>
+                          <span className="param-val">{doc.firmware?.name ?? '未烧录'}</span>
+                        </div>
+                      </>
+                    ) : mcu && mcu.componentId === selectedComp.id ? (
                       <>
                         <RegisterView />
                         <div className="param-row">

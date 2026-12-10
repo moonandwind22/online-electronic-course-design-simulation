@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assemble51 } from './asm51.mjs';
+import { buildUartStm32Hex } from './make-stm32-uart.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = resolve(root, 'public/firmware');
@@ -386,12 +387,14 @@ KEYMAP:
 }
 
 const blinkStm32 = buildBlinkStm32();
+const uartStm32 = buildUartStm32Hex();
 const blink51 = buildBlink51();
 const timer51 = buildTimer51();
 const uart51 = buildUart51();
 const keypadLcd51 = buildKeypadLcd51();
 for (const [name, hex] of [
   ['blink_stm32.hex', blinkStm32],
+  ['uart_stm32.hex', uartStm32],
   ['blink51.hex', blink51],
   ['timer51.hex', timer51],
   ['uart51.hex', uart51],
@@ -417,6 +420,8 @@ export const KEYPAD_LCD51_HEX = ${JSON.stringify(keypadLcd51)};
 export const KEYPAD_LCD51_SIZE = ${dataSize(keypadLcd51)};
 export const BLINK_STM32_HEX = ${JSON.stringify(blinkStm32)};
 export const BLINK_STM32_SIZE = ${dataSize(blinkStm32)};
+export const UART_STM32_HEX = ${JSON.stringify(uartStm32)};
+export const UART_STM32_SIZE = ${dataSize(uartStm32)};
 `;
 writeFileSync(resolve(root, 'src/examples/firmware.ts'), firmwareTs);
 console.log('已生成 public/firmware/*.hex 与 src/examples/firmware.ts');

@@ -19,6 +19,7 @@ export function useSimulation(): void {
   const kindRef = useRef<EngineKind>(null);
   const lastCountRef = useRef<number | null>(null);
   const analogFailureRef = useRef<string>('');
+  const stm32ErrorRef = useRef<string>('');
 
   const signature = useMemo(() => {
     // 模拟域的开关状态由 brownout load() 静态读取，必须参与重建；数字域则增量同步。
@@ -53,6 +54,7 @@ export function useSimulation(): void {
     sim.reset();
     lastCountRef.current = null;
     analogFailureRef.current = '';
+    stm32ErrorRef.current = '';
     let cancelled = false;
 
     if (doc.domain === 'analog' || doc.domain === 'power') {
@@ -69,7 +71,7 @@ export function useSimulation(): void {
       };
     }
 
-    if (doc.domain !== 'digital' && doc.domain !== 'mcs51') {
+    if (doc.domain !== 'digital' && doc.domain !== 'mcs51' && doc.domain !== 'stm32') {
       kindRef.current = null;
       engineRef.current = null;
       setActiveDigitalEngine(null);
@@ -90,7 +92,9 @@ export function useSimulation(): void {
       waves: [],
       peripherals: engine.peripherals(),
     });
+    sim.setStm32(engine.stm32Snapshot());
     return () => {
+      engine.dispose();
       setActiveDigitalEngine(null);
     };
   }, [signature]);
@@ -112,6 +116,7 @@ export function useSimulation(): void {
         waves: [],
         peripherals: digital.peripherals(),
       });
+      useSimStore.getState().setStm32(digital.stm32Snapshot());
     }
   }, [resetToken]);
 
@@ -130,6 +135,7 @@ export function useSimulation(): void {
       pinLevels: snap.pinLevels,
       peripherals: engine.peripherals(),
     });
+    useSimStore.getState().setStm32(engine.stm32Snapshot());
   }, [controlSignature]);
 
   useEffect(() => {
@@ -222,6 +228,14 @@ export function useSimulation(): void {
             interruptActive: mcu.state.interruptActive,
             rxPending: mcu.state.rxPending,
           });
+        }
+        const stm32 = digital.stm32Snapshot();
+        if (stm32) {
+          useSimStore.getState().setStm32(stm32);
+          if (stm32.error && stm32.error !== stm32ErrorRef.current) {
+            stm32ErrorRef.current = stm32.error;
+            useSimStore.getState().logLine(`STM32 内核：${stm32.error}`, 'warn', snap.time);
+          }
         }
         const tx = digital.takeSerial();
         if (tx.length > 0) {

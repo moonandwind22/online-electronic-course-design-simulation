@@ -1,6 +1,7 @@
 import type { CircuitDoc, CheckIssue, NetlistResult } from '../model/types';
 import type { PartDef } from '../parts/types';
 import { parseIntelHex } from '../engines/mcs51/hex';
+import { validateStm32Hex } from '../engines/stm32/hex';
 
 const pinName = (doc: CircuitDoc, getPart: (t: string) => PartDef | undefined, componentId: string, pinId: string): string => {
   const comp = doc.components.find((c) => c.id === componentId);
@@ -115,7 +116,17 @@ export function runChecks(
         );
       }
     } else {
-      push('info', `STM32 固件已载入`, `${doc.firmware.name} · ${doc.firmware.size} B（WASM 内核将在 Phase 7 接入）`, mcu.id);
+      const parsed = validateStm32Hex(doc.firmware.hex);
+      if (parsed.errors.length > 0) {
+        push('error', 'STM32 HEX 校验失败', parsed.errors.slice(0, 2).join('；'), mcu.id);
+      } else {
+        push(
+          'pass',
+          `STM32 固件已载入 · ${parsed.size} B`,
+          `${doc.firmware.name} 覆盖 0x${parsed.minAddress.toString(16).toUpperCase()}–0x${parsed.maxAddress.toString(16).toUpperCase()}，可直接由 WASM 内核执行。`,
+          mcu.id,
+        );
+      }
     }
   }
 

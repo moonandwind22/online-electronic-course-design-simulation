@@ -13173,9 +13173,9 @@
       "symbol": "board",
       "file": "assets/simulation/basic/stm32.svg",
       "public": "/simulation-assets/basic/stm32.svg",
-      "width": 300,
-      "height": 380,
-      "pin_count": 25,
+      "width": 320,
+      "height": 600,
+      "pin_count": 42,
       "pins": [
         {
           "id": "PA0",
@@ -13242,10 +13242,74 @@
           "kind": "bidir"
         },
         {
+          "id": "PA8",
+          "name": "PA8",
+          "x": 0,
+          "y": 252,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "PA9",
+          "name": "PA9",
+          "x": 0,
+          "y": 278,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "PA10",
+          "name": "PA10",
+          "x": 0,
+          "y": 304,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "PA11",
+          "name": "PA11",
+          "x": 0,
+          "y": 330,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "PA12",
+          "name": "PA12",
+          "x": 0,
+          "y": 356,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "PA13",
+          "name": "PA13",
+          "x": 0,
+          "y": 382,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "PA14",
+          "name": "PA14",
+          "x": 0,
+          "y": 408,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
+          "id": "PA15",
+          "name": "PA15",
+          "x": 0,
+          "y": 434,
+          "dir": "left",
+          "kind": "bidir"
+        },
+        {
           "id": "3V3",
           "name": "3V3",
           "x": 0,
-          "y": 268,
+          "y": 464,
           "dir": "left",
           "kind": "power"
         },
@@ -13253,7 +13317,7 @@
           "id": "GND",
           "name": "GND",
           "x": 0,
-          "y": 294,
+          "y": 490,
           "dir": "left",
           "kind": "power"
         },
@@ -13261,7 +13325,7 @@
           "id": "NRST",
           "name": "NRST",
           "x": 0,
-          "y": 320,
+          "y": 516,
           "dir": "left",
           "kind": "input"
         },
@@ -13269,14 +13333,22 @@
           "id": "BOOT0",
           "name": "BOOT0",
           "x": 0,
-          "y": 346,
+          "y": 542,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "BOOT1",
+          "name": "BOOT1",
+          "x": 0,
+          "y": 568,
           "dir": "left",
           "kind": "input"
         },
         {
           "id": "PB0",
           "name": "PB0",
-          "x": 300,
+          "x": 320,
           "y": 44,
           "dir": "right",
           "kind": "bidir"
@@ -13284,7 +13356,7 @@
         {
           "id": "PB1",
           "name": "PB1",
-          "x": 300,
+          "x": 320,
           "y": 70,
           "dir": "right",
           "kind": "bidir"
@@ -13292,7 +13364,7 @@
         {
           "id": "PB2",
           "name": "PB2",
-          "x": 300,
+          "x": 320,
           "y": 96,
           "dir": "right",
           "kind": "bidir"
@@ -13300,7 +13372,7 @@
         {
           "id": "PB3",
           "name": "PB3",
-          "x": 300,
+          "x": 320,
           "y": 122,
           "dir": "right",
           "kind": "bidir"
@@ -13308,7 +13380,7 @@
         {
           "id": "PB4",
           "name": "PB4",
-          "x": 300,
+          "x": 320,
           "y": 148,
           "dir": "right",
           "kind": "bidir"
@@ -13316,7 +13388,7 @@
         {
           "id": "PB5",
           "name": "PB5",
-          "x": 300,
+          "x": 320,
           "y": 174,
           "dir": "right",
           "kind": "bidir"
@@ -13324,7 +13396,7 @@
         {
           "id": "PB6",
           "name": "PB6",
-          "x": 300,
+          "x": 320,
           "y": 200,
           "dir": "right",
           "kind": "bidir"
@@ -13332,48 +13404,112 @@
         {
           "id": "PB7",
           "name": "PB7",
-          "x": 300,
+          "x": 320,
           "y": 226,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB8",
+          "name": "PB8",
+          "x": 320,
+          "y": 252,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB9",
+          "name": "PB9",
+          "x": 320,
+          "y": 278,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB10",
+          "name": "PB10",
+          "x": 320,
+          "y": 304,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB11",
+          "name": "PB11",
+          "x": 320,
+          "y": 330,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB12",
+          "name": "PB12",
+          "x": 320,
+          "y": 356,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB13",
+          "name": "PB13",
+          "x": 320,
+          "y": 382,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB14",
+          "name": "PB14",
+          "x": 320,
+          "y": 408,
+          "dir": "right",
+          "kind": "bidir"
+        },
+        {
+          "id": "PB15",
+          "name": "PB15",
+          "x": 320,
+          "y": 434,
           "dir": "right",
           "kind": "bidir"
         },
         {
           "id": "PC13",
           "name": "PC13",
-          "x": 300,
-          "y": 268,
+          "x": 320,
+          "y": 464,
           "dir": "right",
           "kind": "bidir"
         },
         {
-          "id": "PA9",
-          "name": "PA9",
-          "x": 300,
-          "y": 294,
+          "id": "PC14",
+          "name": "PC14",
+          "x": 320,
+          "y": 490,
           "dir": "right",
           "kind": "bidir"
         },
         {
-          "id": "PA10",
-          "name": "PA10",
-          "x": 300,
-          "y": 320,
+          "id": "PC15",
+          "name": "PC15",
+          "x": 320,
+          "y": 516,
           "dir": "right",
           "kind": "bidir"
         },
         {
           "id": "GND2",
           "name": "GND",
-          "x": 300,
-          "y": 346,
+          "x": 320,
+          "y": 542,
           "dir": "right",
           "kind": "power"
         },
         {
           "id": "5V",
           "name": "5V",
-          "x": 300,
-          "y": 372,
+          "x": 320,
+          "y": 568,
           "dir": "right",
           "kind": "power"
         }

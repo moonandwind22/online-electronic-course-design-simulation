@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LogicLevel, PeripheralView } from '../model/types';
+import type { LogicLevel, PeripheralView, Stm32View } from '../model/types';
 
 export type { PeripheralView } from '../model/types';
 
@@ -78,6 +78,7 @@ interface SimState {
   scope: ScopeState;
   peripherals: Record<string, PeripheralView>;
   mcu: McuView | null;
+  stm32: Stm32View | null;
   serial: string;
   log: SimLogLine[];
   setRunning: (running: boolean) => void;
@@ -114,6 +115,7 @@ interface SimState {
   setFrequencies: (frequencies: Array<{ name: string; hz: number }>) => void;
   advanceTime: (time: number) => void;
   setMcu: (mcu: McuView | null) => void;
+  setStm32: (stm32: Stm32View | null) => void;
   appendSerial: (text: string) => void;
   clearSerial: () => void;
   logLine: (text: string, level?: SimLogLine['level'], t?: number) => void;
@@ -135,6 +137,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   scope: emptyScope(),
   peripherals: {},
   mcu: null,
+  stm32: null,
   serial: '',
   log: [],
 
@@ -156,6 +159,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
       scope: emptyScope(),
       peripherals: {},
       mcu: null,
+      stm32: null,
       serial: '',
     })),
 
@@ -211,6 +215,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   advanceTime: (time) => set({ time }),
 
   setMcu: (mcu) => set({ mcu }),
+  setStm32: (stm32) => set({ stm32 }),
 
   appendSerial: (text) => set((s) => ({ serial: (s.serial + text).slice(-8000) })),
   clearSerial: () => set({ serial: '' }),

@@ -11,6 +11,8 @@ export function setActiveDigitalEngine(engine: DigitalEngine | null): void {
 /** 暂停状态下按 1 ms 机器时间单步推进，并把寄存器/外设快照推回 UI。 */
 export function stepActiveDigital(dtSeconds = 0.001): boolean {
   if (!active) return false;
+  const stm32 = active.stm32Snapshot();
+  if (stm32 && !stm32.ready) return false;
   active.tick(dtSeconds);
   const snap = active.snapshot();
   const sim = useSimStore.getState();
@@ -42,6 +44,7 @@ export function stepActiveDigital(dtSeconds = 0.001): boolean {
       rxPending: mcu.state.rxPending,
     });
   }
+  sim.setStm32(active.stm32Snapshot());
   const tx = active.takeSerial();
   if (tx.length > 0) sim.appendSerial(String.fromCharCode(...tx));
   return true;
@@ -56,6 +59,8 @@ export function sendSerialToMcu(text: string): boolean {
   if (!active) return false;
   const componentId = active.primaryMcuId();
   if (!componentId) return false;
+  const stm32 = active.stm32Snapshot();
+  if (stm32 && !stm32.ready) return false;
   for (let i = 0; i < text.length; i += 1) {
     active.receiveSerial(componentId, text.charCodeAt(i) & 0xff);
   }

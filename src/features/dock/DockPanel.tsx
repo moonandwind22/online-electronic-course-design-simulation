@@ -52,6 +52,7 @@ export function DockPanel({ netlist, checks }: DockProps) {
   const pinLevels = useSimStore((s) => s.pinLevels);
   const frequencies = useSimStore((s) => s.frequencies);
   const mcu = useSimStore((s) => s.mcu);
+  const stm32 = useSimStore((s) => s.stm32);
   const serial = useSimStore((s) => s.serial);
   const clearSerial = useSimStore((s) => s.clearSerial);
   const netLevels = useSimStore((s) => s.netLevels);
@@ -73,7 +74,7 @@ export function DockPanel({ netlist, checks }: DockProps) {
   const sendSerial = () => {
     if (!serialDraft) return;
     if (!sendSerialToMcu(serialDraft)) {
-      showToast('当前工程没有可接收数据的 51 内核', 'warn');
+      showToast('当前工程没有可接收数据的 MCU 内核（51 / STM32）', 'warn');
       return;
     }
     useSimStore.getState().logLine(`串口发送 → ${serialDraft}`, 'info');
@@ -217,8 +218,13 @@ export function DockPanel({ netlist, checks }: DockProps) {
           <>
             <div className="terminal">
               <div className="terminal-line terminal-dim">
-                [serial] {doc.domain === 'mcs51' ? 'UART · 9600 8N1 · 51 内核' : 'USART1 · 9600 8N1'} ·{' '}
-                {doc.firmware ? `${doc.firmware.name} 已载入` : '等待固件'}
+                [serial]{' '}
+                {doc.domain === 'mcs51'
+                  ? 'UART · 9600 8N1 · 51 内核'
+                  : doc.domain === 'stm32'
+                    ? 'USART1 · 9600 8N1 · STM32 内核'
+                    : '9600 8N1 · 无 MCU'}{' '}
+                · {doc.firmware ? `${doc.firmware.name} 已载入` : '等待固件'}
               </div>
               {serial && <div className="terminal-line terminal-ok" style={{ whiteSpace: 'pre-wrap' }}>{serial}</div>}
               {!serial && <div className="terminal-line terminal-dim">等待串口数据…</div>}
@@ -235,12 +241,18 @@ export function DockPanel({ netlist, checks }: DockProps) {
                   sendSerial();
                 }}
               >
-                <span className="terminal-prompt-label">8051&gt;</span>
+                <span className="terminal-prompt-label">{doc.domain === 'stm32' ? 'STM32>' : '8051>'}</span>
                 <input
                   className="serial-input"
                   value={serialDraft}
                   onChange={(e) => setSerialDraft(e.target.value)}
-                  placeholder={mcuReady ? '输入要发送到 SBUF 的文本，回车发送' : '当前工程没有 51 内核'}
+                  placeholder={
+                    mcuReady
+                      ? stm32
+                        ? '输入要发送到 USART1 的文本，回车发送'
+                        : '输入要发送到 SBUF 的文本，回车发送'
+                      : '当前工程没有可接收数据的内核'
+                  }
                   disabled={!mcuReady}
                   aria-label="串口发送"
                 />
@@ -257,12 +269,26 @@ export function DockPanel({ netlist, checks }: DockProps) {
                 </button>
               </div>
               <div className="param-row"><span className="param-key">接收</span><span className="param-val">{serial.length} 字符</span></div>
-              <div className="param-row"><span className="param-key">RX 待读</span><span className="param-val">{mcu?.rxPending ?? 0} B</span></div>
+              <div className="param-row">
+                <span className="param-key">RX 待读</span>
+                <span className="param-val">{mcu?.rxPending ?? stm32?.uartRxPending ?? 0} B</span>
+              </div>
               <div className="param-row"><span className="param-key">波特率</span><span className="param-val">9600</span></div>
               <div className="param-row"><span className="param-key">数据位</span><span className="param-val">8</span></div>
               <div className="param-row"><span className="param-key">校验</span><span className="param-val">NONE</span></div>
               <div className="param-row"><span className="param-key">停止位</span><span className="param-val">1</span></div>
-              {mcu && (
+              {stm32 && (
+                <>
+                  <div className="inspect-label mt-12"><span>STM32</span></div>
+                  <div className="param-row">
+                    <span className="param-key">WASM</span>
+                    <span className="param-val">{stm32.ready ? '已就绪' : stm32.error ?? '加载中…'}</span>
+                  </div>
+                  <div className="param-row"><span className="param-key">PC</span><span className="param-val">0x{stm32.pc.toString(16).padStart(8, '0').toUpperCase()}</span></div>
+                  <div className="param-row"><span className="param-key">指令数</span><span className="param-val">{stm32.instCount}</span></div>
+                </>
+              )}
+              {!stm32 && mcu && (
                 <>
                   <div className="inspect-label mt-12"><span>MCU</span></div>
                   <div className="param-row"><span className="param-key">PC</span><span className="param-val">0x{mcu.pc.toString(16).padStart(4, '0').toUpperCase()}</span></div>

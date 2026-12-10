@@ -1,4 +1,12 @@
-import type { CircuitDoc, Component, LogicLevel, NetlistResult, PeripheralView } from '../../model/types';
+import type {
+  CircuitDoc,
+  Component,
+  LogicLevel,
+  NetlistResult,
+  PeripheralView,
+  Stm32View,
+} from '../../model/types';
+import type { GPIOPin, STM32F1 } from 'stm32f1-emu';
 import type { PartDef } from '../../parts/types';
 import { buildNetlist } from '../../lib/netlist';
 import { getPart } from '../../parts/registry';
@@ -27,6 +35,50 @@ interface EngineSnapshot {
   nets: Array<{ name: string; level: LogicLevel }>;
   time: number;
   events: number;
+}
+
+interface Stm32Binding {
+  componentId: string;
+  pinId: string;
+  pinKey: string;
+  port: 'A' | 'B' | 'C';
+  num: number;
+  pin: GPIOPin;
+  unsubscribe: () => void;
+}
+
+interface Stm32Runtime {
+  mcu: STM32F1;
+  bindings: Stm32Binding[];
+  tx: number[];
+}
+
+interface Stm32DebugRegisters {
+  R0: number;
+  R1: number;
+  R2: number;
+  R3: number;
+  R4: number;
+  R5: number;
+  R6: number;
+  R7: number;
+  R8: number;
+  R9: number;
+  R10: number;
+  R11: number;
+  R12: number;
+  SP: number;
+  LR: number;
+  PC: number;
+  xPSR: number;
+}
+
+interface Stm32Emu {
+  read32(addr: number): number;
+  periphRead(addr: number, width?: number): number;
+  getRegisters(): Stm32DebugRegisters;
+  getInstCount(): number;
+  rxPending(): number;
 }
 
 const MODEL_BY_TYPE = new Map<string, ModelFn>();
@@ -72,6 +124,13 @@ export class DigitalEngine {
   private devices = new Map<string, DeviceRuntime>();
   private clocks = new Map<string, ClockState>();
   private mcus = new Map<string, Mcs51>();
+  private stm32ComponentId: string | null = null;
+  private stm32Runtime: Stm32Runtime | null = null;
+  private stm32Out = new Map<string, LogicLevel>();
+  private stm32Ready = false;
+  private stm32Error: string | null = null;
+  private stm32InitToken = 0;
+  private stm32ReadyPromise: Promise<void> = Promise.resolve();
   private pinNetName = new Map<string, string>();
   private netComponents = new Map<string, Set<string>>();
   private drives = new Map<string, Driver>();
@@ -113,12 +172,128 @@ export class DigitalEngine {
       if (comp.type === 'MCU51') {
         this.mcus.set(comp.id, new Mcs51(doc.firmware?.hex ?? null));
       }
+      if (comp.type === 'STM32') this.stm32ComponentId = comp.id;
     }
     this.setupNe555Clocks();
     this.primeSources();
     this.markAllDirty();
     this.settle();
     this.events = 0;
+    if (this.stm32ComponentId) this.stm32ReadyPromise = this.initStm32();
+  }
+
+  /** 等待 STM32F1 WASM 内核完成加载（测试/调试使用）。 */
+  whenStm32Ready(): Promise<void> {
+    return this.stm32ReadyPromise;
+  }
+
+  private async initStm32(): Promise<void> {
+    const componentId = this.stm32ComponentId;
+    if (!componentId) return;
+    const token = ++this.stm32InitToken;
+    this.stm32Ready = false;
+    this.stm32Error = null;
+    this.stm32Out.clear();
+    const hex = this.doc.firmware?.hex ?? '';
+    if (!hex.trim()) {
+      this.stm32Error = '未烧录固件';
+      return;
+    }
+    try {
+      const { STM32F1 } = await import('stm32f1-emu');
+      if (token !== this.stm32InitToken) return;
+      const mcu = await STM32F1.fromHex(hex, { chip: 'stm32f103c8' });
+      if (token !== this.stm32InitToken) {
+        mcu.close();
+        return;
+      }
+      const rt: Stm32Runtime = { mcu, bindings: [], tx: [] };
+      const component = this.devices.get(componentId);
+      if (component) {
+        for (const partPin of component.part.pins) {
+          const match = /^P([ABC])(\d+)$/.exec(partPin.id);
+          if (!match) continue;
+          const port = match[1] as 'A' | 'B' | 'C';
+          const num = Number(match[2]);
+          const gpioPin = mcu.gpio.pin(port, num);
+          const pinKey = key(componentId, partPin.id);
+          const unsubscribe = gpioPin.on('change', (high) => {
+            this.stm32Out.set(pinKey, high ? 1 : 0);
+          });
+          rt.bindings.push({
+            componentId,
+            pinId: partPin.id,
+            pinKey,
+            port,
+            num,
+            pin: gpioPin,
+            unsubscribe,
+          });
+        }
+      }
+      mcu.usart1.onData = (byte) => {
+        rt.tx.push(byte & 0xff);
+      };
+      this.stm32Runtime = rt;
+      this.stm32Ready = true;
+      this.applyStm32Outputs();
+      this.dirty.add(componentId);
+      this.settle();
+      this.pinLevelsDirty = true;
+    } catch (error) {
+      this.stm32Error = error instanceof Error ? error.message : String(error);
+      this.stm32Ready = false;
+    }
+  }
+
+  /** 重新加载固件/复位 STM32 内核。 */
+  private reloadStm32(): void {
+    this.stm32Ready = false;
+    this.stm32Out.clear();
+    this.stm32Error = null;
+    const old = this.stm32Runtime;
+    this.stm32Runtime = null;
+    if (old) {
+      for (const binding of old.bindings) binding.unsubscribe();
+      old.mcu.close();
+    }
+    if (this.stm32ComponentId) this.stm32ReadyPromise = this.initStm32();
+  }
+
+  private stm32PinIsOutput(binding: Stm32Binding): boolean {
+    if (!this.stm32Runtime) return false;
+    const base = binding.port === 'A' ? 0x40010800 : binding.port === 'B' ? 0x40010c00 : 0x40011000;
+    try {
+      const emu = (this.stm32Runtime.mcu as unknown as { _emu: Stm32Emu })._emu;
+      const cr = emu.periphRead(base + (binding.num < 8 ? 0 : 4), 4) >>> 0;
+      return ((cr >> ((binding.num % 8) * 4)) & 0x03) !== 0;
+    } catch {
+      return false;
+    }
+  }
+
+  private applyStm32Outputs(): void {
+    const rt = this.stm32Runtime;
+    if (!rt) return;
+    for (const binding of rt.bindings) {
+      const level: LogicLevel = this.stm32PinIsOutput(binding) ? (binding.pin.read() ? 1 : 0) : 'z';
+      this.stm32Out.set(binding.pinKey, level);
+    }
+    if (this.stm32ComponentId) this.dirty.add(this.stm32ComponentId);
+  }
+
+  private feedStm32Inputs(): void {
+    const rt = this.stm32Runtime;
+    const componentId = this.stm32ComponentId;
+    if (!rt || !componentId) return;
+    for (const binding of rt.bindings) {
+      // 输出引脚由 MCU 自己驱动，不能再用外部输入覆盖其电平。
+      if (this.stm32PinIsOutput(binding)) continue;
+      // 只有外部强驱动（按键/门电路）才注入输入；悬空网络保持内部上下拉。
+      const external = this.levelExcluding(componentId, binding.pinId);
+      if (external === 'z' || external === 'x') continue;
+      binding.pin.setInput(external === 1);
+    }
   }
 
   /** NE555 无稳态：VCC—R1—DIS—R2—THR/TRIG—C—GND，输出方波。 */
@@ -188,6 +363,7 @@ export class DigitalEngine {
     this.markAllDirty();
     this.settle();
     this.events = 0;
+    if (this.stm32ComponentId) this.reloadStm32();
   }
 
   /** 先让电源/时钟/开关建立网络电平，避免时序器件首次评估时把 Z 当成高电平。 */
@@ -267,6 +443,22 @@ export class DigitalEngine {
           this.dirty.add(id);
           this.settle();
         }
+      }
+    }
+
+    // STM32F103：按 72 MHz 指令预算推进 WASM 内核，再把 GPIO 输出同步回数字网络。
+    if (this.stm32Runtime && this.stm32Ready && this.doc.firmware?.hex && this.stm32ComponentId) {
+      const instructions = Math.min(4_000_000, Math.max(1, Math.round(dt * 72_000_000)));
+      this.feedStm32Inputs();
+      try {
+        this.stm32Runtime.mcu.execute(instructions);
+        this.applyStm32Outputs();
+        this.dirty.add(this.stm32ComponentId);
+        this.settle();
+      } catch (error) {
+        this.stm32Error = error instanceof Error ? error.message : String(error);
+        this.stm32Ready = false;
+        this.warn(`STM32 内核执行异常：${this.stm32Error}`);
       }
     }
     this.pinLevelsDirty = true;
@@ -382,6 +574,15 @@ export class DigitalEngine {
             if (port === 0) drive(`P0.${i}`, bit === 1 ? 'z' : 0);
             else drive(`P${port}.${i}`, bit === 1 ? 1 : 0, bit === 1 ? 'weak' : 'strong');
           }
+        }
+        return;
+      }
+      case 'STM32': {
+        const rt = this.stm32Runtime;
+        if (!rt) return;
+        for (const binding of rt.bindings) {
+          const level = this.stm32Out.get(binding.pinKey);
+          if (level === 0 || level === 1) drive(binding.pinId, level, 'strong');
         }
         return;
       }
@@ -533,7 +734,88 @@ export class DigitalEngine {
 
   primaryMcuId(): string | null {
     const first = this.mcus.keys().next();
-    return first.done ? null : first.value;
+    if (!first.done) return first.value;
+    return this.stm32ComponentId;
+  }
+
+  stm32Snapshot(): Stm32View | null {
+    const componentId = this.stm32ComponentId;
+    if (!componentId) return null;
+    const base: Stm32View = {
+      componentId,
+      ready: false,
+      pc: 0,
+      sp: 0,
+      lr: 0,
+      xpsr: 0,
+      regs: {} as Record<string, number>,
+      instCount: 0,
+      gpio: {} as Record<string, 0 | 1>,
+      uartRxPending: 0,
+    };
+    if (this.stm32Error) base.error = this.stm32Error;
+    const rt = this.stm32Runtime;
+    if (!rt || !this.stm32Ready) return base;
+    try {
+      const emu = (rt.mcu as unknown as { _emu: Stm32Emu })._emu;
+      const r = emu.getRegisters();
+      const gpio: Record<string, 0 | 1> = {};
+      for (const binding of rt.bindings) {
+        gpio[binding.pinId] = binding.pin.read() ? 1 : 0;
+      }
+      const view: Stm32View = {
+        ...base,
+        ready: true,
+        pc: r.PC >>> 0,
+        sp: r.SP >>> 0,
+        lr: r.LR >>> 0,
+        xpsr: r.xPSR >>> 0,
+        regs: {
+          R0: r.R0,
+          R1: r.R1,
+          R2: r.R2,
+          R3: r.R3,
+          R4: r.R4,
+          R5: r.R5,
+          R6: r.R6,
+          R7: r.R7,
+          R8: r.R8,
+          R9: r.R9,
+          R10: r.R10,
+          R11: r.R11,
+          R12: r.R12,
+        },
+        instCount: emu.getInstCount(),
+        gpio,
+        uartRxPending: emu.rxPending(),
+      };
+      // SysTick 是调试可观测项，读取失败不应影响整份寄存器快照。
+      try {
+        view.systick = {
+          ctrl: emu.periphRead(0xe000e010, 4) >>> 0,
+          load: emu.periphRead(0xe000e014, 4) >>> 0,
+          val: emu.periphRead(0xe000e018, 4) >>> 0,
+          calib: emu.periphRead(0xe000e01c, 4) >>> 0,
+        };
+      } catch {
+        // 忽略：部分内核版本未实现系统控制块读取。
+      }
+      return view;
+    } catch {
+      return base;
+    }
+  }
+
+  /** 关闭 STM32 WASM 实例（切换工程/卸载引擎时调用）。 */
+  dispose(): void {
+    this.stm32InitToken += 1;
+    const rt = this.stm32Runtime;
+    this.stm32Runtime = null;
+    this.stm32Ready = false;
+    if (rt) {
+      for (const binding of rt.bindings) binding.unsubscribe();
+      rt.mcu.close();
+    }
   }
 
   /** LCD 文本、键盘按键等外设可观测状态，供画布与检查器渲染。 */
@@ -553,11 +835,22 @@ export class DigitalEngine {
   takeSerial(): number[] {
     const out: number[] = [];
     for (const mcu of this.mcus.values()) out.push(...mcu.takeTxBytes());
+    if (this.stm32Runtime?.tx.length) {
+      out.push(...this.stm32Runtime.tx);
+      this.stm32Runtime.tx = [];
+    }
     return out;
   }
 
   receiveSerial(componentId: string, byte: number): void {
-    this.mcus.get(componentId)?.receiveByte(byte);
+    const mcu = this.mcus.get(componentId);
+    if (mcu) {
+      mcu.receiveByte(byte);
+      return;
+    }
+    if (componentId === this.stm32ComponentId && this.stm32Runtime && this.stm32Ready) {
+      this.stm32Runtime.mcu.usart1.send([byte & 0xff]);
+    }
   }
 
   /** 运行中切换开关/按键，无需重建引擎。 */

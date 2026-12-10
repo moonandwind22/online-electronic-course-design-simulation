@@ -188,16 +188,12 @@ export default function App() {
   const toggleRun = () => {
     primeBuzzerAudio();
     const sim = useSimStore.getState();
-    if (doc.domain === 'stm32') {
-      showToast('STM32 内核将在后续阶段接入（当前支持数电、模电、电力电子与 51）', 'warn');
-      return;
-    }
     if (sim.running) {
       sim.setRunning(false);
       sim.logLine('仿真已暂停', 'info');
       return;
     }
-    if (doc.domain === 'mcs51' && !doc.firmware) {
+    if ((doc.domain === 'mcs51' || doc.domain === 'stm32') && !doc.firmware) {
       showToast('请先在底坞“固件”面板烧录 Intel HEX', 'warn');
     }
     sim.setRunning(true);
@@ -208,7 +204,9 @@ export default function App() {
           ? '仿真启动：brownout · MNA 求解'
           : doc.domain === 'power'
             ? '仿真启动：brownout · 电力电子功率级'
-            : '仿真启动：MCS-51 内核 · 12 MHz',
+            : doc.domain === 'stm32'
+              ? '仿真启动：STM32F1 内核 · WASM @72 MHz'
+              : '仿真启动：MCS-51 内核 · 12 MHz',
       'ok',
     );
   };

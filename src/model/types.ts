@@ -110,6 +110,21 @@ export interface LcdDisplayState {
   displayOn: boolean;
 }
 
+export interface Stm32View {
+  componentId: string;
+  ready: boolean;
+  error?: string;
+  pc: number;
+  sp: number;
+  lr: number;
+  xpsr: number;
+  regs: Record<string, number>;
+  instCount: number;
+  gpio: Record<string, 0 | 1>;
+  uartRxPending: number;
+  systick?: { ctrl: number; load: number; val: number; calib: number };
+}
+
 export interface PeripheralView {
   lcd?: LcdDisplayState;
   keypad?: { keys: number[] };

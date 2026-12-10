@@ -1111,6 +1111,17 @@ svg {
   background: color-mix(in srgb, var(--golden-muted) 44%, var(--golden-card));
 }
 
+.project-row--link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.recent-empty {
+  padding: 22px 18px;
+  font-size: 10.5px;
+  color: var(--golden-muted-foreground);
+}
+
 .project-name {
   display: flex;
   align-items: center;
@@ -3239,10 +3250,11 @@ svg {
       </nav>
 
       <div class="hub-actions">
-        <button class="btn btn--ghost" type="button" data-toast="导入工程将在下一阶段接入">
+        <button class="btn btn--ghost" type="button" id="import-project">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
           导入工程
         </button>
+        <input id="import-project-file" type="file" accept=".json,application/json" hidden />
         <a class="btn btn--primary" href="./?domain=digital&blank=1">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
           新建工程
@@ -3782,6 +3794,138 @@ svg {
           showToast(el.getAttribute('data-toast'));
         });
       });
+
+      var INDEX_KEY = 'ecs.projects.v2';
+      var DOC_PREFIX = 'ecs.v2.doc.';
+      var LAST_PREFIX = 'ecs.v2.lastDoc.';
+      var DOMAIN_LABEL = { digital: '数电', analog: '模电', power: '电力电子', mcs51: '51 单片机', stm32: 'STM32' };
+      var GLYPH = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+
+      function readIndex() {
+        try {
+          var raw = localStorage.getItem(INDEX_KEY);
+          var parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+      function readDoc(id) {
+        try {
+          var raw = localStorage.getItem(DOC_PREFIX + id);
+          var doc = raw ? JSON.parse(raw) : null;
+          return doc && Array.isArray(doc.components) && Array.isArray(doc.wires) ? doc : null;
+        } catch (e) {
+          return null;
+        }
+      }
+      function pad(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+      function formatWhen(ts) {
+        if (!ts) return '—';
+        var date = new Date(ts);
+        var now = new Date();
+        var diff = now.getTime() - date.getTime();
+        if (diff < 60000) return '刚刚';
+        if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+        if (date.toDateString() === now.toDateString()) {
+          return '今天 ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+        var yesterday = new Date(now.getTime());
+        yesterday.setDate(now.getDate() - 1);
+        if (date.toDateString() === yesterday.toDateString()) {
+          return '昨天 ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+        return date.getMonth() + 1 + ' 月 ' + date.getDate() + ' 日';
+      }
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+      function renderRecent() {
+        var listEl = document.querySelector('.project-list[aria-label="最近工程"]');
+        if (!listEl) return;
+        Array.prototype.slice.call(listEl.querySelectorAll('.project-row, .recent-empty')).forEach(function (el) {
+          el.remove();
+        });
+        var rows = readIndex()
+          .filter(function (meta) { return meta && meta.id && readDoc(meta.id); })
+          .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })
+          .slice(0, 8);
+        if (rows.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'recent-empty';
+          empty.textContent = '还没有保存的工程。点击“新建工程”开始，或导入已有 JSON。';
+          listEl.appendChild(empty);
+          return;
+        }
+        rows.forEach(function (meta) {
+          var doc = readDoc(meta.id) || {};
+          var row = document.createElement('a');
+          row.className = 'project-row project-row--link';
+          row.href = './?domain=' + encodeURIComponent(meta.domain || 'digital') + '&project=' + encodeURIComponent(meta.id);
+          row.setAttribute('role', 'row');
+          var components = Array.isArray(doc.components) ? doc.components.length : 0;
+          var wires = Array.isArray(doc.wires) ? doc.wires.length : 0;
+          var domain = DOMAIN_LABEL[meta.domain] || meta.domain || '未知域';
+          row.innerHTML =
+            '<div class="project-name" role="cell">' +
+              '<span class="project-glyph" aria-hidden="true">' + GLYPH + '</span>' +
+              '<div class="project-name-copy">' +
+                '<div class="project-title">' + escapeHtml(meta.name || '未命名工程') + '</div>' +
+                '<div class="project-sub">' + escapeHtml(domain) + ' · ' + components + ' 个器件 · ' + wires + ' 根导线</div>' +
+              '</div>' +
+            '</div>' +
+            '<div role="cell"><span class="chip chip--muted">' + escapeHtml(domain) + '</span></div>' +
+            '<div class="project-time" role="cell">' + formatWhen(meta.updatedAt) + '</div>' +
+            '<div role="cell"><span class="project-state"><i class="dot dot--high"></i>打开</span></div>';
+          listEl.appendChild(row);
+        });
+      }
+      renderRecent();
+      window.addEventListener('storage', renderRecent);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) renderRecent();
+      });
+
+      var importBtn = document.getElementById('import-project');
+      var fileInput = document.getElementById('import-project-file');
+      if (importBtn && fileInput) {
+        importBtn.addEventListener('click', function () { fileInput.click(); });
+        fileInput.addEventListener('change', function () {
+          var file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var doc = JSON.parse(String(reader.result));
+              if (!doc || !Array.isArray(doc.components) || !Array.isArray(doc.wires)) {
+                throw new Error('不是有效的工程 JSON');
+              }
+              var domains = ['digital', 'analog', 'power', 'mcs51', 'stm32'];
+              if (domains.indexOf(doc.domain) < 0) throw new Error('工程仿真域无效');
+              doc.id = 'doc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+              doc.schemaVersion = 2;
+              doc.name = typeof doc.name === 'string' && doc.name.trim() ? doc.name : '导入工程';
+              doc.viewport = doc.viewport || { x: 0, y: 0, zoom: 1 };
+              doc.createdAt = Date.now();
+              doc.updatedAt = Date.now();
+              localStorage.setItem(DOC_PREFIX + doc.id, JSON.stringify(doc));
+              var list = readIndex().filter(function (m) { return m && m.id !== doc.id; });
+              list.unshift({ id: doc.id, name: doc.name, domain: doc.domain, updatedAt: doc.updatedAt });
+              localStorage.setItem(INDEX_KEY, JSON.stringify(list.slice(0, 50)));
+              localStorage.setItem(LAST_PREFIX + doc.domain, doc.id);
+              location.href = './?domain=' + encodeURIComponent(doc.domain) + '&project=' + encodeURIComponent(doc.id);
+            } catch (err) {
+              showToast('导入失败：' + (err && err.message ? err.message : 'JSON 格式不正确'));
+              fileInput.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
     })();
   </script>
 </body>

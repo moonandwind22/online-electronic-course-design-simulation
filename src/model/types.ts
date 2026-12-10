@@ -49,6 +49,8 @@ export interface SimConfig {
 }
 
 export interface CircuitDoc {
+  /** 持久化/导出格式版本，当前为 2。 */
+  schemaVersion?: number;
   id: string;
   name: string;
   domain: Domain;

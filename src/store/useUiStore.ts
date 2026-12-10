@@ -17,6 +17,7 @@ interface UiState {
   inspectorTab: 'props' | 'pins' | 'checks';
   dockTab: DockTab;
   aiOpen: boolean;
+  projectOpen: boolean;
   toast: Toast | null;
   shortcutsOpen: boolean;
   canvasSize: { width: number; height: number };
@@ -29,6 +30,7 @@ interface UiState {
   setInspectorTab: (tab: 'props' | 'pins' | 'checks') => void;
   setDockTab: (tab: DockTab) => void;
   setAiOpen: (open: boolean) => void;
+  setProjectOpen: (open: boolean) => void;
   showToast: (message: string, level?: Toast['level']) => void;
   setShortcutsOpen: (open: boolean) => void;
   setCanvasSize: (size: { width: number; height: number }) => void;
@@ -45,6 +47,7 @@ export const useUiStore = create<UiState>()((set) => ({
   inspectorTab: 'props',
   dockTab: 'logic',
   aiOpen: false,
+  projectOpen: false,
   toast: null,
   shortcutsOpen: false,
   canvasSize: { width: 900, height: 560 },
@@ -64,6 +67,7 @@ export const useUiStore = create<UiState>()((set) => ({
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),
   setDockTab: (dockTab) => set({ dockTab }),
   setAiOpen: (aiOpen) => set({ aiOpen }),
+  setProjectOpen: (projectOpen) => set({ projectOpen }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setCanvasSize: (canvasSize) => set({ canvasSize }),
 

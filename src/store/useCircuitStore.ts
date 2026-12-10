@@ -2,7 +2,17 @@ import { create } from 'zustand';
 import type { CircuitDoc, Domain, PinRef, Point, Wire } from '../model/types';
 import { getPart } from '../parts/registry';
 import { uid } from '../lib/id';
-import { loadLastDoc, scheduleSave } from '../lib/storage';
+import {
+  deleteDoc,
+  exportDocJson,
+  importDocJson,
+  loadDocById,
+  loadLastDoc,
+  markLastDoc,
+  normalizeImportedDoc,
+  saveDocNow,
+  scheduleSave,
+} from '../lib/storage';
 import { EXAMPLE_BUILDERS, blankDoc, findExample } from '../examples';
 import { forceWireEndpoints, reanchorWires, syncJoinedWires } from '../lib/wires';
 
@@ -35,6 +45,10 @@ interface CircuitState {
   loadExampleDoc: (id: string) => boolean;
   createBlank: (domain: Domain) => void;
   renameProject: (name: string) => void;
+  openProject: (id: string) => boolean;
+  deleteProject: (id: string) => void;
+  importProject: (text: string) => { ok: boolean; error?: string; id?: string; name?: string };
+  exportProject: () => string;
   addComponent: (type: string, x: number, y: number) => string | null;
   updateComponent: (id: string, patch: Partial<CircuitDoc['components'][number]>) => void;
   setParam: (id: string, key: string, value: number | string) => void;
@@ -143,6 +157,47 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     set({ doc: next });
     scheduleSave(next);
   },
+
+  openProject: (id) => {
+    const next = loadDocById(id);
+    if (!next) return false;
+    markLastDoc(next);
+    set({
+      doc: next,
+      selection: { components: [], wires: [] },
+      textSelection: null,
+      tool: 'select',
+      past: [],
+      future: [],
+    });
+    return true;
+  },
+
+  deleteProject: (id) => {
+    deleteDoc(id);
+    const current = get().doc;
+    if (current.id === id) get().loadDomain(current.domain);
+  },
+
+  importProject: (text) => {
+    const parsed = importDocJson(text);
+    const next = parsed ? normalizeImportedDoc(parsed) : null;
+    if (!next) {
+      return { ok: false, error: 'JSON 不是有效工程（需要 domain、components、wires 字段）' };
+    }
+    saveDocNow(next);
+    set({
+      doc: next,
+      selection: { components: [], wires: [] },
+      textSelection: null,
+      tool: 'select',
+      past: [],
+      future: [],
+    });
+    return { ok: true, id: next.id, name: next.name };
+  },
+
+  exportProject: () => exportDocJson(get().doc),
 
   addComponent: (type, x, y) => {
     const part = getPart(type);

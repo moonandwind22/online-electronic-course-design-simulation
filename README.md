@@ -9,6 +9,7 @@
 已接通：
 
 - **原理图编辑器**：器件库搜索/分类、放置、拖拽、旋转/镜像、框选（器件与导线混合）、引脚连线、导线命名、位号/数值独立选中与拖动、删除、撤销/重做、缩放平移、视图适配、localStorage 自动保存。
+- **工程管理**：顶栏“工程库”支持新建空白工程（可选仿真域）、打开最近工程、删除工程，以及 JSON 导入/导出；导入时生成新 ID 并补全视口，失败给出中文提示。工作台首页 `hub.html` 的“最近工程”实时读取本机 localStorage，可直接打开工程或导入 JSON 后跳转。
 - **统一数据模型**：器件/导线/网络，并查集提网，电源全局网络（VCC/GND/3V3），网络标签，悬空引脚与孤立网络处理。
 - **设计检查**：VCC–GND 短路、缺少地、74LS 悬空输入、输出冲突、LED 限流提示、悬空引脚汇总。
 - **数电器件库**：70 种 74LS / CD4000 数字 IC（门、触发器、计数器、移位寄存器、译码/选择、加法器/比较器、CD4017 等），统一表驱动模型与三态/开集仲裁。
@@ -21,7 +22,7 @@
 - **STM32 单片机**：接入 `stm32f1-emu` WASM 内核（STM32F103C8T6 @ 72 MHz），动态加载并绑定 PA/PB/PC 全部 GPIO 到数字网络——按 CRL/CRH 方向寄存器区分输入/输出，输出驱动四态网络，外部输入仅注入输入引脚；USART1 收发字节进入串口终端与固件 RX FIFO。支持 Intel HEX 校验烧录、运行/暂停/单步、复位重载固件。调试视图显示 PC/SP/LR/xPSR、R0–R12、指令计数、UART RX 等待数与 PA/PB/PC 输出位图；PC13 闪烁与 UART 回显两个示例可用。
 - **AI 网表**：紧凑文本 / 自然语言 / JSON 三种格式，包含器件、引脚号、网络、仿真快照、检查结果，支持复制与下载。
 - **固件面板**：Intel HEX 校验、解析→校验→写入→复位四阶段烧录进度；`scripts/make-samples.mjs`、`scripts/asm51.mjs` 与 `scripts/make-stm32-uart.mjs` 生成 `blink51.hex`、`timer51.hex`、`uart51.hex`、`keypad_lcd51.hex`、`blink_stm32.hex` 与 `uart_stm32.hex`。
-- **单元测试**：Vitest 91 个用例，覆盖网络提取、74LS 器件模型、数字计数、NE555 无稳态、555 八音琴、MCS-51 指令/定时器中断/UART 收发/固件端到端、LCD1602 8/4 位驱动、矩阵键盘、STM32 闪烁/串口启动与回显/HEX 校验、Buck/Boost/整流/逆变拓扑、模拟 RC 阶跃、AI 导出、导线路由，以及 brownout / stm32f1-emu 的 Phase 0 Spike。
+- **单元测试**：Vitest 96 个用例，覆盖网络提取、74LS 器件模型、数字计数、NE555 无稳态、555 八音琴、MCS-51 指令/定时器中断/UART 收发/固件端到端、LCD1602 8/4 位驱动、矩阵键盘、STM32 闪烁/串口启动与回显/HEX 校验、工程存储与 JSON 导入导出、Buck/Boost/整流/逆变拓扑、模拟 RC 阶跃、AI 导出、导线路由，以及 brownout / stm32f1-emu 的 Phase 0 Spike。
 
 尚未接通：
 
@@ -51,7 +52,7 @@ src/
 │  ├─ analog/        # brownout MNA 适配器
 │  └─ useSimulation.ts
 ├─ store/            # circuit / sim / ui 三个 Zustand store
-├─ features/         # 编辑器、器件库、检查器、底坞、AI 网表
+├─ features/         # 编辑器、器件库、检查器、底坞、工程库、AI 网表
 ├─ examples/         # 五个仿真域的模板工程
 └─ styles/           # Golden Time 设计令牌 + 应用样式
 ```

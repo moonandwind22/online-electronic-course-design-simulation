@@ -68,11 +68,48 @@ export function loadDocById(id: string): CircuitDoc | null {
     const raw = window.localStorage.getItem(DOC_PREFIX + id);
     if (!raw) return null;
     const doc = JSON.parse(raw) as CircuitDoc;
-    if (!doc || !Array.isArray(doc.components) || !Array.isArray(doc.wires)) return null;
+    if (!isCircuitDoc(doc)) return null;
     return doc;
   } catch {
     return null;
   }
+}
+
+const DOMAIN_IDS: Domain[] = ['digital', 'analog', 'power', 'mcs51', 'stm32'];
+
+/** 结构校验：导入 JSON 与读取本地工程共用，避免坏数据进入画布。 */
+export function isCircuitDoc(value: unknown): value is CircuitDoc {
+  if (!value || typeof value !== 'object') return false;
+  const doc = value as Partial<CircuitDoc>;
+  return (
+    typeof doc.id === 'string' &&
+    typeof doc.name === 'string' &&
+    typeof doc.domain === 'string' &&
+    DOMAIN_IDS.includes(doc.domain as Domain) &&
+    Array.isArray(doc.components) &&
+    Array.isArray(doc.wires)
+  );
+}
+
+/** 导入工程的规范化：生成新 ID、补全时间与视口，避免覆盖已有工程。 */
+export function normalizeImportedDoc(value: unknown): CircuitDoc | null {
+  if (!isCircuitDoc(value)) return null;
+  const now = Date.now();
+  return {
+    ...value,
+    schemaVersion: 2,
+    id: `doc_${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    name: value.name.trim() || '导入工程',
+    viewport: value.viewport ?? { x: 0, y: 0, zoom: 1 },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/** 打开已有工程时同步“该域上次工程”指针。 */
+export function markLastDoc(doc: CircuitDoc): void {
+  if (!available()) return;
+  window.localStorage.setItem(LAST_PREFIX + doc.domain, doc.id);
 }
 
 export function loadLastDoc(domain: Domain): CircuitDoc | null {
@@ -94,14 +131,13 @@ export function deleteDoc(id: string): void {
 }
 
 export function exportDocJson(doc: CircuitDoc): string {
-  return JSON.stringify(doc, null, 2);
+  return JSON.stringify({ ...doc, schemaVersion: 2 }, null, 2);
 }
 
 export function importDocJson(text: string): CircuitDoc | null {
   try {
-    const doc = JSON.parse(text) as CircuitDoc;
-    if (!doc || !Array.isArray(doc.components) || !Array.isArray(doc.wires)) return null;
-    return doc;
+    const doc = JSON.parse(text);
+    return isCircuitDoc(doc) ? doc : null;
   } catch {
     return null;
   }

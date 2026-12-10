@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import {
   CircuitBoard,
+  FolderOpen,
   Home,
   Keyboard,
   Moon,
@@ -28,6 +29,7 @@ import { Canvas } from './features/editor/Canvas';
 import { InspectorPanel } from './features/inspector/InspectorPanel';
 import { DockPanel } from './features/dock/DockPanel';
 import { AiNetlistDrawer } from './features/ai/AiNetlistDrawer';
+import { ProjectLibrary } from './features/projects/ProjectLibrary';
 import { ToastHost } from './components/Toast';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { PanelResizeHandles } from './features/layout/PanelResizeHandles';
@@ -36,14 +38,17 @@ const SPEEDS = [0.1, 0.5, 1, 4];
 
 /** 首页跳转参数只在模块初始化时读取一次，避免 StrictMode 二次执行时丢失 domain。 */
 const BOOT_ROUTE = (() => {
-  if (typeof window === 'undefined') return { domain: undefined, blank: false, example: null, hasParams: false };
+  if (typeof window === 'undefined') {
+    return { domain: undefined, blank: false, example: null, project: null, hasParams: false };
+  }
   const params = new URLSearchParams(window.location.search);
   const requested = params.get('domain');
   return {
     domain: DOMAINS.find((d) => d.id === requested)?.id,
     blank: params.get('blank') === '1',
     example: params.get('example'),
-    hasParams: params.has('domain') || params.has('blank') || params.has('example'),
+    project: params.get('project'),
+    hasParams: params.has('domain') || params.has('blank') || params.has('example') || params.has('project'),
   };
 })();
 
@@ -60,6 +65,7 @@ export default function App() {
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const setAiOpen = useUiStore((s) => s.setAiOpen);
+  const setProjectOpen = useUiStore((s) => s.setProjectOpen);
   const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
   const showToast = useUiStore((s) => s.showToast);
   const panelSizes = useUiStore((s) => s.panelSizes);
@@ -80,10 +86,17 @@ export default function App() {
   useEffect(() => {
     if (bootLoaded) return;
     bootLoaded = true;
-    const bootExample = BOOT_ROUTE.example
-      ? useCircuitStore.getState().loadExampleDoc(BOOT_ROUTE.example)
+    const bootProject = BOOT_ROUTE.project
+      ? useCircuitStore.getState().openProject(BOOT_ROUTE.project)
       : false;
-    if (!bootExample) {
+    if (BOOT_ROUTE.project && !bootProject) {
+      showToast('未找到该工程，已打开默认工程', 'warn');
+    }
+    const bootExample =
+      !bootProject && BOOT_ROUTE.example
+        ? useCircuitStore.getState().loadExampleDoc(BOOT_ROUTE.example)
+        : false;
+    if (!bootProject && !bootExample) {
       if (BOOT_ROUTE.blank) createBlank(BOOT_ROUTE.domain ?? 'digital');
       else loadDomain(BOOT_ROUTE.domain ?? 'digital');
     }
@@ -92,6 +105,7 @@ export default function App() {
       url.searchParams.delete('domain');
       url.searchParams.delete('blank');
       url.searchParams.delete('example');
+      url.searchParams.delete('project');
       window.history.replaceState({}, '', url);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,6 +137,7 @@ export default function App() {
       }
       if (mod && e.shiftKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
+        useUiStore.getState().setProjectOpen(false);
         useUiStore.getState().setAiOpen(true);
         return;
       }
@@ -318,7 +333,24 @@ export default function App() {
               </option>
             ))}
           </select>
-          <button className="btn btn--accent btn--sm" onClick={() => setAiOpen(true)} title="AI 网表 (Ctrl/Cmd+Shift+A)">
+          <button
+            className="icon-btn"
+            onClick={() => {
+              setAiOpen(false);
+              setProjectOpen(true);
+            }}
+            title="工程库：新建 / 打开 / 导入导出 JSON"
+          >
+            <FolderOpen className="icon" />
+          </button>
+          <button
+            className="btn btn--accent btn--sm"
+            onClick={() => {
+              setProjectOpen(false);
+              setAiOpen(true);
+            }}
+            title="AI 网表 (Ctrl/Cmd+Shift+A)"
+          >
             <Sparkles className="icon" />
             AI 网表
           </button>
@@ -362,6 +394,7 @@ export default function App() {
       </footer>
 
       <AiNetlistDrawer netlist={netlist} checks={checks} />
+      <ProjectLibrary />
       <ShortcutsModal />
       <ToastHost />
     </main>

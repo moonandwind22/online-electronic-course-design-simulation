@@ -223,7 +223,7 @@ export function createModel(spec: ChipModelSpec): ModelFn {
             prev !== undefined &&
             (spec.edge === 'falling' ? prev === 1 && clk === 0 : prev === 0 && clk === 1)
           ) {
-            st.counts[ui] = (st.counts[ui] + 1) % (unit.mod ?? 16);
+            st.counts[ui] = (st.counts[ui] + 1) & 0xf;
           }
           st.prev[ui] = clk;
           unit.q.forEach((pin, i) => io.drive(pin, L((st.counts[ui] >> i) & 1)));
@@ -375,35 +375,6 @@ export function createModel(spec: ChipModelSpec): ModelFn {
         io.drive(spec.c, any && (code & 4) === 4 ? 0 : 1);
         io.drive(spec.gs, any ? 0 : 1);
         io.drive(spec.eo, eiOn && !any ? 0 : 1);
-      };
-
-    case 'mux4x2':
-      return (io) => {
-        const sel = b(io.input(spec.selA)) | (b(io.input(spec.selB)) << 1);
-        for (const unit of spec.units) {
-          const on = b(io.input(unit.g)) === 0;
-          io.drive(unit.y, on ? b(io.input(unit.c[sel])) : 0);
-        }
-      };
-
-    case 'mux2x4':
-      return (io) => {
-        const sel = b(io.input(spec.sel));
-        const on = b(io.input(spec.oe)) === 0;
-        for (const unit of spec.units) {
-          const value = b(io.input(sel === 1 ? unit.b : unit.a));
-          io.drive(unit.y, on ? (spec.invert ? (value === 1 ? 0 : 1) : value) : 'z');
-        }
-      };
-
-    case 'bcdDec':
-      return (io) => {
-        const value =
-          b(io.input(spec.a)) |
-          (b(io.input(spec.b)) << 1) |
-          (b(io.input(spec.c)) << 2) |
-          (b(io.input(spec.d)) << 3);
-        spec.y.forEach((pin, i) => io.drive(pin, i === value ? 0 : 1));
       };
 
     case 'shift165':

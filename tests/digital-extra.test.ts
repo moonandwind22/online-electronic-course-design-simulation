@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DigitalEngine } from '../src/engines/digital/engine';
 import { comp, createDoc } from '../src/examples/helpers';
-import { partsForDomain } from '../src/parts/registry';
 import type { LinkSpec } from '../src/examples/helpers';
 import type { CircuitDoc, Component } from '../src/model/types';
 
@@ -18,13 +17,7 @@ const setSwitch = (engine: DigitalEngine, base: Component, closed: boolean): voi
   engine.setControls([{ ...base, state: { closed } }]);
 };
 
-describe('第二批数字 IC', () => {
-  it('数字域可见 IC 至少 55 款', () => {
-    const chips = partsForDomain('digital').filter((part) => part.symbol === 'chip');
-    console.log(`[digital] 可见 IC ${chips.length} 款`);
-    expect(chips.length).toBeGreaterThanOrEqual(55);
-  });
-
+describe('差异化数字 IC', () => {
   it('74LS148 优先编码：最高优先级输入决定输出反码', () => {
     const inputs = Array.from({ length: 8 }, (_, i) => sw(`SW${i}`, i !== 2 && i !== 5));
     const ei = sw('SWEI', false);
@@ -42,26 +35,6 @@ describe('第二批数字 IC', () => {
     expect(levels['U1:A1']).toBe(1);
     expect(levels['U1:A2']).toBe(0);
     expect(levels['U1:GS']).toBe(0);
-  });
-
-  it('74LS90 十进制计数：第 10 个下降沿回到 0', () => {
-    const clk = sw('SWCLK', true);
-    const clr = sw('SWCLR', false);
-    const u = chip('U1', '74LS90');
-    const doc = build([clk, clr, u], [
-      { from: ['SWCLK', 'OUT'], to: ['U1', 'CLK'] },
-      { from: ['SWCLR', 'OUT'], to: ['U1', 'CLR'] },
-    ]);
-    const engine = new DigitalEngine(doc);
-    for (let i = 0; i < 9; i += 1) {
-      setSwitch(engine, clk, true);
-      setSwitch(engine, clk, false);
-    }
-    const levels = engine.snapshot().pinLevels;
-    expect([0, 1, 2, 3].map((i) => levels[`U1:Q${i}`])).toEqual([1, 0, 0, 1]);
-    setSwitch(engine, clk, true);
-    setSwitch(engine, clk, false);
-    expect([0, 1, 2, 3].map((i) => engine.snapshot().pinLevels[`U1:Q${i}`])).toEqual([0, 0, 0, 0]);
   });
 
   it('74LS112 J-K 触发器在下降沿翻转', () => {

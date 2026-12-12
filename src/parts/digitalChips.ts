@@ -79,7 +79,7 @@ export type ChipModelSpec =
     }
   | {
       kind: 'ripple';
-      units: Array<{ clk: string; clr: string; q: string[]; mod?: number }>;
+      units: Array<{ clk: string; clr: string; q: string[] }>;
       edge: 'falling' | 'rising';
       clearActive: 'low' | 'high';
     }
@@ -149,27 +149,6 @@ export type ChipModelSpec =
       ei: string;
       gs: string;
       eo: string;
-    }
-  | {
-      kind: 'mux4x2';
-      selA: string;
-      selB: string;
-      units: Array<{ g: string; c: string[]; y: string }>;
-    }
-  | {
-      kind: 'mux2x4';
-      sel: string;
-      oe: string;
-      units: Array<{ a: string; b: string; y: string }>;
-      invert?: boolean;
-    }
-  | {
-      kind: 'bcdDec';
-      a: string;
-      b: string;
-      c: string;
-      d: string;
-      y: string[];
     }
   | {
       kind: 'shift165';
@@ -987,108 +966,7 @@ export const DIGITAL_CHIPS: DigitalChipSpec[] = [
     model: { kind: 'gates', gates: [] },
   },
 
-  // —— 第二批：补齐 55 款以上可见数字 IC ——
-  triple3('74LS27', '74LS27', '三组三输入或非门', 'nor'),
-  {
-    type: '74LS75',
-    name: '74LS75',
-    subtitle: '四位锁存器',
-    category: '触发器',
-    description: '四位双稳态锁存器：E 为高时透明，E 变低后保持数据，标准 16 脚 DIP。',
-    tags: ['latch', '74ls75'],
-    domains: DOMAINS,
-    left: [out('1Q'), inp('1D'), inp('2D'), out('2Q'), inp('E'), pw('GND'), p('NC7', 'NC')],
-    right: [pw('VCC'), out('4Q'), inp('4D'), inp('3D'), out('3Q'), p('NC14', 'NC'), p('NC15', 'NC')],
-    model: { kind: 'latch', d: ['1D', '2D', '3D', '4D'], q: ['1Q', '2Q', '3Q', '4Q'], le: 'E' },
-  },
-  {
-    type: '74LS173',
-    name: '74LS173',
-    subtitle: '四位三态寄存器',
-    category: '触发器',
-    description: '四位 D 型寄存器，上升沿写入，三态输出，异步主复位，标准 16 脚 DIP。',
-    tags: ['register', '74ls173'],
-    domains: DOMAINS,
-    left: [
-      out('1Q'), out('2Q'), inp('1D'), inp('2D'), inp('CLK'), inp('OE1'), inp('OE2'), pw('GND'),
-    ],
-    right: [
-      pw('VCC'), inp('MR'), out('4Q'), out('3Q'), inp('4D'), inp('3D'), p('NC15', 'NC'), p('NC16', 'NC'),
-    ],
-    model: {
-      kind: 'register',
-      d: ['1D', '2D', '3D', '4D'],
-      q: ['1Q', '2Q', '3Q', '4Q'],
-      clk: 'CLK',
-      clr: 'MR',
-      oe: 'OE1',
-      clrActive: 'low',
-      oeActive: 'low',
-    },
-  },
-  {
-    type: '74LS573',
-    name: '74LS573',
-    subtitle: '八位透明锁存器',
-    category: '触发器',
-    description: '八位透明 D 锁存器，LE 高透明、低保持，OE 低有效，标准 20 脚 DIP。',
-    tags: ['latch', 'octal', '74ls573'],
-    domains: DOMAINS,
-    left: [
-      inp('D0'), inp('D1'), inp('D2'), inp('D3'), inp('D4'), inp('D5'), inp('D6'), inp('D7'), pw('GND'),
-    ],
-    right: [
-      pw('VCC'), inp('LE'), inp('OE'), out('Q7'), out('Q6'), out('Q5'), out('Q4'), out('Q3'), out('Q2'), out('Q1'), out('Q0'),
-    ],
-    model: {
-      kind: 'latch',
-      d: ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'],
-      q: ['Q0', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7'],
-      le: 'LE',
-      oe: 'OE',
-      oeActive: 'low',
-    },
-  },
-  {
-    type: '74LS574',
-    name: '74LS574',
-    subtitle: '八位 D 触发器',
-    category: '触发器',
-    description: '八位边沿触发 D 触发器，上升沿写入，三态输出，标准 20 脚 DIP。',
-    tags: ['register', 'octal', '74ls574'],
-    domains: DOMAINS,
-    left: [
-      inp('D0'), inp('D1'), inp('D2'), inp('D3'), inp('D4'), inp('D5'), inp('D6'), inp('D7'), pw('GND'),
-    ],
-    right: [
-      pw('VCC'), inp('OE'), inp('CLK'), out('Q7'), out('Q6'), out('Q5'), out('Q4'), out('Q3'), out('Q2'), out('Q1'), out('Q0'),
-    ],
-    model: {
-      kind: 'register',
-      d: ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'],
-      q: ['Q0', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7'],
-      clk: 'CLK',
-      oe: 'OE',
-      oeActive: 'low',
-    },
-  },
-  {
-    type: '74LS93',
-    name: '74LS93',
-    subtitle: '四位二进制计数器',
-    category: '计数器',
-    description: '四位二进制纹波计数器，下降沿计数，CLR 高电平异步清零，标准 14 脚 DIP。',
-    tags: ['counter', 'ripple', '74ls93'],
-    domains: DOMAINS,
-    left: [inp('CLK'), out('Q0'), out('Q1'), out('Q2'), out('Q3'), pw('GND')],
-    right: [pw('VCC'), inp('CLR'), p('NC12', 'NC'), p('NC13', 'NC'), p('NC14', 'NC'), p('NC15', 'NC')],
-    model: {
-      kind: 'ripple',
-      units: [{ clk: 'CLK', clr: 'CLR', q: ['Q0', 'Q1', 'Q2', 'Q3'] }],
-      edge: 'falling',
-      clearActive: 'high',
-    },
-  },
+  // —— 差异化数字 IC：保留优先编码、J-K 触发与并行置入移位 ——
   {
     type: '74LS148',
     name: '74LS148',
@@ -1110,52 +988,6 @@ export const DIGITAL_CHIPS: DigitalChipSpec[] = [
       ei: 'EI',
       gs: 'GS',
       eo: 'EO',
-    },
-  },
-  {
-    type: '74LS153',
-    name: '74LS153',
-    subtitle: '双 4 选 1 数据选择器',
-    category: '译码与选择',
-    description: '双四选一数据选择器，A/B 为公共地址，G 低有效，标准 16 脚 DIP。',
-    tags: ['mux', '74ls153'],
-    domains: DOMAINS,
-    left: [inp('1G'), inp('1C0'), inp('1C1'), inp('1C2'), inp('1C3'), out('1Y'), pw('GND')],
-    right: [
-      pw('VCC'), out('2Y'), inp('2C3'), inp('2C2'), inp('2C1'), inp('2C0'), inp('2G'), inp('B'), inp('A'),
-    ],
-    model: {
-      kind: 'mux4x2',
-      selA: 'A',
-      selB: 'B',
-      units: [
-        { g: '1G', c: ['1C0', '1C1', '1C2', '1C3'], y: '1Y' },
-        { g: '2G', c: ['2C0', '2C1', '2C2', '2C3'], y: '2Y' },
-      ],
-    },
-  },
-  {
-    type: '74LS157',
-    name: '74LS157',
-    subtitle: '四组 2 选 1 数据选择器',
-    category: '译码与选择',
-    description: '四组二选一数据选择器，S 选择 A/B，G 低有效，标准 16 脚 DIP。',
-    tags: ['mux', '74ls157'],
-    domains: DOMAINS,
-    left: [inp('1A'), inp('1B'), out('1Y'), inp('2A'), inp('2B'), out('2Y'), pw('GND')],
-    right: [
-      pw('VCC'), out('4Y'), inp('4B'), inp('4A'), out('3Y'), inp('3B'), inp('3A'), inp('S'), inp('G'),
-    ],
-    model: {
-      kind: 'mux2x4',
-      sel: 'S',
-      oe: 'G',
-      units: [
-        { a: '1A', b: '1B', y: '1Y' },
-        { a: '2A', b: '2B', y: '2Y' },
-        { a: '3A', b: '3B', y: '3Y' },
-        { a: '4A', b: '4B', y: '4Y' },
-      ],
     },
   },
   {
@@ -1202,115 +1034,6 @@ export const DIGITAL_CHIPS: DigitalChipSpec[] = [
       d: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
       qh: 'QH',
       qhn: 'QHN',
-    },
-  },
-  quad2('CD4011', 'CD4011', '四组二输入与非门（CMOS）', 'nand'),
-  {
-    type: 'CD4013',
-    name: 'CD4013',
-    subtitle: '双 D 触发器（CMOS）',
-    category: '触发器',
-    description: '双 D 触发器，上升沿写入，SET/RESET 高有效，标准 14 脚 DIP。',
-    tags: ['flipflop', 'cmos', 'cd4013'],
-    domains: DOMAINS,
-    left: [out('1Q'), out('1QN'), inp('1CLK'), inp('1D'), inp('1SET'), inp('1RESET'), pw('GND')],
-    right: [pw('VCC'), inp('2RESET'), inp('2SET'), inp('2D'), inp('2CLK'), out('2QN'), out('2Q')],
-    model: {
-      kind: 'dff',
-      edge: 'rising',
-      units: [
-        { d: '1D', q: '1Q', qn: '1QN', clk: '1CLK', pre: '1SET', clr: '1RESET' },
-        { d: '2D', q: '2Q', qn: '2QN', clk: '2CLK', pre: '2SET', clr: '2RESET' },
-      ],
-    },
-  },
-  quad2('CD4030', 'CD4030', '四组二输入异或门（CMOS）', 'xor'),
-  {
-    type: '74LS90',
-    name: '74LS90',
-    subtitle: '十进制计数器',
-    category: '计数器',
-    description: '十进制纹波计数器（简化为单时钟四位输出），CLR 高电平清零，标准 14 脚 DIP。',
-    tags: ['counter', 'decade', '74ls90'],
-    domains: DOMAINS,
-    left: [inp('CLK'), out('Q0'), out('Q1'), out('Q2'), out('Q3'), pw('GND')],
-    right: [pw('VCC'), inp('CLR'), p('NC12', 'NC'), p('NC13', 'NC'), p('NC14', 'NC'), p('NC15', 'NC')],
-    model: {
-      kind: 'ripple',
-      units: [{ clk: 'CLK', clr: 'CLR', q: ['Q0', 'Q1', 'Q2', 'Q3'], mod: 10 }],
-      edge: 'falling',
-      clearActive: 'high',
-    },
-  },
-  {
-    type: '74LS145',
-    name: '74LS145',
-    subtitle: 'BCD－十进制译码器',
-    category: '译码与选择',
-    description: 'BCD 到十进制译码器，输出低有效，可驱动数码管或继电器，标准 16 脚 DIP。',
-    tags: ['decoder', 'bcd', '74ls145'],
-    domains: DOMAINS,
-    left: [inp('A'), inp('B'), inp('C'), inp('D'), pw('GND')],
-    right: [
-      pw('VCC'), out('0'), out('1'), out('2'), out('3'), out('4'),
-      out('5'), out('6'), out('7'), out('8'), out('9'),
-    ],
-    model: {
-      kind: 'bcdDec',
-      a: 'A',
-      b: 'B',
-      c: 'C',
-      d: 'D',
-      y: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
-    },
-  },
-  {
-    type: '74LS158',
-    name: '74LS158',
-    subtitle: '四组 2 选 1 反相输出',
-    category: '译码与选择',
-    description: '四组二选一数据选择器，输出为所选输入的反码，标准 16 脚 DIP。',
-    tags: ['mux', 'invert', '74ls158'],
-    domains: DOMAINS,
-    left: [inp('1A'), inp('1B'), out('1Y'), inp('2A'), inp('2B'), out('2Y'), pw('GND')],
-    right: [
-      pw('VCC'), out('4Y'), inp('4B'), inp('4A'), out('3Y'), inp('3B'), inp('3A'), inp('S'), inp('G'),
-    ],
-    model: {
-      kind: 'mux2x4',
-      sel: 'S',
-      oe: 'G',
-      invert: true,
-      units: [
-        { a: '1A', b: '1B', y: '1Y' },
-        { a: '2A', b: '2B', y: '2Y' },
-        { a: '3A', b: '3B', y: '3Y' },
-        { a: '4A', b: '4B', y: '4Y' },
-      ],
-    },
-  },
-  quad2('CD4001', 'CD4001', '四组二输入或非门（CMOS）', 'nor'),
-  triple3('CD4023', 'CD4023', '三组三输入与非门（CMOS）', 'nand'),
-  {
-    type: '74LS166',
-    name: '74LS166',
-    subtitle: '八位并行输入移位寄存器',
-    category: '移位寄存器',
-    description: '八位并行置入/串行输出移位寄存器，SH/LD 低有效置入，CLK INH 高禁止，标准 16 脚 DIP。',
-    tags: ['shift', 'piso', '74ls166'],
-    domains: DOMAINS,
-    left: [
-      inp('SH/LD'), inp('CLK'), inp('CLK INH'), inp('SER'), inp('A'), inp('B'), inp('C'), inp('D'), pw('GND'),
-    ],
-    right: [pw('VCC'), inp('H'), inp('G'), inp('F'), inp('E'), out('QH'), p('NC14', 'NC'), p('NC15', 'NC')],
-    model: {
-      kind: 'shift165',
-      load: 'SH/LD',
-      clk: 'CLK',
-      clkInh: 'CLK INH',
-      ser: 'SER',
-      d: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
-      qh: 'QH',
     },
   },
 ];

@@ -408,6 +408,14 @@ export function PartView({
     useSim || useAsset
       ? null
       : renderBody(comp, part, pinLevels, peripherals[comp.id], (index) => {
+          if (comp.type === 'DIP_SWITCH') {
+            const bits = Array.isArray(comp.state?.bits)
+              ? [...(comp.state.bits as boolean[])]
+              : Array.from({ length: 8 }, () => false);
+            bits[index] = !bits[index];
+            useCircuitStore.getState().toggleState(comp.id, 'bits', bits);
+            return;
+          }
           const keys = Array.isArray(comp.state?.keys) ? (comp.state.keys as number[]) : [];
           const next = keys.includes(index) ? keys.filter((k) => k !== index) : [...keys, index];
           useCircuitStore.getState().toggleState(comp.id, 'keys', next);
@@ -971,6 +979,117 @@ function renderBody(
           </text>
         </>
       );
+    case 'dipswitch': {
+      const bits = Array.isArray(comp.state?.bits) ? (comp.state.bits as boolean[]) : [];
+      return (
+        <>
+          <rect x={18} y={8} width={74} height={104} rx={6} className="keypad-body" />
+          {Array.from({ length: 8 }).map((_, i) => {
+            const on = Boolean(bits[i]);
+            return (
+              <g
+                key={i}
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                  toggleKey?.(i);
+                }}
+              >
+                <rect x={24} y={14 + i * 12} width={62} height={9} rx={2} className="passive-body" />
+                <rect
+                  x={on ? 56 : 28}
+                  y={16 + i * 12}
+                  width={24}
+                  height={5}
+                  rx={2}
+                  fill={on ? 'var(--golden-chart-5)' : 'var(--golden-muted-foreground)'}
+                />
+                <text className="part-value" x={20} y={21 + i * 12} textAnchor="end">
+                  {i + 1}
+                </text>
+              </g>
+            );
+          })}
+        </>
+      );
+    }
+    case 'barled':
+      return (
+        <>
+          <rect x={16} y={8} width={36} height={174} rx={5} className="keypad-body" />
+          {Array.from({ length: 10 }).map((_, i) => {
+            const on = lv(`IN${i + 1}`) === 1;
+            return (
+              <rect
+                key={i}
+                x={22}
+                y={14 + i * 17}
+                width={24}
+                height={11}
+                rx={3}
+                fill={on ? 'var(--golden-chart-5)' : 'var(--golden-muted)'}
+                stroke="var(--golden-border)"
+                strokeWidth={0.8}
+              />
+            );
+          })}
+        </>
+      );
+    case 'relay': {
+      const on = lv('IN') === 1;
+      return (
+        <>
+          <rect x={18} y={10} width={74} height={70} rx={6} className="keypad-body" />
+          <rect x={28} y={20} width={28} height={40} rx={4} className="passive-body" />
+          <text className="part-value" x={42} y={46} textAnchor="middle">K</text>
+          <circle cx={72} cy={26} r={2.5} className="passive-joint" />
+          <circle cx={72} cy={58} r={2.5} className="passive-joint" />
+          <path
+            d={on ? 'M72 26 L72 40 L96 40' : 'M72 26 L84 18 L96 58'}
+            className="passive-body"
+          />
+          <text className="part-value" x={96} y={12} textAnchor="end">{on ? 'NO' : 'NC'}</text>
+        </>
+      );
+    }
+    case 'stepper': {
+      const pattern = ['A', 'B', 'C', 'D'].findIndex((pin) => lv(pin) === 1);
+      const angle = (pattern < 0 ? 0 : pattern * 45) - 90;
+      const rad = (angle * Math.PI) / 180;
+      return (
+        <>
+          <circle cx={55} cy={55} r={34} className="passive-body" />
+          <circle cx={55} cy={55} r={22} className="passive-body" />
+          <path
+            d={`M55 55 L${55 + Math.cos(rad) * 20} ${55 + Math.sin(rad) * 20}`}
+            className="passive-body"
+          />
+          <text className="part-value" x={55} y={100} textAnchor="middle">
+            {pattern < 0 ? 'STEP' : `相 ${'ABCD'[pattern]}`}
+          </text>
+        </>
+      );
+    }
+    case 'trafficlight':
+      return (
+        <>
+          <rect x={14} y={8} width={42} height={124} rx={8} className="keypad-body" />
+          {[
+            { pin: 'R', y: 30, color: '#F87171' },
+            { pin: 'Y', y: 70, color: '#FBBF24' },
+            { pin: 'G', y: 110, color: '#34D399' },
+          ].map((lamp) => (
+            <circle
+              key={lamp.pin}
+              cx={35}
+              cy={lamp.y}
+              r={12}
+              fill={lv(lamp.pin) === 1 ? lamp.color : 'var(--golden-muted)'}
+              stroke="var(--golden-border)"
+              strokeWidth={0.9}
+            />
+          ))}
+        </>
+      );
     case 'scr':
       return (
         <>
@@ -983,8 +1102,25 @@ function renderBody(
         </>
       );
     case 'switch': {
-      const closed = comp.type === 'BUTTON' ? Boolean(comp.state?.pressed) : Boolean(comp.state?.closed);
-      const label = comp.type === 'BUTTON' ? (closed ? '按下' : '松开') : closed ? '1 / 闭合' : '0 / 断开';
+      const pressed = Boolean(comp.state?.pressed);
+      const closed =
+        comp.type === 'BUTTON'
+          ? pressed
+          : comp.type === 'BUTTON_NC'
+            ? !pressed
+            : Boolean(comp.state?.closed);
+      const label =
+        comp.type === 'BUTTON'
+          ? pressed
+            ? '按下'
+            : '松开'
+          : comp.type === 'BUTTON_NC'
+            ? pressed
+              ? '断开'
+              : '闭合'
+            : closed
+              ? '1 / 闭合'
+              : '0 / 断开';
       return (
         <>
           <path d="M0 20 H22 M58 20 H84" className="passive-lead" />

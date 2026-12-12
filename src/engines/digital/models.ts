@@ -128,6 +128,34 @@ export function createModel(spec: ChipModelSpec): ModelFn {
         });
       };
 
+    case 'jk':
+      return (io) => {
+        const st = io.state;
+        if (!st.q) st.q = spec.units.map(() => 0);
+        if (!st.prev) st.prev = {};
+        spec.units.forEach((unit, i) => {
+          const clk = b(io.input(unit.clk));
+          const prev = st.prev[i] as 0 | 1 | undefined;
+          if (unit.clr && b(io.input(unit.clr)) === 0) {
+            st.q[i] = 0;
+          } else if (unit.pre && b(io.input(unit.pre)) === 0) {
+            st.q[i] = 1;
+          } else if (
+            prev !== undefined &&
+            (spec.edge === 'rising' ? prev === 0 && clk === 1 : prev === 1 && clk === 0)
+          ) {
+            const j = b(io.input(unit.j));
+            const k = b(io.input(unit.k));
+            if (j === 1 && k === 1) st.q[i] = st.q[i] ? 0 : 1;
+            else if (j === 1) st.q[i] = 1;
+            else if (k === 1) st.q[i] = 0;
+          }
+          st.prev[i] = clk;
+          io.drive(unit.q, st.q[i]);
+          if (unit.qn) io.drive(unit.qn, st.q[i] ? 0 : 1);
+        });
+      };
+
     case 'register':
       return (io) => {
         const st = io.state;
@@ -195,7 +223,7 @@ export function createModel(spec: ChipModelSpec): ModelFn {
             prev !== undefined &&
             (spec.edge === 'falling' ? prev === 1 && clk === 0 : prev === 0 && clk === 1)
           ) {
-            st.counts[ui] = (st.counts[ui] + 1) & 0xf;
+            st.counts[ui] = (st.counts[ui] + 1) % (unit.mod ?? 16);
           }
           st.prev[ui] = clk;
           unit.q.forEach((pin, i) => io.drive(pin, L((st.counts[ui] >> i) & 1)));
@@ -327,6 +355,78 @@ export function createModel(spec: ChipModelSpec): ModelFn {
         st.prev = clk;
         spec.q.forEach((pin, i) => io.drive(pin, i === st.index ? 1 : 0));
         io.drive(spec.cout, st.index < 5 ? 1 : 0);
+      };
+
+    case 'priority8':
+      return (io) => {
+        const eiOn = b(io.input(spec.ei)) === 0;
+        const active = spec.inputs.map((pin) => b(io.input(pin)) === 0);
+        let index = -1;
+        for (let i = active.length - 1; i >= 0; i -= 1) {
+          if (active[i]) {
+            index = i;
+            break;
+          }
+        }
+        const any = index >= 0 && eiOn;
+        const code = any ? index : 7;
+        io.drive(spec.a, any && (code & 1) === 1 ? 0 : 1);
+        io.drive(spec.b, any && (code & 2) === 2 ? 0 : 1);
+        io.drive(spec.c, any && (code & 4) === 4 ? 0 : 1);
+        io.drive(spec.gs, any ? 0 : 1);
+        io.drive(spec.eo, eiOn && !any ? 0 : 1);
+      };
+
+    case 'mux4x2':
+      return (io) => {
+        const sel = b(io.input(spec.selA)) | (b(io.input(spec.selB)) << 1);
+        for (const unit of spec.units) {
+          const on = b(io.input(unit.g)) === 0;
+          io.drive(unit.y, on ? b(io.input(unit.c[sel])) : 0);
+        }
+      };
+
+    case 'mux2x4':
+      return (io) => {
+        const sel = b(io.input(spec.sel));
+        const on = b(io.input(spec.oe)) === 0;
+        for (const unit of spec.units) {
+          const value = b(io.input(sel === 1 ? unit.b : unit.a));
+          io.drive(unit.y, on ? (spec.invert ? (value === 1 ? 0 : 1) : value) : 'z');
+        }
+      };
+
+    case 'bcdDec':
+      return (io) => {
+        const value =
+          b(io.input(spec.a)) |
+          (b(io.input(spec.b)) << 1) |
+          (b(io.input(spec.c)) << 2) |
+          (b(io.input(spec.d)) << 3);
+        spec.y.forEach((pin, i) => io.drive(pin, i === value ? 0 : 1));
+      };
+
+    case 'shift165':
+      return (io) => {
+        const st = io.state;
+        if (st.q === undefined) st.q = 0;
+        const clk = b(io.input(spec.clk));
+        if (
+          st.prev !== undefined &&
+          st.prev === 0 &&
+          clk === 1 &&
+          b(io.input(spec.clkInh)) === 0
+        ) {
+          if (b(io.input(spec.load)) === 0) {
+            st.q = spec.d.reduce<number>((acc, pin, i) => acc | (b(io.input(pin)) << i), 0);
+          } else {
+            st.q = ((st.q << 1) | b(io.input(spec.ser))) & 0xff;
+          }
+        }
+        st.prev = clk;
+        const bit = (st.q >> 7) & 1;
+        io.drive(spec.qh, L(bit));
+        if (spec.qhn) io.drive(spec.qhn, L(bit ? 0 : 1));
       };
 
     default:

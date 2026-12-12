@@ -24,13 +24,42 @@ const NEW_TYPES = new Set([
   'LDR',
   'DC_MOTOR',
   'LAMP',
+  '74LS27',
+  '74LS75',
+  '74LS173',
+  '74LS573',
+  '74LS574',
+  '74LS93',
+  '74LS148',
+  '74LS153',
+  '74LS157',
+  '74LS112',
+  '74LS165',
+  'CD4011',
+  'CD4013',
+  'CD4030',
+  '74LS90',
+  '74LS145',
+  '74LS158',
+  'CD4001',
+  'CD4023',
+  '74LS166',
+  'DIP_SWITCH',
+  'BAR_LED',
+  'RELAY_DIGITAL',
+  'MOTOR_DC',
+  'STEPPER_MOTOR',
+  'TRAFFIC_LIGHT',
+  'BUTTON_NC',
 ]);
 
 const root = resolve(import.meta.dirname, '..');
-const packSim = resolve(root, 'eda-component-svg-pack/assets/simulation/basic');
-const publicSim = resolve(root, 'public/simulation-assets/basic');
+const packSim = resolve(root, 'eda-component-svg-pack/assets/simulation');
+const publicSim = resolve(root, 'public/simulation-assets');
 const partsPath = resolve(root, 'eda-component-svg-pack/simulation/parts.json');
 const manifestPath = resolve(root, 'eda-component-svg-pack/manifest.json');
+
+const dirFor = (part: PartDef): 'chips' | 'basic' => (part.symbol === 'chip' ? 'chips' : 'basic');
 
 const esc = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -149,15 +178,18 @@ const makeSvg = (part: PartDef): string => {
   );
 };
 
-mkdirSync(packSim, { recursive: true });
-mkdirSync(publicSim, { recursive: true });
+mkdirSync(resolve(packSim, 'chips'), { recursive: true });
+mkdirSync(resolve(packSim, 'basic'), { recursive: true });
+mkdirSync(resolve(publicSim, 'chips'), { recursive: true });
+mkdirSync(resolve(publicSim, 'basic'), { recursive: true });
 
 const added = PARTS.filter((part) => NEW_TYPES.has(part.type));
 for (const part of added) {
-  const file = `${packSim}/${part.type.toLowerCase()}.svg`;
+  const dir = dirFor(part);
+  const file = `${packSim}/${dir}/${part.type.toLowerCase()}.svg`;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, makeSvg(part), 'utf8');
-  copyFileSync(file, `${publicSim}/${part.type.toLowerCase()}.svg`);
+  copyFileSync(file, `${publicSim}/${dir}/${part.type.toLowerCase()}.svg`);
 }
 
 const contract = JSON.parse(readFileSync(partsPath, 'utf8')) as {
@@ -182,8 +214,8 @@ for (const part of added) {
     name: part.name,
     subtitle: part.subtitle,
     symbol: part.symbol,
-    file: `assets/simulation/basic/${part.type.toLowerCase()}.svg`,
-    public: `/simulation-assets/basic/${part.type.toLowerCase()}.svg`,
+    file: `assets/simulation/${dirFor(part)}/${part.type.toLowerCase()}.svg`,
+    public: `/simulation-assets/${dirFor(part)}/${part.type.toLowerCase()}.svg`,
     width: part.width,
     height: part.height,
     pin_count: part.pins.length,

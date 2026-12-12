@@ -14162,6 +14162,3433 @@
           "kind": "passive"
         }
       ]
+    },
+    {
+      "type": "74LS27",
+      "name": "74LS27",
+      "subtitle": "三组三输入或非门",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls27.svg",
+      "public": "/simulation-assets/chips/74ls27.svg",
+      "width": 150,
+      "height": 208,
+      "pin_count": 14,
+      "pins": [
+        {
+          "id": "1A",
+          "name": "1A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1B",
+          "name": "1B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2A",
+          "name": "2A",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2B",
+          "name": "2B",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2C",
+          "name": "2C",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "14",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "1C",
+          "name": "1C",
+          "number": "13",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "12",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3C",
+          "name": "3C",
+          "number": "11",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3B",
+          "name": "3B",
+          "number": "10",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3A",
+          "name": "3A",
+          "number": "9",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Y",
+          "name": "3Y",
+          "number": "8",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "74LS75",
+      "name": "74LS75",
+      "subtitle": "四位锁存器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls75.svg",
+      "public": "/simulation-assets/chips/74ls75.svg",
+      "width": 150,
+      "height": 208,
+      "pin_count": 14,
+      "pins": [
+        {
+          "id": "1Q",
+          "name": "1Q",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "1D",
+          "name": "1D",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2D",
+          "name": "2D",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Q",
+          "name": "2Q",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "NC7",
+          "name": "NC",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "14",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "4Q",
+          "name": "4Q",
+          "number": "13",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "4D",
+          "name": "4D",
+          "number": "12",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3D",
+          "name": "3D",
+          "number": "11",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Q",
+          "name": "3Q",
+          "number": "10",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "NC14",
+          "name": "NC",
+          "number": "9",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC15",
+          "name": "NC",
+          "number": "8",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "74LS173",
+      "name": "74LS173",
+      "subtitle": "四位三态寄存器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls173.svg",
+      "public": "/simulation-assets/chips/74ls173.svg",
+      "width": 150,
+      "height": 232,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "1Q",
+          "name": "1Q",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "2Q",
+          "name": "2Q",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "1D",
+          "name": "1D",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2D",
+          "name": "2D",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "CLK",
+          "name": "CLK",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OE1",
+          "name": "OE1",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OE2",
+          "name": "OE2",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "8",
+          "x": 0,
+          "y": 208,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "16",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "MR",
+          "name": "MR",
+          "number": "15",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4Q",
+          "name": "4Q",
+          "number": "14",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3Q",
+          "name": "3Q",
+          "number": "13",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "4D",
+          "name": "4D",
+          "number": "12",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3D",
+          "name": "3D",
+          "number": "11",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "NC15",
+          "name": "NC",
+          "number": "10",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC16",
+          "name": "NC",
+          "number": "9",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "74LS573",
+      "name": "74LS573",
+      "subtitle": "八位透明锁存器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls573.svg",
+      "public": "/simulation-assets/chips/74ls573.svg",
+      "width": 150,
+      "height": 304,
+      "pin_count": 20,
+      "pins": [
+        {
+          "id": "D0",
+          "name": "D0",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D1",
+          "name": "D1",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D2",
+          "name": "D2",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D3",
+          "name": "D3",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D4",
+          "name": "D4",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D5",
+          "name": "D5",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D6",
+          "name": "D6",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D7",
+          "name": "D7",
+          "number": "8",
+          "x": 0,
+          "y": 208,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "9",
+          "x": 0,
+          "y": 232,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "20",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "LE",
+          "name": "LE",
+          "number": "19",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "OE",
+          "name": "OE",
+          "number": "18",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "Q7",
+          "name": "Q7",
+          "number": "17",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q6",
+          "name": "Q6",
+          "number": "16",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q5",
+          "name": "Q5",
+          "number": "15",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q4",
+          "name": "Q4",
+          "number": "14",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q3",
+          "name": "Q3",
+          "number": "13",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q2",
+          "name": "Q2",
+          "number": "12",
+          "x": 150,
+          "y": 232,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q1",
+          "name": "Q1",
+          "number": "11",
+          "x": 150,
+          "y": 256,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q0",
+          "name": "Q0",
+          "number": "10",
+          "x": 150,
+          "y": 280,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "74LS574",
+      "name": "74LS574",
+      "subtitle": "八位 D 触发器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls574.svg",
+      "public": "/simulation-assets/chips/74ls574.svg",
+      "width": 150,
+      "height": 304,
+      "pin_count": 20,
+      "pins": [
+        {
+          "id": "D0",
+          "name": "D0",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D1",
+          "name": "D1",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D2",
+          "name": "D2",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D3",
+          "name": "D3",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D4",
+          "name": "D4",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D5",
+          "name": "D5",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D6",
+          "name": "D6",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D7",
+          "name": "D7",
+          "number": "8",
+          "x": 0,
+          "y": 208,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "9",
+          "x": 0,
+          "y": 232,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "20",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "OE",
+          "name": "OE",
+          "number": "19",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "CLK",
+          "name": "CLK",
+          "number": "18",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "Q7",
+          "name": "Q7",
+          "number": "17",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q6",
+          "name": "Q6",
+          "number": "16",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q5",
+          "name": "Q5",
+          "number": "15",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q4",
+          "name": "Q4",
+          "number": "14",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q3",
+          "name": "Q3",
+          "number": "13",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q2",
+          "name": "Q2",
+          "number": "12",
+          "x": 150,
+          "y": 232,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q1",
+          "name": "Q1",
+          "number": "11",
+          "x": 150,
+          "y": 256,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "Q0",
+          "name": "Q0",
+          "number": "10",
+          "x": 150,
+          "y": 280,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "74LS93",
+      "name": "74LS93",
+      "subtitle": "四位二进制计数器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls93.svg",
+      "public": "/simulation-assets/chips/74ls93.svg",
+      "width": 150,
+      "height": 184,
+      "pin_count": 12,
+      "pins": [
+        {
+          "id": "CLK",
+          "name": "CLK",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Q0",
+          "name": "Q0",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "Q1",
+          "name": "Q1",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "Q2",
+          "name": "Q2",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "Q3",
+          "name": "Q3",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "12",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "CLR",
+          "name": "CLR",
+          "number": "11",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "NC12",
+          "name": "NC",
+          "number": "10",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC13",
+          "name": "NC",
+          "number": "9",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC14",
+          "name": "NC",
+          "number": "8",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC15",
+          "name": "NC",
+          "number": "7",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "74LS148",
+      "name": "74LS148",
+      "subtitle": "8 线－3 线优先编码器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls148.svg",
+      "public": "/simulation-assets/chips/74ls148.svg",
+      "width": 150,
+      "height": 256,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "I0",
+          "name": "I0",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "I1",
+          "name": "I1",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "I2",
+          "name": "I2",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "I3",
+          "name": "I3",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "I4",
+          "name": "I4",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "I5",
+          "name": "I5",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "I6",
+          "name": "I6",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "I7",
+          "name": "I7",
+          "number": "8",
+          "x": 0,
+          "y": 208,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "9",
+          "x": 0,
+          "y": 232,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "16",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "EO",
+          "name": "EO",
+          "number": "15",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "GS",
+          "name": "GS",
+          "number": "14",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "A2",
+          "name": "A2",
+          "number": "13",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "A1",
+          "name": "A1",
+          "number": "12",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "A0",
+          "name": "A0",
+          "number": "11",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "EI",
+          "name": "EI",
+          "number": "10",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "74LS153",
+      "name": "74LS153",
+      "subtitle": "双 4 选 1 数据选择器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls153.svg",
+      "public": "/simulation-assets/chips/74ls153.svg",
+      "width": 150,
+      "height": 256,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "1G",
+          "name": "1G",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1C0",
+          "name": "1C0",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1C1",
+          "name": "1C1",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1C2",
+          "name": "1C2",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1C3",
+          "name": "1C3",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "16",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "15",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "2C3",
+          "name": "2C3",
+          "number": "14",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2C2",
+          "name": "2C2",
+          "number": "13",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2C1",
+          "name": "2C1",
+          "number": "12",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2C0",
+          "name": "2C0",
+          "number": "11",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2G",
+          "name": "2G",
+          "number": "10",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "number": "9",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "A",
+          "name": "A",
+          "number": "8",
+          "x": 150,
+          "y": 232,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "74LS157",
+      "name": "74LS157",
+      "subtitle": "四组 2 选 1 数据选择器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls157.svg",
+      "public": "/simulation-assets/chips/74ls157.svg",
+      "width": 150,
+      "height": 256,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "1A",
+          "name": "1A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1B",
+          "name": "1B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "2A",
+          "name": "2A",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2B",
+          "name": "2B",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "16",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "4Y",
+          "name": "4Y",
+          "number": "15",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "4B",
+          "name": "4B",
+          "number": "14",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4A",
+          "name": "4A",
+          "number": "13",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Y",
+          "name": "3Y",
+          "number": "12",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3B",
+          "name": "3B",
+          "number": "11",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3A",
+          "name": "3A",
+          "number": "10",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "S",
+          "name": "S",
+          "number": "9",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "number": "8",
+          "x": 150,
+          "y": 232,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "74LS112",
+      "name": "74LS112",
+      "subtitle": "双 J-K 负沿触发器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls112.svg",
+      "public": "/simulation-assets/chips/74ls112.svg",
+      "width": 150,
+      "height": 232,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "1CLK",
+          "name": "1CLK",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1K",
+          "name": "1K",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1J",
+          "name": "1J",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1PRE",
+          "name": "1PRE",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1CLR",
+          "name": "1CLR",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1Q",
+          "name": "1Q",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "1QN",
+          "name": "1QN",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "8",
+          "x": 0,
+          "y": 208,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "16",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "2QN",
+          "name": "2QN",
+          "number": "15",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "2Q",
+          "name": "2Q",
+          "number": "14",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "2CLR",
+          "name": "2CLR",
+          "number": "13",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2PRE",
+          "name": "2PRE",
+          "number": "12",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2J",
+          "name": "2J",
+          "number": "11",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2K",
+          "name": "2K",
+          "number": "10",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2CLK",
+          "name": "2CLK",
+          "number": "9",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "74LS165",
+      "name": "74LS165",
+      "subtitle": "八位并行输入移位寄存器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls165.svg",
+      "public": "/simulation-assets/chips/74ls165.svg",
+      "width": 150,
+      "height": 256,
+      "pin_count": 17,
+      "pins": [
+        {
+          "id": "SH/LD",
+          "name": "SH/LD",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "CLK",
+          "name": "CLK",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "CLK INH",
+          "name": "CLK INH",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "SER",
+          "name": "SER",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "A",
+          "name": "A",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D",
+          "name": "D",
+          "number": "8",
+          "x": 0,
+          "y": 208,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "9",
+          "x": 0,
+          "y": 232,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "17",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "H",
+          "name": "H",
+          "number": "16",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "number": "15",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "F",
+          "name": "F",
+          "number": "14",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "number": "13",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "QH",
+          "name": "QH",
+          "number": "12",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "QHN",
+          "name": "QHN",
+          "number": "11",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "NC15",
+          "name": "NC",
+          "number": "10",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "CD4011",
+      "name": "CD4011",
+      "subtitle": "四组二输入与非门（CMOS）",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/cd4011.svg",
+      "public": "/simulation-assets/chips/cd4011.svg",
+      "width": 150,
+      "height": 208,
+      "pin_count": 14,
+      "pins": [
+        {
+          "id": "1A",
+          "name": "1A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1B",
+          "name": "1B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "2A",
+          "name": "2A",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2B",
+          "name": "2B",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "14",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "4B",
+          "name": "4B",
+          "number": "13",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4A",
+          "name": "4A",
+          "number": "12",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4Y",
+          "name": "4Y",
+          "number": "11",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3B",
+          "name": "3B",
+          "number": "10",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3A",
+          "name": "3A",
+          "number": "9",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Y",
+          "name": "3Y",
+          "number": "8",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "CD4013",
+      "name": "CD4013",
+      "subtitle": "双 D 触发器（CMOS）",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/cd4013.svg",
+      "public": "/simulation-assets/chips/cd4013.svg",
+      "width": 150,
+      "height": 208,
+      "pin_count": 14,
+      "pins": [
+        {
+          "id": "1Q",
+          "name": "1Q",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "1QN",
+          "name": "1QN",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "1CLK",
+          "name": "1CLK",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1D",
+          "name": "1D",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1SET",
+          "name": "1SET",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1RESET",
+          "name": "1RESET",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "14",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "2RESET",
+          "name": "2RESET",
+          "number": "13",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2SET",
+          "name": "2SET",
+          "number": "12",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2D",
+          "name": "2D",
+          "number": "11",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2CLK",
+          "name": "2CLK",
+          "number": "10",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "2QN",
+          "name": "2QN",
+          "number": "9",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "2Q",
+          "name": "2Q",
+          "number": "8",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "CD4030",
+      "name": "CD4030",
+      "subtitle": "四组二输入异或门（CMOS）",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/cd4030.svg",
+      "public": "/simulation-assets/chips/cd4030.svg",
+      "width": 150,
+      "height": 208,
+      "pin_count": 14,
+      "pins": [
+        {
+          "id": "1A",
+          "name": "1A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1B",
+          "name": "1B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "2A",
+          "name": "2A",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2B",
+          "name": "2B",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "14",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "4B",
+          "name": "4B",
+          "number": "13",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4A",
+          "name": "4A",
+          "number": "12",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4Y",
+          "name": "4Y",
+          "number": "11",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3B",
+          "name": "3B",
+          "number": "10",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3A",
+          "name": "3A",
+          "number": "9",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Y",
+          "name": "3Y",
+          "number": "8",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "74LS90",
+      "name": "74LS90",
+      "subtitle": "十进制计数器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls90.svg",
+      "public": "/simulation-assets/chips/74ls90.svg",
+      "width": 150,
+      "height": 184,
+      "pin_count": 12,
+      "pins": [
+        {
+          "id": "CLK",
+          "name": "CLK",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Q0",
+          "name": "Q0",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "Q1",
+          "name": "Q1",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "Q2",
+          "name": "Q2",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "Q3",
+          "name": "Q3",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "12",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "CLR",
+          "name": "CLR",
+          "number": "11",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "NC12",
+          "name": "NC",
+          "number": "10",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC13",
+          "name": "NC",
+          "number": "9",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC14",
+          "name": "NC",
+          "number": "8",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC15",
+          "name": "NC",
+          "number": "7",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "74LS145",
+      "name": "74LS145",
+      "subtitle": "BCD－十进制译码器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls145.svg",
+      "public": "/simulation-assets/chips/74ls145.svg",
+      "width": 150,
+      "height": 304,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D",
+          "name": "D",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "16",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "0",
+          "name": "0",
+          "number": "15",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "1",
+          "name": "1",
+          "number": "14",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "number": "13",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3",
+          "name": "3",
+          "number": "12",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "4",
+          "name": "4",
+          "number": "11",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "5",
+          "name": "5",
+          "number": "10",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "6",
+          "name": "6",
+          "number": "9",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "7",
+          "name": "7",
+          "number": "8",
+          "x": 150,
+          "y": 232,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "8",
+          "name": "8",
+          "number": "7",
+          "x": 150,
+          "y": 256,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "9",
+          "name": "9",
+          "number": "6",
+          "x": 150,
+          "y": 280,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "74LS158",
+      "name": "74LS158",
+      "subtitle": "四组 2 选 1 反相输出",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls158.svg",
+      "public": "/simulation-assets/chips/74ls158.svg",
+      "width": 150,
+      "height": 256,
+      "pin_count": 16,
+      "pins": [
+        {
+          "id": "1A",
+          "name": "1A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1B",
+          "name": "1B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "2A",
+          "name": "2A",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2B",
+          "name": "2B",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "16",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "4Y",
+          "name": "4Y",
+          "number": "15",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "4B",
+          "name": "4B",
+          "number": "14",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4A",
+          "name": "4A",
+          "number": "13",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Y",
+          "name": "3Y",
+          "number": "12",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3B",
+          "name": "3B",
+          "number": "11",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3A",
+          "name": "3A",
+          "number": "10",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "S",
+          "name": "S",
+          "number": "9",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "number": "8",
+          "x": 150,
+          "y": 232,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "CD4001",
+      "name": "CD4001",
+      "subtitle": "四组二输入或非门（CMOS）",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/cd4001.svg",
+      "public": "/simulation-assets/chips/cd4001.svg",
+      "width": 150,
+      "height": 208,
+      "pin_count": 14,
+      "pins": [
+        {
+          "id": "1A",
+          "name": "1A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1B",
+          "name": "1B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "2A",
+          "name": "2A",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2B",
+          "name": "2B",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "14",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "4B",
+          "name": "4B",
+          "number": "13",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4A",
+          "name": "4A",
+          "number": "12",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "4Y",
+          "name": "4Y",
+          "number": "11",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3B",
+          "name": "3B",
+          "number": "10",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3A",
+          "name": "3A",
+          "number": "9",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Y",
+          "name": "3Y",
+          "number": "8",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "CD4023",
+      "name": "CD4023",
+      "subtitle": "三组三输入与非门（CMOS）",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/cd4023.svg",
+      "public": "/simulation-assets/chips/cd4023.svg",
+      "width": 150,
+      "height": 208,
+      "pin_count": 14,
+      "pins": [
+        {
+          "id": "1A",
+          "name": "1A",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "1B",
+          "name": "1B",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2A",
+          "name": "2A",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2B",
+          "name": "2B",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2C",
+          "name": "2C",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "2Y",
+          "name": "2Y",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "14",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "1C",
+          "name": "1C",
+          "number": "13",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "1Y",
+          "name": "1Y",
+          "number": "12",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "3C",
+          "name": "3C",
+          "number": "11",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3B",
+          "name": "3B",
+          "number": "10",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3A",
+          "name": "3A",
+          "number": "9",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "3Y",
+          "name": "3Y",
+          "number": "8",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
+    },
+    {
+      "type": "74LS166",
+      "name": "74LS166",
+      "subtitle": "八位并行输入移位寄存器",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/74ls166.svg",
+      "public": "/simulation-assets/chips/74ls166.svg",
+      "width": 150,
+      "height": 256,
+      "pin_count": 17,
+      "pins": [
+        {
+          "id": "SH/LD",
+          "name": "SH/LD",
+          "number": "1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "CLK",
+          "name": "CLK",
+          "number": "2",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "CLK INH",
+          "name": "CLK INH",
+          "number": "3",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "SER",
+          "name": "SER",
+          "number": "4",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "A",
+          "name": "A",
+          "number": "5",
+          "x": 0,
+          "y": 136,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "number": "6",
+          "x": 0,
+          "y": 160,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "number": "7",
+          "x": 0,
+          "y": 184,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D",
+          "name": "D",
+          "number": "8",
+          "x": 0,
+          "y": 208,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "number": "9",
+          "x": 0,
+          "y": 232,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "number": "17",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power"
+        },
+        {
+          "id": "H",
+          "name": "H",
+          "number": "16",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "number": "15",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "F",
+          "name": "F",
+          "number": "14",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "number": "13",
+          "x": 150,
+          "y": 136,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "QH",
+          "name": "QH",
+          "number": "12",
+          "x": 150,
+          "y": 160,
+          "dir": "right",
+          "kind": "output"
+        },
+        {
+          "id": "NC14",
+          "name": "NC",
+          "number": "11",
+          "x": 150,
+          "y": 184,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC15",
+          "name": "NC",
+          "number": "10",
+          "x": 150,
+          "y": 208,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "DIP_SWITCH",
+      "name": "8 位 DIP 开关",
+      "subtitle": "拨码开关",
+      "symbol": "dipswitch",
+      "file": "assets/simulation/basic/dip_switch.svg",
+      "public": "/simulation-assets/basic/dip_switch.svg",
+      "width": 110,
+      "height": 120,
+      "pin_count": 9,
+      "pins": [
+        {
+          "id": "OUT1",
+          "name": "OUT1",
+          "x": 0,
+          "y": 15,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "OUT2",
+          "name": "OUT2",
+          "x": 0,
+          "y": 28,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "OUT3",
+          "name": "OUT3",
+          "x": 0,
+          "y": 41,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "OUT4",
+          "name": "OUT4",
+          "x": 0,
+          "y": 54,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "OUT5",
+          "name": "OUT5",
+          "x": 0,
+          "y": 67,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "OUT6",
+          "name": "OUT6",
+          "x": 0,
+          "y": 80,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "OUT7",
+          "name": "OUT7",
+          "x": 0,
+          "y": 93,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "OUT8",
+          "name": "OUT8",
+          "x": 0,
+          "y": 106,
+          "dir": "left",
+          "kind": "output"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 110,
+          "y": 60,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "BAR_LED",
+      "name": "10 段 LED 排",
+      "subtitle": "条形电平指示",
+      "symbol": "barled",
+      "file": "assets/simulation/basic/bar_led.svg",
+      "public": "/simulation-assets/basic/bar_led.svg",
+      "width": 70,
+      "height": 190,
+      "pin_count": 11,
+      "pins": [
+        {
+          "id": "IN1",
+          "name": "IN1",
+          "x": 0,
+          "y": 15,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN2",
+          "name": "IN2",
+          "x": 0,
+          "y": 32,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN3",
+          "name": "IN3",
+          "x": 0,
+          "y": 49,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN4",
+          "name": "IN4",
+          "x": 0,
+          "y": 66,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN5",
+          "name": "IN5",
+          "x": 0,
+          "y": 83,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN6",
+          "name": "IN6",
+          "x": 0,
+          "y": 100,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN7",
+          "name": "IN7",
+          "x": 0,
+          "y": 117,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN8",
+          "name": "IN8",
+          "x": 0,
+          "y": 134,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN9",
+          "name": "IN9",
+          "x": 0,
+          "y": 151,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "IN10",
+          "name": "IN10",
+          "x": 0,
+          "y": 168,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 70,
+          "y": 95,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "RELAY_DIGITAL",
+      "name": "继电器模块",
+      "subtitle": "数字输入 / 干接点",
+      "symbol": "relay",
+      "file": "assets/simulation/basic/relay_digital.svg",
+      "public": "/simulation-assets/basic/relay_digital.svg",
+      "width": 110,
+      "height": 90,
+      "pin_count": 5,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 65,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "COM",
+          "name": "COM",
+          "x": 110,
+          "y": 15,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NO",
+          "name": "NO",
+          "x": 110,
+          "y": 45,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC",
+          "name": "NC",
+          "x": 110,
+          "y": 75,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "MOTOR_DC",
+      "name": "直流电机",
+      "subtitle": "数字通断驱动",
+      "symbol": "motor",
+      "file": "assets/simulation/basic/motor_dc.svg",
+      "public": "/simulation-assets/basic/motor_dc.svg",
+      "width": 96,
+      "height": 70,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "M+",
+          "name": "M+",
+          "x": 0,
+          "y": 35,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "M-",
+          "name": "M-",
+          "x": 96,
+          "y": 35,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "STEPPER_MOTOR",
+      "name": "步进电机",
+      "subtitle": "四相 / ULN2003",
+      "symbol": "stepper",
+      "file": "assets/simulation/basic/stepper_motor.svg",
+      "public": "/simulation-assets/basic/stepper_motor.svg",
+      "width": 110,
+      "height": 110,
+      "pin_count": 5,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 43,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "x": 0,
+          "y": 66,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "D",
+          "name": "D",
+          "x": 0,
+          "y": 89,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 110,
+          "y": 55,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "TRAFFIC_LIGHT",
+      "name": "交通灯",
+      "subtitle": "红 / 黄 / 绿",
+      "symbol": "trafficlight",
+      "file": "assets/simulation/basic/traffic_light.svg",
+      "public": "/simulation-assets/basic/traffic_light.svg",
+      "width": 70,
+      "height": 140,
+      "pin_count": 4,
+      "pins": [
+        {
+          "id": "R",
+          "name": "R",
+          "x": 0,
+          "y": 25,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "x": 0,
+          "y": 60,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "G",
+          "name": "G",
+          "x": 0,
+          "y": 95,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 70,
+          "y": 70,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "BUTTON_NC",
+      "name": "常闭按键",
+      "subtitle": "按下断开",
+      "symbol": "switch",
+      "file": "assets/simulation/basic/button_nc.svg",
+      "public": "/simulation-assets/basic/button_nc.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "output"
+        }
+      ]
     }
   ]
 }

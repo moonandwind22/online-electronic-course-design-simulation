@@ -29,6 +29,7 @@ interface UiState {
   canvasSize: { width: number; height: number };
   panelSizes: Record<PanelKey, number>;
   panelCollapsed: Record<PanelKey, boolean>;
+  drawer: PanelKey | null;
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
   setPaletteQuery: (q: string) => void;
@@ -47,6 +48,7 @@ interface UiState {
   setCanvasSize: (size: { width: number; height: number }) => void;
   setPanelSize: (panel: PanelKey, size: number) => void;
   togglePanel: (panel: PanelKey, collapsed?: boolean) => void;
+  setDrawer: (panel: PanelKey | null) => void;
 }
 
 let toastSeq = 0;
@@ -69,6 +71,7 @@ export const useUiStore = create<UiState>()((set) => ({
   canvasSize: { width: 900, height: 560 },
   panelSizes: { palette: 264, inspector: 316, dock: 236 },
   panelCollapsed: { palette: false, inspector: false, dock: false },
+  drawer: null,
 
   toggleTheme: () =>
     set((s) => {
@@ -102,6 +105,8 @@ export const useUiStore = create<UiState>()((set) => ({
         [panel]: collapsed === undefined ? !s.panelCollapsed[panel] : collapsed,
       },
     })),
+
+  setDrawer: (drawer) => set({ drawer }),
 
   showToast: (message, level = 'info') => {
     toastSeq += 1;

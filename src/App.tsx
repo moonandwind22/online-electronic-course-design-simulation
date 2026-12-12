@@ -6,6 +6,9 @@ import {
   Home,
   Keyboard,
   Moon,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
   Pause,
   Play,
   RotateCcw,
@@ -70,6 +73,9 @@ export default function App() {
   const showToast = useUiStore((s) => s.showToast);
   const panelSizes = useUiStore((s) => s.panelSizes);
   const panelCollapsed = useUiStore((s) => s.panelCollapsed);
+  const drawer = useUiStore((s) => s.drawer);
+  const setDrawer = useUiStore((s) => s.setDrawer);
+  const togglePanel = useUiStore((s) => s.togglePanel);
 
   useSimulation();
   useBuzzerAudio();
@@ -114,6 +120,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Esc') {
+        useUiStore.getState().setDrawer(null);
         window.dispatchEvent(new Event('ecs:cancel-wire'));
         useCircuitStore.getState().setTool('select');
         return;
@@ -245,6 +252,7 @@ export default function App() {
     panelCollapsed.palette ? 'is-palette-collapsed' : '',
     panelCollapsed.inspector ? 'is-inspector-collapsed' : '',
     panelCollapsed.dock ? 'is-dock-collapsed' : '',
+    drawer ? `is-drawer-${drawer}` : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -374,6 +382,39 @@ export default function App() {
       <InspectorPanel netlist={netlist} checks={checks} />
       <DockPanel netlist={netlist} checks={checks} />
       <PanelResizeHandles />
+      {drawer && <div className="drawer-scrim" onClick={() => setDrawer(null)} />}
+      <div className="mobile-panel-buttons" role="toolbar" aria-label="面板">
+        <button
+          className="mpb mpb-palette"
+          onClick={() => {
+            togglePanel('palette', false);
+            setDrawer(drawer === 'palette' ? null : 'palette');
+          }}
+          title="器件库"
+        >
+          <PanelLeft className="icon" /> 器件库
+        </button>
+        <button
+          className="mpb mpb-inspector"
+          onClick={() => {
+            togglePanel('inspector', false);
+            setDrawer(drawer === 'inspector' ? null : 'inspector');
+          }}
+          title="检查器"
+        >
+          <PanelRight className="icon" /> 检查器
+        </button>
+        <button
+          className="mpb mpb-dock"
+          onClick={() => {
+            togglePanel('dock', false);
+            setDrawer(drawer === 'dock' ? null : 'dock');
+          }}
+          title="底坞"
+        >
+          <PanelBottom className="icon" /> 底坞
+        </button>
+      </div>
 
       <footer className="app-statusbar">
         <div className="status-left">

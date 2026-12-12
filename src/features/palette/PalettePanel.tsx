@@ -119,9 +119,22 @@ export function PalettePanel() {
             <div className="part-grid">
               {list.map((part) => {
                 const small = partSvgAssets(part.type)?.small;
-                const nativeThumb = ['mosfet', 'pmos', 'scr', 'pulse', 'acsource', 'lcd', 'keypad'].includes(
-                  part.symbol,
-                );
+                const nativeThumb = [
+                  'mosfet',
+                  'pmos',
+                  'scr',
+                  'pulse',
+                  'acsource',
+                  'lcd',
+                  'keypad',
+                  'bjt',
+                  'motor',
+                  'dipswitch',
+                  'barled',
+                  'relay',
+                  'stepper',
+                  'trafficlight',
+                ].includes(part.symbol);
                 const sim = small || nativeThumb ? undefined : simulationSymbol(part.type);
                 return (
                   <button key={part.type} className="part-card" onClick={() => place(part)} title={part.description}>
@@ -282,6 +295,52 @@ function PartThumb({ symbol }: { symbol: PartSymbol }) {
           <path d="M3 14h8M33 14h8" fill="none" stroke="currentColor" strokeWidth="1.3" />
           <circle cx="22" cy="14" r="9" fill="none" stroke="currentColor" strokeWidth="1.3" />
           <text x="22" y="18" textAnchor="middle" fontSize="10" fill="currentColor">M</text>
+        </svg>
+      );
+    case 'dipswitch':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <rect x="9" y="3" width="26" height="22" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          {Array.from({ length: 4 }).map((_, i) => (
+            <g key={i}>
+              <rect x="13" y={6 + i * 5} width="18" height="3" rx="1" fill="none" stroke="currentColor" strokeWidth="0.8" />
+              <rect x={i % 2 ? 21 : 15} y={7 + i * 5} width="8" height="1.6" fill="currentColor" />
+            </g>
+          ))}
+        </svg>
+      );
+    case 'barled':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <rect x="16" y="2" width="12" height="24" rx="2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <rect key={i} x="19" y={5 + i * 4.4} width="6" height="2.4" fill="currentColor" />
+          ))}
+        </svg>
+      );
+    case 'relay':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <rect x="5" y="5" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M23 9h12M23 19h12M35 9v3" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M27 19l7-6" fill="none" stroke="currentColor" strokeWidth="1.1" />
+        </svg>
+      );
+    case 'stepper':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <circle cx="22" cy="14" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="22" cy="14" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.1" />
+          <path d="M22 14l6-4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      );
+    case 'trafficlight':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <rect x="16" y="2" width="12" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="22" cy="8" r="2.6" fill="currentColor" />
+          <circle cx="22" cy="14" r="2.6" fill="none" stroke="currentColor" strokeWidth="1" />
+          <circle cx="22" cy="20" r="2.6" fill="none" stroke="currentColor" strokeWidth="1" />
         </svg>
       );
     case 'mosfet':

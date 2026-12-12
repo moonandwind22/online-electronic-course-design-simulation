@@ -203,6 +203,254 @@ export function buildDigitalMusicBoxExample(): CircuitDoc {
   );
 }
 
+export function buildDigitalGatesExample(): CircuitDoc {
+  const sw1 = comp('SW1', 'LOGIC_SWITCH', 120, 180, 'SW1', {}, { state: { closed: false } });
+  const sw2 = comp('SW2', 'LOGIC_SWITCH', 120, 280, 'SW2', {}, { state: { closed: false } });
+  const u1 = comp('U1', '74LS00', 380, 200, 'U1');
+  const r1 = comp('R1', 'RESISTOR', 640, 200, 'R1', { resistance: 330 });
+  const led = comp('LED1', 'LED', 800, 200, 'LED1', { color: 'red' });
+  const vcc = comp('VCC1', 'VCC', 620, 80, 'VCC1');
+  const gnd = comp('GND1', 'GND', 900, 320, 'GND1');
+
+  const links: LinkSpec[] = [
+    stub(sw1, 'OUT', 'A'),
+    stub(sw2, 'OUT', 'B'),
+    stub(u1, '1A', 'A'),
+    stub(u1, '1B', 'B'),
+    stub(u1, '1Y', 'Y'),
+    stub(u1, 'VCC', 'VCC'),
+    stub(u1, 'GND', 'GND'),
+    stub(vcc, '1', 'VCC'),
+    stub(gnd, '1', 'GND'),
+    stub(led, 'A', 'Y'),
+    stub(led, 'K', 'LK'),
+    stub(r1, '1', 'LK'),
+    stub(r1, '2', 'GND'),
+  ];
+
+  const doc = createDoc(
+    'demo-digital-gates',
+    'digital',
+    '74LS00 基本门电路',
+    '两个逻辑开关接到 74LS00 的 1A/1B，输出 1Y 经 330Ω 限流电阻点亮 LED。运行后双击开关（或按键盘 1/2）观察与非门真值表：只有两个输入都为高时 LED 熄灭。',
+    [sw1, sw2, u1, r1, led, vcc, gnd],
+    links,
+    { x: 60, y: 40, zoom: 0.9 },
+  );
+  return doc;
+}
+
+export function buildDigital138Example(): CircuitDoc {
+  const a = comp('SWA', 'LOGIC_SWITCH', 100, 140, 'SWA', {}, { state: { closed: false } });
+  const b = comp('SWB', 'LOGIC_SWITCH', 100, 240, 'SWB', {}, { state: { closed: false } });
+  const c = comp('SWC', 'LOGIC_SWITCH', 100, 340, 'SWC', {}, { state: { closed: false } });
+  const u1 = comp('U1', '74LS138', 360, 200, 'U1');
+  const vcc = comp('VCC1', 'VCC', 300, 60, 'VCC1');
+  const gnd = comp('GND1', 'GND', 300, 500, 'GND1');
+  const components = [a, b, c, u1, vcc, gnd];
+  const links: LinkSpec[] = [
+    stub(a, 'OUT', 'A'),
+    stub(b, 'OUT', 'B'),
+    stub(c, 'OUT', 'C'),
+    stub(u1, 'A', 'A'),
+    stub(u1, 'B', 'B'),
+    stub(u1, 'C', 'C'),
+    stub(u1, 'G1', 'VCC'),
+    stub(u1, 'G2A', 'GND'),
+    stub(u1, 'G2B', 'GND'),
+    stub(u1, 'VCC', 'VCC'),
+    stub(u1, 'GND', 'GND'),
+    stub(vcc, '1', 'VCC'),
+    stub(gnd, '1', 'GND'),
+  ];
+  for (let i = 0; i < 8; i += 1) {
+    const r = comp(`R${i + 1}`, 'RESISTOR', 620, 100 + i * 60, `R${i + 1}`, { resistance: 330 });
+    const led = comp(`LED${i + 1}`, 'LED', 800, 100 + i * 60, `LED${i + 1}`, { color: i % 2 ? 'green' : 'red' });
+    components.push(r, led);
+    links.push(stub(u1, `Y${i}`, `Y${i}`));
+    links.push(stub(r, '1', 'VCC'));
+    links.push(stub(r, '2', `L${i}`));
+    links.push(stub(led, 'A', `L${i}`));
+    links.push(stub(led, 'K', `Y${i}`));
+  }
+
+  return createDoc(
+    'demo-digital-138',
+    'digital',
+    '74LS138 译码器驱动 LED',
+    '三个逻辑开关组成 3 位地址，74LS138 输出低有效的 Y0–Y7，分别经 330Ω 电阻点亮 8 只 LED。运行后切换地址，观察唯一被选中的输出把对应 LED 点亮。',
+    components,
+    links,
+    { x: 40, y: 20, zoom: 0.75 },
+  );
+}
+
+export function buildDigitalTrafficExample(): CircuitDoc {
+  const clk = comp('CLK1', 'CLOCK', 100, 300, 'CLK1', { freq: 1 });
+  const u1 = comp('U1', '74LS74', 300, 260, 'U1');
+  const u2 = comp('U2', '74LS160', 500, 260, 'U2');
+  const u3 = comp('U3', '74LS00', 500, 520, 'U3');
+  const u4 = comp('U4', '74LS138', 760, 260, 'U4');
+  const vcc = comp('VCC1', 'VCC', 280, 100, 'VCC1');
+  const gnd = comp('GND1', 'GND', 940, 620, 'GND1');
+  const components = [clk, u1, u2, u3, u4, vcc, gnd];
+  const links: LinkSpec[] = [
+    stub(clk, 'OUT', 'CLK'),
+    stub(clk, 'GND', 'GND'),
+    stub(u1, '1CLK', 'CLK'),
+    stub(u1, '1D', 'NQ'),
+    stub(u1, '1Q', 'DIV'),
+    stub(u1, '1QN', 'NQ'),
+    stub(u1, '1CLR', 'VCC'),
+    stub(u1, '1PRE', 'VCC'),
+    stub(u1, 'VCC', 'VCC'),
+    stub(u1, 'GND', 'GND'),
+    stub(u2, 'CLK', 'DIV'),
+    stub(u2, 'CLR', 'CLR'),
+    stub(u2, 'LOAD', 'VCC'),
+    stub(u2, 'ENP', 'VCC'),
+    stub(u2, 'ENT', 'VCC'),
+    stub(u2, 'A', 'GND'),
+    stub(u2, 'B', 'GND'),
+    stub(u2, 'C', 'GND'),
+    stub(u2, 'D', 'GND'),
+    stub(u2, 'QA', 'QA'),
+    stub(u2, 'QB', 'QB'),
+    stub(u2, 'QC', 'QC'),
+    stub(u2, 'VCC', 'VCC'),
+    stub(u2, 'GND', 'GND'),
+    stub(u3, '1A', 'QA'),
+    stub(u3, '1B', 'QB'),
+    stub(u3, '1Y', 'CLR'),
+    stub(u3, 'VCC', 'VCC'),
+    stub(u3, 'GND', 'GND'),
+    stub(u4, 'A', 'QA'),
+    stub(u4, 'B', 'QB'),
+    stub(u4, 'C', 'QC'),
+    stub(u4, 'G1', 'VCC'),
+    stub(u4, 'G2A', 'GND'),
+    stub(u4, 'G2B', 'GND'),
+    stub(u4, 'Y0', 'R'),
+    stub(u4, 'Y1', 'Y'),
+    stub(u4, 'Y2', 'G'),
+    stub(u4, 'VCC', 'VCC'),
+    stub(u4, 'GND', 'GND'),
+    stub(vcc, '1', 'VCC'),
+    stub(gnd, '1', 'GND'),
+  ];
+  [
+    ['R1', 'LR', 'R', 'red'],
+    ['R2', 'LY', 'Y', 'amber'],
+    ['R3', 'LG', 'G', 'green'],
+  ].forEach(([rid, mid, yn, color], i) => {
+    const r = comp(rid, 'RESISTOR', 980, 140 + i * 80, rid, { resistance: 330 });
+    const led = comp(`LED${i + 1}`, 'LED', 1120, 140 + i * 80, `LED${i + 1}`, { color });
+    components.push(r, led);
+    links.push(stub(r, '1', 'VCC'));
+    links.push(stub(r, '2', mid));
+    links.push(stub(led, 'A', mid));
+    links.push(stub(led, 'K', yn));
+  });
+
+  const doc = createDoc(
+    'demo-digital-traffic',
+    'digital',
+    '74LS74 + 74LS160 交通灯',
+    '1 Hz 时钟经 74LS74 二分频后驱动 74LS160 计数；74LS00 在计数到 3 时异步清零，74LS138 依次选通红、黄、绿三只 LED，形成 6 秒一轮的交通灯循环。',
+    components,
+    links,
+    { x: 30, y: 20, zoom: 0.68 },
+  );
+  return doc;
+}
+
+export function buildDigitalQuizExample(): CircuitDoc {
+  const buttons = Array.from({ length: 4 }, (_, i) =>
+    comp(`SB${i + 1}`, 'BUTTON', 120, 180 + i * 90, `SB${i + 1}`),
+  );
+  const u1 = comp('U1', '74LS148', 380, 240, 'U1');
+  const u2 = comp('U2', '74LS373', 620, 220, 'U2');
+  const u3 = comp('U3', '74LS04', 820, 220, 'U3');
+  const u4 = comp('U4', '74LS47', 1020, 220, 'U4');
+  const seg = comp('DS1', 'SEVENSEG', 1260, 200, 'DS1', { common: 'anode' });
+  const r5 = comp('R5', 'RESISTOR', 620, 520, 'R5', { resistance: 330 });
+  const led = comp('LED1', 'LED', 800, 520, 'LED1', { color: 'green' });
+  const vcc = comp('VCC1', 'VCC', 360, 80, 'VCC1');
+  const gnd = comp('GND1', 'GND', 1000, 600, 'GND1');
+  const components = [...buttons, u1, u2, u3, u4, seg, r5, led, vcc, gnd];
+  const links: LinkSpec[] = [
+    stub(vcc, '1', 'VCC'),
+    stub(gnd, '1', 'GND'),
+    stub(u1, 'EI', 'GND'),
+    stub(u1, 'I0', 'VCC'),
+    stub(u1, 'I1', 'I1'),
+    stub(u1, 'I2', 'I2'),
+    stub(u1, 'I3', 'I3'),
+    stub(u1, 'I4', 'I4'),
+    stub(u1, 'I5', 'VCC'),
+    stub(u1, 'I6', 'VCC'),
+    stub(u1, 'I7', 'VCC'),
+    stub(u1, 'VCC', 'VCC'),
+    stub(u1, 'GND', 'GND'),
+    stub(u1, 'A0', 'A0'),
+    stub(u1, 'A1', 'A1'),
+    stub(u1, 'A2', 'A2'),
+    stub(u1, 'GS', 'GS'),
+    stub(u2, '1D', 'A0'),
+    stub(u2, '2D', 'A1'),
+    stub(u2, '3D', 'A2'),
+    stub(u2, '4D', 'GND'),
+    stub(u2, '5D', 'GND'),
+    stub(u2, '6D', 'GND'),
+    stub(u2, '7D', 'GND'),
+    stub(u2, '8D', 'GND'),
+    stub(u2, 'LE', 'VCC'),
+    stub(u2, 'OE', 'GND'),
+    stub(u2, 'VCC', 'VCC'),
+    stub(u2, 'GND', 'GND'),
+    stub(u2, '1Q', 'Q0'),
+    stub(u2, '2Q', 'Q1'),
+    stub(u2, '3Q', 'Q2'),
+    stub(u3, '1A', 'Q0'),
+    stub(u3, '1Y', 'B0'),
+    stub(u3, '2A', 'Q1'),
+    stub(u3, '2Y', 'B1'),
+    stub(u3, '3A', 'Q2'),
+    stub(u3, '3Y', 'B2'),
+    stub(u3, 'VCC', 'VCC'),
+    stub(u3, 'GND', 'GND'),
+    stub(u4, 'A', 'B0'),
+    stub(u4, 'B', 'B1'),
+    stub(u4, 'C', 'B2'),
+    stub(u4, 'D', 'GND'),
+    stub(u4, 'LT', 'VCC'),
+    stub(u4, 'BI', 'VCC'),
+    stub(u4, 'RBI', 'VCC'),
+    stub(u4, 'VCC', 'VCC'),
+    stub(u4, 'GND', 'GND'),
+    stub(seg, 'com', 'VCC'),
+    stub(r5, '1', 'VCC'),
+    stub(r5, '2', 'GS_L'),
+    stub(led, 'A', 'GS_L'),
+    stub(led, 'K', 'GS'),
+  ];
+  buttons.forEach((button, i) => links.push(stub(button, 'OUT', `I${i + 1}`)));
+  for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
+    links.push(stub(u4, name, `S${name.toUpperCase()}`));
+    links.push(stub(seg, name, `S${name.toUpperCase()}`));
+  }
+
+  return createDoc(
+    'demo-digital-quiz',
+    'digital',
+    '74LS148 + 74LS373 抢答器',
+    '四路按键（低有效）接入 74LS148 的 I1–I4，优先编码结果经 74LS373 缓冲、74LS04 反相后送入 74LS47，数码管显示最先按下的选手编号 1–4；GS 同时点亮绿色抢答指示灯。',
+    components,
+    links,
+    { x: 20, y: 20, zoom: 0.62 },
+  );
+}
+
 export function buildAnalogExample(): CircuitDoc {  return createDoc(
     'demo-analog',
     'analog',
@@ -796,6 +1044,10 @@ export interface ExampleEntry {
 export const EXAMPLES: ExampleEntry[] = [
   { id: 'demo-digital', domain: 'digital', label: '74LS161 十进制计数器', build: buildDigitalExample },
   { id: 'demo-music-box', domain: 'digital', label: '555 八音琴（八键八度）', build: buildDigitalMusicBoxExample },
+  { id: 'demo-digital-gates', domain: 'digital', label: '74LS00 基本门电路', build: buildDigitalGatesExample },
+  { id: 'demo-digital-138', domain: 'digital', label: '74LS138 译码器驱动 LED', build: buildDigital138Example },
+  { id: 'demo-digital-traffic', domain: 'digital', label: '74LS74 + 74LS160 交通灯', build: buildDigitalTrafficExample },
+  { id: 'demo-digital-quiz', domain: 'digital', label: '74LS148 + 74LS373 抢答器', build: buildDigitalQuizExample },
   { id: 'demo-analog', domain: 'analog', label: 'RC 低通阶跃响应', build: buildAnalogExample },
   { id: 'demo-analog-ce', domain: 'analog', label: '共射放大电路工作点', build: buildAnalogCommonEmitterExample },
   { id: 'demo-analog-opamp', domain: 'analog', label: '运放同相放大 ×5', build: buildAnalogOpAmpExample },

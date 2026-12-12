@@ -2782,6 +2782,20 @@ svg {
 
 /* ---------- Responsive ---------- */
 
+.mobile-panel-buttons {
+  display: none;
+}
+
+.drawer-scrim {
+  position: fixed;
+  top: 54px;
+  right: 0;
+  bottom: 30px;
+  left: 0;
+  z-index: 44;
+  background: rgba(15, 23, 42, 0.32);
+}
+
 @media (max-width: 1240px) {
   .app-shell {
     grid-template-columns: 236px minmax(0, 1fr) 292px;
@@ -2803,6 +2817,53 @@ svg {
     grid-template-rows: 54px minmax(0, 1fr) 228px 30px;
   }
   .app-inspector {
+    display: none;
+  }
+
+  .app-shell.is-drawer-inspector .app-inspector {
+    display: flex;
+    position: fixed;
+    top: 54px;
+    right: 0;
+    bottom: 30px;
+    width: min(320px, 86vw);
+    z-index: 45;
+    overflow: hidden;
+    border-left: 1px solid var(--golden-border);
+    background: var(--golden-card);
+    box-shadow: var(--golden-shadow-float);
+  }
+
+  .mobile-panel-buttons {
+    display: flex;
+    position: fixed;
+    right: 12px;
+    bottom: 40px;
+    z-index: 46;
+    gap: 6px;
+  }
+
+  .mpb {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 10px;
+    border: 1px solid var(--golden-border);
+    border-radius: 999px;
+    background: var(--golden-card);
+    color: var(--golden-foreground);
+    font-size: 10px;
+    box-shadow: var(--golden-shadow-float);
+    cursor: pointer;
+  }
+
+  .mpb .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .mpb.mpb-palette,
+  .mpb.mpb-dock {
     display: none;
   }
   .hub-hero {
@@ -2841,6 +2902,38 @@ svg {
   .app-palette,
   .app-dock {
     display: none;
+  }
+
+  .app-shell.is-drawer-palette .app-palette {
+    display: flex;
+    position: fixed;
+    top: 54px;
+    left: 0;
+    bottom: 30px;
+    width: min(280px, 84vw);
+    z-index: 45;
+    overflow: hidden;
+    border-right: 1px solid var(--golden-border);
+    background: var(--golden-card);
+    box-shadow: var(--golden-shadow-float);
+  }
+
+  .app-shell.is-drawer-dock .app-dock {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 30px;
+    height: min(300px, 52vh);
+    z-index: 45;
+    border-top: 1px solid var(--golden-border);
+    background: var(--golden-card);
+    box-shadow: var(--golden-shadow-float);
+  }
+
+  .mpb.mpb-palette,
+  .mpb.mpb-dock {
+    display: inline-flex;
   }
   .app-canvas {
     grid-column: 1;

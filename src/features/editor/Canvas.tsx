@@ -314,7 +314,7 @@ export function Canvas({ netlist }: CanvasProps) {
       toggleState(comp.id, 'closed');
       return;
     }
-    if (comp.type === 'BUTTON' && e.detail >= 2) {
+    if ((comp.type === 'BUTTON' || comp.type === 'BUTTON_NC') && e.detail >= 2) {
       toggleState(comp.id, 'pressed');
       return;
     }

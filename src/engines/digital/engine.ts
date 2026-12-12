@@ -11,7 +11,7 @@ import type { PartDef } from '../../parts/types';
 import { buildNetlist } from '../../lib/netlist';
 import { getPart } from '../../parts/registry';
 import { Mcs51, type Mcs51Snapshot } from '../mcs51/cpu';
-import { DIGITAL_CHIPS, type GateOp } from '../../parts/digitalChips';
+import { DIGITAL_CHIPS, type GateOp, type GateSpec } from '../../parts/digitalChips';
 import { createModel, type ModelFn } from './models';
 import { createPeripheralModel, lcdView } from './peripherals';
 import { resolveDrivers, type Driver, type Strength } from './resolver';
@@ -27,7 +27,15 @@ interface DeviceRuntime {
   part: PartDef;
   state: Record<string, any>;
   model: ModelFn | null;
+  /** 纯组合门芯片走快速求值路径。 */
+  gateSpecs?: GateSpec[];
+  /** 引脚 → 网络名缓存，避免每次求值拼 key。 */
+  pinNets: Record<string, string>;
 }
+
+const DRIVE_0: Driver = { level: 0, strength: 'strong' };
+const DRIVE_1: Driver = { level: 1, strength: 'strong' };
+const DRIVE_Z: Driver = { level: 'z', strength: 'strong' };
 
 interface EngineSnapshot {
   pinLevels: Record<string, LogicLevel>;
@@ -82,8 +90,12 @@ interface Stm32Emu {
 }
 
 const MODEL_BY_TYPE = new Map<string, ModelFn>();
+const GATES_BY_TYPE = new Map<string, GateSpec[]>();
 for (const spec of DIGITAL_CHIPS) {
   MODEL_BY_TYPE.set(spec.type, createModel(spec.model));
+  if (spec.model.kind === 'gates' && spec.model.gates.length > 0) {
+    GATES_BY_TYPE.set(spec.type, spec.model.gates);
+  }
 }
 // 画布上的简易逻辑门符号（引脚 A/B/Y），与 74LS 系列共用同一套门模型。
 const SIMPLE_GATES: Record<string, GateOp> = {
@@ -95,13 +107,9 @@ const SIMPLE_GATES: Record<string, GateOp> = {
   XNOR2: 'xnor',
 };
 for (const [type, op] of Object.entries(SIMPLE_GATES)) {
-  MODEL_BY_TYPE.set(
-    type,
-    createModel({
-      kind: 'gates',
-      gates: [{ op, inputs: op === 'not' ? ['A'] : ['A', 'B'], output: 'Y' }],
-    }),
-  );
+  const gates: GateSpec[] = [{ op, inputs: op === 'not' ? ['A'] : ['A', 'B'], output: 'Y' }];
+  MODEL_BY_TYPE.set(type, createModel({ kind: 'gates', gates }));
+  GATES_BY_TYPE.set(type, gates);
 }
 
 const MAX_SETTLE_PASSES = 80;
@@ -158,11 +166,18 @@ export class DigitalEngine {
     for (const comp of doc.components) {
       const part = getPart(comp.type);
       if (!part) continue;
+      const pinNets: Record<string, string> = {};
+      for (const pin of part.pins) {
+        const net = this.pinNetName.get(key(comp.id, pin.id));
+        if (net) pinNets[pin.id] = net;
+      }
       this.devices.set(comp.id, {
         comp,
         part,
         state: {},
         model: MODEL_BY_TYPE.get(comp.type) ?? createPeripheralModel(comp.type),
+        gateSpecs: GATES_BY_TYPE.get(comp.type),
+        pinNets,
       });
       if (comp.type === 'CLOCK') {
         const freq = Math.max(0.01, Number(comp.params.freq ?? 1));
@@ -501,15 +516,66 @@ export class DigitalEngine {
   private evaluate(componentId: string): void {
     const rt = this.devices.get(componentId);
     if (!rt) return;
+
+    // 纯组合门快速路径：直接查表求值，避免每次求值创建闭包与数组。
+    if (rt.gateSpecs) {
+      for (const gate of rt.gateSpecs) {
+        let ones = 0;
+        let count = 0;
+        let first = 0;
+        for (const pin of gate.inputs) {
+          const net = rt.pinNets[pin];
+          const level = net ? this.netLevels.get(net) ?? 'z' : 'z';
+          const value = level === 0 ? 0 : 1;
+          if (value === 1) ones += 1;
+          first = value;
+          count += 1;
+        }
+        let out: 0 | 1;
+        switch (gate.op) {
+          case 'and':
+            out = ones === count ? 1 : 0;
+            break;
+          case 'nand':
+            out = ones === count ? 0 : 1;
+            break;
+          case 'or':
+            out = ones > 0 ? 1 : 0;
+            break;
+          case 'nor':
+            out = ones > 0 ? 0 : 1;
+            break;
+          case 'xor':
+            out = ones % 2 === 1 ? 1 : 0;
+            break;
+          case 'xnor':
+            out = ones % 2 === 1 ? 0 : 1;
+            break;
+          case 'not':
+            out = first === 1 ? 0 : 1;
+            break;
+          default:
+            out = first === 1 ? 1 : 0;
+        }
+        const pinKey = key(componentId, gate.output);
+        this.drives.set(pinKey, out === 0 ? DRIVE_0 : gate.oc ? DRIVE_Z : DRIVE_1);
+      }
+      return;
+    }
+
     const previous = this.compDrives.get(componentId);
+    const driven = previous ?? new Set<string>();
     if (previous) {
       for (const pinKey of previous) this.drives.delete(pinKey);
+      previous.clear();
+    } else {
+      this.compDrives.set(componentId, driven);
     }
-    this.compDrives.set(componentId, new Set());
 
     const drive = (pinId: string, level: LogicLevel, strength: Strength = 'strong') => {
-      this.drives.set(key(componentId, pinId), { level, strength });
-      this.compDrives.get(componentId)?.add(key(componentId, pinId));
+      const pinKey = key(componentId, pinId);
+      this.drives.set(pinKey, { level, strength });
+      driven.add(pinKey);
     };
 
     switch (rt.comp.type) {
@@ -535,6 +601,26 @@ export class DigitalEngine {
       case 'BUTTON':
         drive('OUT', rt.comp.state?.pressed ? 0 : 1);
         return;
+      case 'BUTTON_NC':
+        drive('OUT', rt.comp.state?.pressed ? 1 : 0);
+        return;
+      case 'DIP_SWITCH': {
+        const bits = Array.isArray(rt.comp.state?.bits) ? (rt.comp.state.bits as boolean[]) : [];
+        for (let i = 0; i < 8; i += 1) drive(`OUT${i + 1}`, bits[i] ? 1 : 0);
+        return;
+      }
+      case 'RELAY_DIGITAL': {
+        const on = TTL(this.levelOf(componentId, 'IN')) === 1;
+        const com = this.levelExcluding(componentId, 'COM');
+        if (on) {
+          drive('NC', 'z');
+          if (com !== 'z') drive('NO', com);
+        } else {
+          drive('NO', 'z');
+          if (com !== 'z') drive('NC', com);
+        }
+        return;
+      }
       case 'SWITCH': {
         // 断开时两侧悬空；闭合时按对侧电平短接，两侧电平冲突时由仲裁器给出 X。
         if (!rt.comp.state?.closed) {

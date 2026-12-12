@@ -127,4 +127,39 @@ describe('新增数字外设', () => {
     }
     expect(vcc()).toBeDefined();
   });
+
+  it('舵机按 SIG 高电平脉宽映射角度', () => {
+    const sig = sw('SWSIG', false);
+    const servo = comp('SV1', 'SERVO', 300, 100, 'SV1');
+    const engine = new DigitalEngine(
+      build([sig, servo], [{ from: ['SWSIG', 'OUT'], to: ['SV1', 'SIG'] }]),
+    );
+    setSwitch(engine, sig, true);
+    engine.tick(1.5e-3);
+    setSwitch(engine, sig, false);
+    // 1.5 ms 脉宽对应 (1.5−0.5)/2 × 180 = 90°。
+    expect(engine.peripherals()['SV1'].servo?.angle).toBeCloseTo(90, 0);
+  });
+
+  it('4 位数码管按位锁存动态扫描段码', () => {
+    const dip = comp('SW1', 'DIP_SWITCH', 80, 100, 'SW1', {}, {
+      state: { bits: [true, true, false, false, false, false, false, false] },
+    });
+    const dig1 = sw('SWDIG', false);
+    const display = comp('DS1', 'SEVENSEG4', 360, 100, 'DS1');
+    const segments = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
+    const links: LinkSpec[] = segments.map((seg, i) => ({
+      from: ['SW1', `OUT${i + 1}`],
+      to: ['DS1', seg],
+    }));
+    links.push({ from: ['SWDIG', 'OUT'], to: ['DS1', 'DIG1'] });
+    const engine = new DigitalEngine(build([dip, dig1, display], links));
+    expect(engine.peripherals()['DS1'].sevenseg4?.digits[0]).toBe(0b11);
+    // 关闭第 1 位后改变段码，已锁存的值保持不变。
+    setSwitch(engine, dig1, true);
+    engine.setControls([
+      { ...dip, state: { bits: [false, false, true, false, false, false, false, false] } },
+    ]);
+    expect(engine.peripherals()['DS1'].sevenseg4?.digits[0]).toBe(0b11);
+  });
 });

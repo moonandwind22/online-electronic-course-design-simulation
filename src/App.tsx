@@ -35,6 +35,7 @@ import { AiNetlistDrawer } from './features/ai/AiNetlistDrawer';
 import { ProjectLibrary } from './features/projects/ProjectLibrary';
 import { ToastHost } from './components/Toast';
 import { ShortcutsModal } from './components/ShortcutsModal';
+import { GuideOverlay } from './components/GuideOverlay';
 import { PanelResizeHandles } from './features/layout/PanelResizeHandles';
 
 const SPEEDS = [0.1, 0.5, 1, 4];
@@ -140,6 +141,18 @@ export default function App() {
       if (mod && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         circuit.redo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        const count = circuit.copySelection();
+        if (count > 0) showToast(`已复制 ${count} 个器件`, 'ok');
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        const count = circuit.pasteClipboard();
+        if (count > 0) showToast(`已粘贴 ${count} 个器件`, 'ok');
         return;
       }
       if (mod && e.shiftKey && e.key.toLowerCase() === 'a') {
@@ -437,6 +450,7 @@ export default function App() {
       <AiNetlistDrawer netlist={netlist} checks={checks} />
       <ProjectLibrary />
       <ShortcutsModal />
+      <GuideOverlay />
       <ToastHost />
     </main>
   );

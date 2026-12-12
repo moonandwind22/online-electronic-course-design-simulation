@@ -10,6 +10,7 @@ import {
   ZoomIn,
   ZoomOut,
   CircleDot,
+  Flame,
 } from 'lucide-react';
 import type { CircuitDoc, Component, NetlistResult, Point, Wire } from '../../model/types';
 import type { PinDir } from '../../parts/types';
@@ -86,10 +87,15 @@ export function Canvas({ netlist }: CanvasProps) {
   const mirrorSelection = useCircuitStore((s) => s.mirrorSelection);
   const touch = useCircuitStore((s) => s.touch);
   const toggleState = useCircuitStore((s) => s.toggleState);
+  const addComponent = useCircuitStore((s) => s.addComponent);
   const pinLevels = useSimStore((s) => s.pinLevels);
   const netLevels = useSimStore((s) => s.netLevels);
+  const meters = useSimStore((s) => s.meters);
   const showToast = useUiStore((s) => s.showToast);
   const setCanvasSize = useUiStore((s) => s.setCanvasSize);
+  const heatmap = useUiStore((s) => s.heatmap);
+  const toggleHeatmap = useUiStore((s) => s.toggleHeatmap);
+  const notePartUsed = useUiStore((s) => s.notePartUsed);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -115,6 +121,7 @@ export function Canvas({ netlist }: CanvasProps) {
   } | null>(null);
   const wireLabelCancelRef = useRef(false);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [dragOver, setDragOver] = useState(false);
   const wireDragRef = useRef<{
     mode: 'segment' | 'straight';
     wireId: string;
@@ -164,6 +171,22 @@ export function Canvas({ netlist }: CanvasProps) {
     }
     return map;
   }, [netlist]);
+
+  const heatDomain = doc.domain === 'analog' || doc.domain === 'power';
+  const heatByNet = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const net of meters.nets) map.set(net.name, net.v);
+    return map;
+  }, [meters.nets]);
+  const heatMax = useMemo(() => {
+    let max = 1;
+    for (const net of meters.nets) max = Math.max(max, Math.abs(net.v));
+    return max;
+  }, [meters.nets]);
+  const heatColor = (voltage: number): string => {
+    const t = Math.min(1, Math.max(0, Math.abs(voltage) / heatMax));
+    return `hsl(${Math.round(210 * (1 - t))} 85% 52%)`;
+  };
 
   const toDoc = useCallback(
     (clientX: number, clientY: number): Point => {
@@ -782,11 +805,36 @@ export function Canvas({ netlist }: CanvasProps) {
 
   return (
     <div
-      className="canvas-surface"
+      className={`canvas-surface ${dragOver ? 'is-drop-target' : ''}`}
       ref={containerRef}
       style={{
         backgroundSize: `${18 * vp.zoom}px ${18 * vp.zoom}px`,
         backgroundPosition: `${vp.x - 9}px ${vp.y - 9}px`,
+      }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes('application/x-ecs-part')) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+        setDragOver(true);
+      }}
+      onDragLeave={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+        setDragOver(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragOver(false);
+        const type = event.dataTransfer.getData('application/x-ecs-part');
+        const part = getPart(type);
+        if (!part) return;
+        const point = toDoc(event.clientX, event.clientY);
+        const x = Math.round((point.x - part.width / 2) / 10) * 10;
+        const y = Math.round((point.y - part.height / 2) / 10) * 10;
+        const id = addComponent(type, x, y);
+        if (id) {
+          notePartUsed(type);
+          showToast(`已放置 ${part.name}`, 'ok');
+        }
       }}
     >
       <div className="canvas-vignette" />
@@ -805,6 +853,8 @@ export function Canvas({ netlist }: CanvasProps) {
               const netName = wireNet.get(wire.id);
               const level = netName ? netLevels[netName] : undefined;
               const levelClass = level === undefined ? 'none' : LEVEL_CLASS[String(level)] ?? 'float';
+              const voltage = netName ? heatByNet.get(netName) : undefined;
+              const heatOn = heatmap && heatDomain && voltage !== undefined;
               const isSelected = selection.wires.includes(wire.id);
               const path = pointsToPath(wire.points);
               const labelPoint = polylineMidpoint(wire.points);
@@ -835,7 +885,11 @@ export function Canvas({ netlist }: CanvasProps) {
                       if (hoverWireId === wire.id) setHoverWireId(null);
                     }}
                   />
-                  <path d={path} className={`wire wire--${levelClass}`} />
+                  <path
+                    d={path}
+                    className={`wire wire--${levelClass}${heatOn ? ' wire--heat' : ''}`}
+                    style={heatOn ? { stroke: heatColor(voltage ?? 0) } : undefined}
+                  />
                   {wire.join && endpoint && (
                     <circle className="wire-junction" cx={endpoint.x} cy={endpoint.y} r={2.8} />
                   )}
@@ -960,6 +1014,15 @@ export function Canvas({ netlist }: CanvasProps) {
           <Trash2 className="icon" />
         </button>
         <span className="tool-sep" />
+        {heatDomain && (
+          <button
+            className={`tool-btn ${heatmap ? 'is-active' : ''}`}
+            onClick={toggleHeatmap}
+            title="电压热力着色（0 V 蓝 → 最高电压红）"
+          >
+            <Flame className="icon" />
+          </button>
+        )}
         <button className="tool-btn" onClick={fit} title="适配视图 (F)">
           <Maximize className="icon" />
         </button>
@@ -983,12 +1046,20 @@ export function Canvas({ netlist }: CanvasProps) {
       <div className="canvas-hint">
         {wireStart
           ? '点击引脚或导线完成连线，Esc 取消'
-          : `点击引脚连线 · 拖动导线调整走线 · 空格旋转 · 中键拖拽平移 · 滚轮缩放${
+          : `从左侧拖入器件 · 点击引脚连线 · 空格旋转 · 中键拖拽平移 · 滚轮缩放${
               doc.components.some((c) => c.type === 'BUTTON' || c.type === 'SWITCH' || c.type === 'LOGIC_SWITCH')
                 ? ' · 数字键 1–8 触发按键'
                 : ''
             }`}
       </div>
+
+      {heatmap && heatDomain && (
+        <div className="heat-legend">
+          <span>0 V</span>
+          <span className="heat-legend-bar" />
+          <span>{heatMax.toFixed(1)} V</span>
+        </div>
+      )}
 
       <div className="zoom-box">
         <button className="tool-btn" onClick={() => zoomBy(1 / 1.15)}>

@@ -679,6 +679,16 @@ export function PartView({
   );
 }
 
+const SEG_PATHS: Record<string, string> = {
+  a: 'M42 30 L46 26 L74 26 L78 30 L74 34 L46 34 Z',
+  b: 'M86 34 L90 38 L90 90 L86 94 L82 90 L82 38 Z',
+  c: 'M86 102 L90 106 L90 158 L86 162 L82 158 L82 106 Z',
+  d: 'M42 166 L46 162 L74 162 L78 166 L74 170 L46 170 Z',
+  e: 'M34 102 L38 106 L38 158 L34 162 L30 158 L30 106 Z',
+  f: 'M34 34 L38 38 L38 90 L34 94 L30 90 L30 38 Z',
+  g: 'M42 98 L46 94 L74 94 L78 98 L74 102 L46 102 Z',
+};
+
 function renderBody(
   comp: Component,
   part: PartDef,
@@ -734,28 +744,60 @@ function renderBody(
         const level = lv(seg);
         return cathode ? level === 1 : level === 0;
       };
-      const segs: Record<string, string> = {
-        a: 'M42 30 L46 26 L74 26 L78 30 L74 34 L46 34 Z',
-        b: 'M86 34 L90 38 L90 90 L86 94 L82 90 L82 38 Z',
-        c: 'M86 102 L90 106 L90 158 L86 162 L82 158 L82 106 Z',
-        d: 'M42 166 L46 162 L74 162 L78 166 L74 170 L46 170 Z',
-        e: 'M34 102 L38 106 L38 158 L34 162 L30 158 L30 106 Z',
-        f: 'M34 34 L38 38 L38 90 L34 94 L30 90 L30 38 Z',
-        g: 'M42 98 L46 94 L74 94 L78 98 L74 102 L46 102 Z',
-        dp: '',
-      };
       return (
         <>
           <rect x={22} y={12} width={76} height={part.height - 24} rx={10} className="sevenseg-body" />
-          {Object.entries(segs).map(([key, path]) =>
-            key === 'dp' ? (
-              <circle key={key} cx={88} cy={176} r={3.6} fill={on('dp') ? litColor : 'var(--golden-border)'} />
-            ) : (
-              <path key={key} d={path} fill={on(key) ? litColor : 'var(--golden-border)'} className="sevenseg-seg" />
-            ),
-          )}
+          {Object.entries(SEG_PATHS).map(([key, path]) => (
+            <path key={key} d={path} fill={on(key) ? litColor : 'var(--golden-border)'} className="sevenseg-seg" />
+          ))}
+          <circle cx={88} cy={176} r={3.6} fill={on('dp') ? litColor : 'var(--golden-border)'} />
           <text className="sevenseg-type" x={60} y={part.height - 8} textAnchor="middle">
             {comp.params.common === 'cathode' ? 'CC' : 'CA'}
+          </text>
+        </>
+      );
+    }
+    case 'sevenseg4': {
+      const masks = peripheral?.sevenseg4?.digits ?? [0, 0, 0, 0];
+      return (
+        <>
+          <rect x={20} y={8} width={part.width - 40} height={part.height - 16} rx={10} className="sevenseg-body" />
+          {Array.from({ length: 4 }).map((_, digit) => {
+            const mask = masks[digit] ?? 0;
+            const on = (index: number) => (mask & (1 << index)) !== 0;
+            const x = 26 + digit * 52;
+            return (
+              <g key={digit} transform={`translate(${x} 16) scale(0.56)`}>
+                {Object.entries(SEG_PATHS).map(([key, path], index) => (
+                  <path
+                    key={key}
+                    d={path}
+                    fill={on(index) ? litColor : 'var(--golden-border)'}
+                    className="sevenseg-seg"
+                  />
+                ))}
+                <circle cx={88} cy={176} r={3.6} fill={on(7) ? litColor : 'var(--golden-border)'} />
+              </g>
+            );
+          })}
+          <text className="sevenseg-type" x={part.width / 2} y={part.height - 6} textAnchor="middle">
+            CC · SCAN
+          </text>
+        </>
+      );
+    }
+    case 'servo': {
+      const angle = peripheral?.servo?.angle ?? 0;
+      return (
+        <>
+          <rect x={20} y={16} width={66} height={58} rx={7} className="keypad-body" />
+          <circle cx={53} cy={45} r={18} className="passive-body" />
+          <g className="servo-horn" style={{ transform: `rotate(${angle}deg)` }}>
+            <path d="M53 45 H95" className="passive-body" />
+            <circle cx={95} cy={45} r={3.4} className="passive-joint" />
+          </g>
+          <text className="part-value" x={53} y={86} textAnchor="middle">
+            {angle.toFixed(0)}°
           </text>
         </>
       );
@@ -924,6 +966,45 @@ function renderBody(
           </text>
         </>
       );
+    case 'transformer':
+      return (
+        <>
+          <path d="M0 26 H36 M0 70 H36 M88 26 H124 M88 70 H124" className="passive-lead" />
+          <path
+            d="M36 26 C24 30 24 38 36 40 C24 44 24 52 36 54 C24 58 24 66 36 68"
+            className="passive-body"
+          />
+          <path
+            d="M88 26 C100 30 100 38 88 40 C100 44 100 52 88 54 C100 58 100 66 88 68"
+            className="passive-body"
+          />
+          <path d="M58 18 V78 M66 18 V78" className="passive-lead" />
+          <text className="part-value" x={62} y={92} textAnchor="middle">
+            N2/N1 {formatValue(comp.params.ratio, '')}
+          </text>
+        </>
+      );
+    case 'ac3ph':
+      return (
+        <>
+          <path d="M0 22 H32 M0 60 H32 M0 98 H32 M88 60 H120" className="passive-lead" />
+          <rect x={30} y={12} width={60} height={96} rx={10} className="source-body" />
+          {[0, 1, 2].map((phase) => (
+            <path
+              key={phase}
+              d={`M38 ${34 + phase * 26} q5 -10 10 0 t10 0 t10 0 t10 0`}
+              className="clock-wave"
+              style={{ transform: `translateY(${phase * 2}px)` }}
+            />
+          ))}
+          <text className="part-value" x={60} y={102} textAnchor="middle">
+            {formatValue(comp.params.amplitude, 'V')} / {formatValue(comp.params.frequency, 'Hz')}
+          </text>
+          <text className="part-value" x={8} y={18}>A</text>
+          <text className="part-value" x={8} y={56}>B</text>
+          <text className="part-value" x={8} y={94}>C</text>
+        </>
+      );
     case 'pulse':
       return (
         <>
@@ -969,16 +1050,21 @@ function renderBody(
         </>
       );
     }
-    case 'motor':
+    case 'motor': {
+      const spinning = comp.type === 'MOTOR_DC' && lv('M+') === 1;
       return (
         <>
           <path d="M0 30 H26 M58 30 H84" className="passive-lead" />
           <circle cx={42} cy={30} r={16} className="passive-body" />
-          <text className="part-value" x={42} y={35} textAnchor="middle">
-            M
+          <g className={spinning ? 'motor-rotor is-spinning' : 'motor-rotor'}>
+            <path d="M42 30 V15 M42 30 L55 37" className="passive-body" />
+          </g>
+          <text className="part-value" x={42} y={58} textAnchor="middle">
+            {spinning ? 'RUN' : 'M'}
           </text>
         </>
       );
+    }
     case 'dipswitch': {
       const bits = Array.isArray(comp.state?.bits) ? (comp.state.bits as boolean[]) : [];
       return (

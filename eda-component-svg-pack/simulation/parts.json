@@ -1,7 +1,7 @@
 {
   "source": "src/parts/digitalChips.ts + src/parts/registry.ts",
   "chipCount": 56,
-  "partCount": 120,
+  "partCount": 126,
   "chips": [
     {
       "type": "74LS00",
@@ -21189,6 +21189,476 @@
         "button",
         "常闭",
         "按键"
+      ]
+    },
+    {
+      "type": "SERVO",
+      "name": "舵机",
+      "subtitle": "PWM 角度控制",
+      "category": "显示与指示",
+      "domains": [
+        "digital",
+        "mcs51",
+        "stm32"
+      ],
+      "symbol": "servo",
+      "width": 110,
+      "height": 90,
+      "pins": [
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "x": 0,
+          "y": 18,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 45,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "SIG",
+          "name": "SIG",
+          "x": 0,
+          "y": 72,
+          "dir": "left",
+          "kind": "input"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "SV",
+      "description": "舵机示意模型：SIG 输入 0.5–2.5 ms、周期约 20 ms 的 PWM，角度按脉宽线性映射到 0–180°。",
+      "tags": [
+        "servo",
+        "舵机",
+        "pwm"
+      ]
+    },
+    {
+      "type": "SEVENSEG4",
+      "name": "4 位数码管",
+      "subtitle": "动态扫描 / 共阴",
+      "category": "显示与指示",
+      "domains": [
+        "digital",
+        "mcs51",
+        "stm32"
+      ],
+      "symbol": "sevenseg4",
+      "width": 246,
+      "height": 156,
+      "pins": [
+        {
+          "id": "a",
+          "name": "a",
+          "x": 0,
+          "y": 18,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "b",
+          "name": "b",
+          "x": 0,
+          "y": 35,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "c",
+          "name": "c",
+          "x": 0,
+          "y": 52,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "d",
+          "name": "d",
+          "x": 0,
+          "y": 69,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "e",
+          "name": "e",
+          "x": 0,
+          "y": 86,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "f",
+          "name": "f",
+          "x": 0,
+          "y": 103,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "g",
+          "name": "g",
+          "x": 0,
+          "y": 120,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "dp",
+          "name": "dp",
+          "x": 0,
+          "y": 137,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "DIG1",
+          "name": "DIG1",
+          "x": 246,
+          "y": 26,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "DIG2",
+          "name": "DIG2",
+          "x": 246,
+          "y": 60,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "DIG3",
+          "name": "DIG3",
+          "x": 246,
+          "y": 94,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "DIG4",
+          "name": "DIG4",
+          "x": 246,
+          "y": 128,
+          "dir": "right",
+          "kind": "input"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "DS",
+      "description": "四位共阴数码管：段码 a–g/dp 高有效，DIG1–DIG4 低有效逐位扫描，锁存每位最后显示的段码。",
+      "tags": [
+        "sevenseg",
+        "数码管",
+        "动态扫描",
+        "4 位"
+      ]
+    },
+    {
+      "type": "TRANSFORMER",
+      "name": "变压器",
+      "subtitle": "双绕组 / 隔离",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "transformer",
+      "width": 124,
+      "height": 96,
+      "pins": [
+        {
+          "id": "P1",
+          "name": "P1",
+          "x": 0,
+          "y": 26,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "P2",
+          "name": "P2",
+          "x": 0,
+          "y": 70,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "S1",
+          "name": "S1",
+          "x": 124,
+          "y": 26,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "S2",
+          "name": "S2",
+          "x": 124,
+          "y": 70,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "primary",
+          "label": "初级电感",
+          "type": "number",
+          "unit": "mH",
+          "min": 0.1,
+          "step": 10
+        },
+        {
+          "key": "ratio",
+          "label": "匝比 N2/N1",
+          "type": "number",
+          "unit": "",
+          "min": 0.05,
+          "step": 0.05
+        },
+        {
+          "key": "coupling",
+          "label": "耦合系数 k",
+          "type": "number",
+          "unit": "",
+          "min": 0.1,
+          "step": 0.01
+        }
+      ],
+      "defaults": {
+        "primary": 100,
+        "ratio": 0.5,
+        "coupling": 0.98
+      },
+      "prefix": "T",
+      "description": "双绕组变压器：初级/次级按匝比变换电压，耦合系数接近 1；用于隔离与降压。",
+      "tags": [
+        "transformer",
+        "变压器",
+        "隔离"
+      ]
+    },
+    {
+      "type": "IDEAL_SWITCH",
+      "name": "理想开关",
+      "subtitle": "受控双向开关",
+      "category": "电力电子",
+      "domains": [
+        "power",
+        "analog"
+      ],
+      "symbol": "switch",
+      "width": 100,
+      "height": 70,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 24,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 100,
+          "y": 24,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "CTRL",
+          "name": "CTRL",
+          "x": 50,
+          "y": 70,
+          "dir": "down",
+          "kind": "input"
+        }
+      ],
+      "params": [
+        {
+          "key": "ron",
+          "label": "导通电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.001,
+          "step": 0.01
+        },
+        {
+          "key": "roff",
+          "label": "关断电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 1000,
+          "step": 1000
+        }
+      ],
+      "defaults": {
+        "ron": 0.05,
+        "roff": 1000000
+      },
+      "prefix": "QS",
+      "description": "理想受控开关：CTRL 高于阈值时 A–B 以 ron 导通，否则以 roff 关断；用于功率级拓扑验证。",
+      "tags": [
+        "switch",
+        "理想开关",
+        "受控开关"
+      ]
+    },
+    {
+      "type": "AC_3PH",
+      "name": "三相交流源",
+      "subtitle": "A/B/C 互差 120°",
+      "category": "电力电子",
+      "domains": [
+        "power",
+        "analog"
+      ],
+      "symbol": "ac3ph",
+      "width": 120,
+      "height": 120,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 22,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 60,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "x": 0,
+          "y": 98,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "N",
+          "name": "N",
+          "x": 120,
+          "y": 60,
+          "dir": "right",
+          "kind": "power"
+        }
+      ],
+      "params": [
+        {
+          "key": "amplitude",
+          "label": "相电压幅值",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 1
+        },
+        {
+          "key": "frequency",
+          "label": "频率",
+          "type": "number",
+          "unit": "Hz",
+          "min": 0.1,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "amplitude": 12,
+        "frequency": 50
+      },
+      "prefix": "AC3",
+      "description": "三相对称交流源：A/B/C 相电压幅值相同、相位互差 120°，N 为中性点。",
+      "tags": [
+        "ac",
+        "三相",
+        "交流源",
+        "power"
+      ]
+    },
+    {
+      "type": "LM317",
+      "name": "LM317 可调稳压器",
+      "subtitle": "三端可调 LDO",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "chip",
+      "width": 124,
+      "height": 88,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 26,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "ADJ",
+          "name": "ADJ",
+          "x": 0,
+          "y": 60,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "x": 124,
+          "y": 26,
+          "dir": "right",
+          "kind": "power"
+        }
+      ],
+      "params": [
+        {
+          "key": "vdropout",
+          "label": "压差",
+          "type": "number",
+          "unit": "V",
+          "min": 0.5,
+          "step": 0.1
+        },
+        {
+          "key": "iLimit",
+          "label": "限流",
+          "type": "number",
+          "unit": "A",
+          "min": 0.1,
+          "step": 0.1
+        }
+      ],
+      "defaults": {
+        "vdropout": 2,
+        "iLimit": 1.5
+      },
+      "prefix": "U",
+      "description": "三端可调稳压器：OUT−ADJ 保持 1.25 V，外接 R1/R2 设定输出电压；需保证输入压差。",
+      "tags": [
+        "lm317",
+        "稳压器",
+        "ldo",
+        "可调"
       ]
     }
   ]

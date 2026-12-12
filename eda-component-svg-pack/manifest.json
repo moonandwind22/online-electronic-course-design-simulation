@@ -15037,6 +15037,316 @@
           "kind": "output"
         }
       ]
+    },
+    {
+      "type": "SERVO",
+      "name": "舵机",
+      "subtitle": "PWM 角度控制",
+      "symbol": "servo",
+      "file": "assets/simulation/basic/servo.svg",
+      "public": "/simulation-assets/basic/servo.svg",
+      "width": 110,
+      "height": 90,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "VCC",
+          "name": "VCC",
+          "x": 0,
+          "y": 18,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 0,
+          "y": 45,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "SIG",
+          "name": "SIG",
+          "x": 0,
+          "y": 72,
+          "dir": "left",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "SEVENSEG4",
+      "name": "4 位数码管",
+      "subtitle": "动态扫描 / 共阴",
+      "symbol": "sevenseg4",
+      "file": "assets/simulation/basic/sevenseg4.svg",
+      "public": "/simulation-assets/basic/sevenseg4.svg",
+      "width": 246,
+      "height": 156,
+      "pin_count": 12,
+      "pins": [
+        {
+          "id": "a",
+          "name": "a",
+          "x": 0,
+          "y": 18,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "b",
+          "name": "b",
+          "x": 0,
+          "y": 35,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "c",
+          "name": "c",
+          "x": 0,
+          "y": 52,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "d",
+          "name": "d",
+          "x": 0,
+          "y": 69,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "e",
+          "name": "e",
+          "x": 0,
+          "y": 86,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "f",
+          "name": "f",
+          "x": 0,
+          "y": 103,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "g",
+          "name": "g",
+          "x": 0,
+          "y": 120,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "dp",
+          "name": "dp",
+          "x": 0,
+          "y": 137,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "DIG1",
+          "name": "DIG1",
+          "x": 246,
+          "y": 26,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "DIG2",
+          "name": "DIG2",
+          "x": 246,
+          "y": 60,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "DIG3",
+          "name": "DIG3",
+          "x": 246,
+          "y": 94,
+          "dir": "right",
+          "kind": "input"
+        },
+        {
+          "id": "DIG4",
+          "name": "DIG4",
+          "x": 246,
+          "y": 128,
+          "dir": "right",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "TRANSFORMER",
+      "name": "变压器",
+      "subtitle": "双绕组 / 隔离",
+      "symbol": "transformer",
+      "file": "assets/simulation/basic/transformer.svg",
+      "public": "/simulation-assets/basic/transformer.svg",
+      "width": 124,
+      "height": 96,
+      "pin_count": 4,
+      "pins": [
+        {
+          "id": "P1",
+          "name": "P1",
+          "x": 0,
+          "y": 26,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "P2",
+          "name": "P2",
+          "x": 0,
+          "y": 70,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "S1",
+          "name": "S1",
+          "x": 124,
+          "y": 26,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "S2",
+          "name": "S2",
+          "x": 124,
+          "y": 70,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "IDEAL_SWITCH",
+      "name": "理想开关",
+      "subtitle": "受控双向开关",
+      "symbol": "switch",
+      "file": "assets/simulation/basic/ideal_switch.svg",
+      "public": "/simulation-assets/basic/ideal_switch.svg",
+      "width": 100,
+      "height": 70,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 24,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 100,
+          "y": 24,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "CTRL",
+          "name": "CTRL",
+          "x": 50,
+          "y": 70,
+          "dir": "down",
+          "kind": "input"
+        }
+      ]
+    },
+    {
+      "type": "AC_3PH",
+      "name": "三相交流源",
+      "subtitle": "A/B/C 互差 120°",
+      "symbol": "ac3ph",
+      "file": "assets/simulation/basic/ac_3ph.svg",
+      "public": "/simulation-assets/basic/ac_3ph.svg",
+      "width": 120,
+      "height": 120,
+      "pin_count": 4,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 22,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 60,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "x": 0,
+          "y": 98,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "N",
+          "name": "N",
+          "x": 120,
+          "y": 60,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "LM317",
+      "name": "LM317 可调稳压器",
+      "subtitle": "三端可调 LDO",
+      "symbol": "chip",
+      "file": "assets/simulation/chips/lm317.svg",
+      "public": "/simulation-assets/chips/lm317.svg",
+      "width": 124,
+      "height": 88,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 26,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "ADJ",
+          "name": "ADJ",
+          "x": 0,
+          "y": 60,
+          "dir": "left",
+          "kind": "input"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "x": 124,
+          "y": 26,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
     }
   ]
 }

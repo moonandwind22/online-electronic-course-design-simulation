@@ -146,6 +146,31 @@ const SPECS: Record<string, DeviceSpec> = {
       style: 'ceramic',
     }),
   },
+  TRANSFORMER: {
+    kind: 'coupled_inductor',
+    pins: { P1: 'a1', P2: 'b1', S1: 'a2', S2: 'b2' },
+    pinOrder: ['P1', 'P2', 'S1', 'S2'],
+    params: (c) => {
+      const l1 = Math.max(1e-6, Number(c.params.primary ?? 100) * 1e-3);
+      const ratio = Math.max(0.01, Number(c.params.ratio ?? 0.5));
+      return {
+        l1,
+        l2: l1 * ratio * ratio,
+        k: Math.min(0.999, Math.max(0.1, Number(c.params.coupling ?? 0.98))),
+        dcr1: 0.5,
+        dcr2: 0.5,
+      };
+    },
+  },
+  IDEAL_SWITCH: {
+    kind: 'analog_switch',
+    pins: { A: 'a', B: 'b', CTRL: 'ctrl' },
+    pinOrder: ['A', 'B', 'CTRL'],
+    params: (c) => ({
+      ron: Math.max(1e-4, Number(c.params.ron ?? 0.05)),
+      roff: Math.max(1, Number(c.params.roff ?? 1e6)),
+    }),
+  },
   GATE_RES: {
     kind: 'resistor',
     pins: { '1': 'a', '2': 'b' },
@@ -259,6 +284,16 @@ const SPECS: Record<string, DeviceSpec> = {
       vout: Math.max(0.1, Number(c.params.vout ?? 5)),
       vdropout: 2,
       iLimit: Math.max(0.05, Number(c.params.iLimit ?? 1)),
+    }),
+  },
+  LM317: {
+    kind: 'lm317',
+    pins: { IN: 'in', ADJ: 'adj', OUT: 'out' },
+    pinOrder: ['IN', 'ADJ', 'OUT'],
+    params: (c) => ({
+      vref: 1.25,
+      vdropout: Math.max(0.1, Number(c.params.vdropout ?? 2)),
+      iLimit: Math.max(0.05, Number(c.params.iLimit ?? 1.5)),
     }),
   },
   BATTERY: {
@@ -449,6 +484,54 @@ export function buildAnalogCircuit(doc: CircuitDoc): AnalogBuildResult {
           { componentId: `${comp.id}:D4`, pinId: 'a' },
         ],
       };
+      for (const p of part.pins) {
+        const targets = internal[p.id] ?? [];
+        for (const target of targets) addTarget(`${comp.id}:${p.id}`, target);
+        const first = targets[0];
+        if (first) pinAlias.set(`${comp.id}:${p.id}`, first.pinId);
+      }
+      supported.add(comp.id);
+      labels[comp.id] = comp.label;
+      externalIds.push(comp.id);
+      continue;
+    }
+
+    // 三相对称源没有单一 brownout 模型，展开成三个相位互差 120° 的正弦源。
+    if (comp.type === 'AC_3PH') {
+      const amplitude = Number(comp.params.amplitude ?? 12);
+      const frequency = Math.max(1e-6, Number(comp.params.frequency ?? 50));
+      const period = 1 / frequency;
+      const phases = [0, 120, 240];
+      const internal: Record<string, Array<{ componentId: string; pinId: string }>> = { N: [] };
+      ['A', 'B', 'C'].forEach((pin, i) => {
+        const id = `${comp.id}:${pin}`;
+        components.push({
+          id,
+          kind: 'signal_gen',
+          catalogUid: 'signal-gen',
+          position: { x: comp.x, y: comp.y },
+          rotation: comp.rot,
+          pins: [{ id: 'pos' }, { id: 'neg' }],
+          params: {
+            waveform: 'sine',
+            amplitude,
+            offset: 0,
+            frequency,
+            phaseDeg: phases[i],
+            duty: 0.5,
+            delay: 0,
+            tr: Math.max(1e-9, period / 500),
+            tf: Math.max(1e-9, period / 500),
+            pw: period / 2,
+            per: period,
+            seed: 1,
+            rSource: 0.01,
+            enabled: 1,
+          },
+        });
+        internal[pin] = [{ componentId: id, pinId: 'pos' }];
+        internal.N.push({ componentId: id, pinId: 'neg' });
+      });
       for (const p of part.pins) {
         const targets = internal[p.id] ?? [];
         for (const target of targets) addTarget(`${comp.id}:${p.id}`, target);

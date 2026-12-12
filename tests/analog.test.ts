@@ -124,6 +124,10 @@ describe('模拟器件映射与稳压器件', () => {
       comp('RL', 'LDR', 0, 0, 'RL'),
       comp('M1', 'DC_MOTOR', 0, 0, 'M1'),
       comp('LA', 'LAMP', 0, 0, 'LA'),
+      comp('T1', 'TRANSFORMER', 0, 0, 'T1'),
+      comp('QS1', 'IDEAL_SWITCH', 0, 0, 'QS1'),
+      comp('AC3', 'AC_3PH', 0, 0, 'AC3'),
+      comp('U4', 'LM317', 0, 0, 'U4'),
     ];
     const build = buildAnalogCircuit(createDoc('map', 'analog', '映射', '', components, []));
     const kind = (id: string) => build.circuit.components.find((c) => c.id === id)?.kind;
@@ -143,6 +147,14 @@ describe('模拟器件映射与稳压器件', () => {
     expect(kind('RL')).toBe('ldr');
     expect(kind('M1')).toBe('dc_motor');
     expect(kind('LA')).toBe('resistor');
+    expect(kind('T1')).toBe('coupled_inductor');
+    expect(kind('QS1')).toBe('analog_switch');
+    expect(kind('U4')).toBe('lm317');
+    expect(build.circuit.components.filter((c) => c.id.startsWith('AC3:')).map((c) => c.kind)).toEqual([
+      'signal_gen',
+      'signal_gen',
+      'signal_gen',
+    ]);
     expect(build.circuit.components.filter((c) => c.id.startsWith('BR:'))).toHaveLength(4);
   });
 
@@ -203,5 +215,118 @@ describe('模拟器件映射与稳压器件', () => {
     console.log(`[analog battery] VBAT=${nets.VBAT?.toFixed(3)}`);
     expect(nets.VBAT).toBeGreaterThan(8.5);
     expect(nets.VBAT).toBeLessThan(9.1);
+  });
+
+  it('变压器按匝比把 10V 交流降到约 5V', () => {
+    const doc: CircuitDoc = createDoc(
+      'transformer',
+      'analog',
+      '变压器',
+      '',
+      [
+        comp('AC1', 'AC_SRC', 0, 0, 'AC1', { amplitude: 10, frequency: 50, offset: 0 }),
+        comp('T1', 'TRANSFORMER', 0, 0, 'T1', { primary: 1000, ratio: 0.5, coupling: 0.98 }),
+        comp('R1', 'RESISTOR', 0, 0, 'R1', { resistance: 100 }),
+      ],
+      [],
+    );
+    doc.wires = [
+      stubWire('t1', 'AC1', 'pos', 'VIN'),
+      stubWire('t2', 'AC1', 'neg', 'GND'),
+      stubWire('t3', 'T1', 'P1', 'VIN'),
+      stubWire('t4', 'T1', 'P2', 'GND'),
+      stubWire('t5', 'T1', 'S2', 'GND'),
+      stubWire('t6', 'T1', 'S1', 'VOUT'),
+      stubWire('t7', 'R1', '1', 'VOUT'),
+      stubWire('t8', 'R1', '2', 'GND'),
+    ];
+    doc.sim = { step: 2e-5, window: 4e-2, frameSteps: 500 };
+    const engine = new AnalogEngine(doc);
+    let max = -Infinity;
+    for (let i = 0; i < 2000; i += 1) {
+      engine.tickSteps(1);
+      max = Math.max(max, netMap(engine).VOUT ?? 0);
+    }
+    console.log(`[analog transformer] VOUT max=${max.toFixed(3)}`);
+    expect(max).toBeGreaterThan(3.5);
+    expect(max).toBeLessThan(6.2);
+  });
+
+  it('理想开关由 CTRL 控制 A–B 通断', () => {
+    const make = (ctrl: number): CircuitDoc => {
+      const doc: CircuitDoc = createDoc(
+        `ideal-${ctrl}`,
+        'analog',
+        '理想开关',
+        '',
+        [
+          comp('V1', 'VSRC', 0, 0, 'V1', { voltage: 12 }),
+          comp('V2', 'VSRC', 0, 0, 'V2', { voltage: ctrl }),
+          comp('QS1', 'IDEAL_SWITCH', 0, 0, 'QS1', { ron: 0.05, roff: 1e6 }),
+          comp('R1', 'RESISTOR', 0, 0, 'R1', { resistance: 100 }),
+        ],
+        [],
+      );
+      doc.wires = [
+        stubWire('i1', 'V1', 'pos', 'VIN'),
+        stubWire('i2', 'V1', 'neg', 'GND'),
+        stubWire('i3', 'V2', 'pos', 'CTRL'),
+        stubWire('i4', 'V2', 'neg', 'GND'),
+        stubWire('i5', 'QS1', 'A', 'VIN'),
+        stubWire('i6', 'QS1', 'CTRL', 'CTRL'),
+        stubWire('i7', 'QS1', 'B', 'VOUT'),
+        stubWire('i8', 'R1', '1', 'VOUT'),
+        stubWire('i9', 'R1', '2', 'GND'),
+      ];
+      return doc;
+    };
+    const on = new AnalogEngine(make(5));
+    on.tick(0.002);
+    const onV = netMap(on).VOUT ?? 0;
+    const off = new AnalogEngine(make(0));
+    off.tick(0.002);
+    const offV = netMap(off).VOUT ?? 0;
+    console.log(`[analog switch] on=${onV.toFixed(3)} off=${offV.toFixed(3)}`);
+    expect(onV).toBeGreaterThan(11.5);
+    expect(offV).toBeLessThan(0.1);
+  });
+
+  it('LM317 按 R1/R2 把 12V 调到约 6.5V', () => {
+    const doc: CircuitDoc = createDoc(
+      'lm317',
+      'analog',
+      'LM317',
+      '',
+      [
+        comp('V1', 'VSRC', 0, 0, 'V1', { voltage: 12 }),
+        comp('U1', 'LM317', 0, 0, 'U1', { vdropout: 2, iLimit: 1.5 }),
+        comp('R1', 'RESISTOR', 0, 0, 'R1', { resistance: 240 }),
+        comp('R2', 'RESISTOR', 0, 0, 'R2', { resistance: 1000 }),
+        comp('RL', 'RESISTOR', 0, 0, 'RL', { resistance: 1000 }),
+      ],
+      [],
+    );
+    doc.wires = [
+      stubWire('l1', 'V1', 'pos', 'VIN'),
+      stubWire('l2', 'V1', 'neg', 'GND'),
+      stubWire('l3', 'U1', 'IN', 'VIN'),
+      stubWire('l4', 'U1', 'OUT', 'VOUT'),
+      stubWire('l5', 'R1', '1', 'VOUT'),
+      stubWire('l6', 'R1', '2', 'ADJ'),
+      stubWire('l7', 'R2', '1', 'ADJ'),
+      stubWire('l8', 'R2', '2', 'GND'),
+      stubWire('l9', 'RL', '1', 'VOUT'),
+      stubWire('l10', 'RL', '2', 'GND'),
+      stubWire('l11', 'U1', 'ADJ', 'ADJ'),
+    ];
+    doc.sim = { step: 2e-5, window: 1e-3, frameSteps: 400 };
+    const engine = new AnalogEngine(doc);
+    engine.tick(0.01);
+    const nets = netMap(engine);
+    console.log(`[analog lm317] VOUT=${nets.VOUT?.toFixed(3)} ADJ=${nets.ADJ?.toFixed(3)}`);
+    expect(nets.VOUT).toBeGreaterThan(6);
+    expect(nets.VOUT).toBeLessThan(7);
+    expect(nets.ADJ).toBeGreaterThan(4.8);
+    expect(nets.ADJ).toBeLessThan(5.3);
   });
 });

@@ -798,6 +798,98 @@ export function buildPowerBoostExample(): CircuitDoc {
   return doc;
 }
 
+export function buildPowerBuckBoostExample(): CircuitDoc {
+  const doc = createDoc(
+    'demo-power-buckboost',
+    'power',
+    'Buck-Boost 5V → −10V',
+    '5 V 输入经 P-MOSFET 高边斩波、220 µH 储能电感与续流二极管组成反极性变换器，20 kHz / 70% 占空比，输出约 −10 V。示波器 CH1=VOUT（负压），CH2=开关节点。',
+    [
+      comp('V1', 'VSRC', 80, 220, 'V1', { voltage: 5 }),
+      comp('Q1', 'PMOS_POWER', 300, 180, 'Q1'),
+      comp('L1', 'INDUCTOR', 500, 340, 'L1', { inductance: 220, dcr: 0.05 }),
+      comp('D1', 'FAST_DIODE', 480, 220, 'D1', { vf: 0.5 }),
+      comp('C1', 'ELECTROLYTIC', 700, 320, 'C1', { capacitance: 470, esr: 0.05 }),
+      comp('R1', 'RESISTOR', 820, 320, 'R1', { resistance: 50 }),
+      comp('PWM1', 'PWM_SRC', 120, 420, 'PWM1', { v1: 5, v2: 0, period: 50, duty: 70, delay: 0 }),
+      comp('GND1', 'GND', 58, 340, 'GND1'),
+      comp('GND2', 'GND', 560, 420, 'GND2'),
+      comp('GND3', 'GND', 764, 420, 'GND3'),
+      comp('GND4', 'GND', 884, 420, 'GND4'),
+    ],
+    [
+      { from: ['V1', 'pos'], to: ['Q1', 'S'], lane: 140 },
+      { from: ['Q1', 'D'], to: ['L1', '1'], lane: 380, netLabel: 'SW' },
+      { from: ['Q1', 'D'], to: ['D1', 'K'], lane: 420 },
+      { from: ['L1', '2'], to: ['GND2', '1'], points: [{ x: 584, y: 360 }, { x: 582, y: 420 }] },
+      { from: ['D1', 'A'], to: ['C1', '1'], lane: 640, netLabel: 'VOUT' },
+      { from: ['D1', 'A'], to: ['R1', '1'], lane: 700 },
+      { from: ['C1', '2'], to: ['GND3', '1'], points: [{ x: 784, y: 340 }, { x: 782, y: 420 }] },
+      { from: ['R1', '2'], to: ['GND4', '1'], points: [{ x: 904, y: 334 }, { x: 902, y: 420 }] },
+      { from: ['V1', 'neg'], to: ['GND1', '1'], points: [{ x: 80, y: 246 }, { x: 80, y: 340 }] },
+      { from: ['PWM1', 'pos'], to: ['Q1', 'G'], lane: 260 },
+      { from: ['PWM1', 'neg'], to: ['GND1', '1'], points: [{ x: 120, y: 450 }, { x: 80, y: 450 }, { x: 80, y: 340 }] },
+    ],
+    { x: 20, y: 20, zoom: 0.78 },
+  );
+  doc.sim = { step: 2e-6, window: 4e-3, frameSteps: 1000 };
+  return doc;
+}
+
+export function buildPowerThreePhaseBridgeExample(): CircuitDoc {
+  const components = [
+    comp('AC3', 'AC_3PH', 100, 320, 'AC3', { amplitude: 12, frequency: 50 }),
+    comp('D1', 'FAST_DIODE', 300, 80, 'D1', { vf: 0.7 }),
+    comp('D2', 'FAST_DIODE', 300, 220, 'D2', { vf: 0.7 }),
+    comp('D3', 'FAST_DIODE', 300, 360, 'D3', { vf: 0.7 }),
+    comp('D4', 'FAST_DIODE', 300, 500, 'D4', { vf: 0.7 }),
+    comp('D5', 'FAST_DIODE', 300, 640, 'D5', { vf: 0.7 }),
+    comp('D6', 'FAST_DIODE', 300, 780, 'D6', { vf: 0.7 }),
+    comp('C1', 'ELECTROLYTIC', 640, 300, 'C1', { capacitance: 470, esr: 0.1 }),
+    comp('R1', 'RESISTOR', 780, 300, 'R1', { resistance: 100 }),
+    comp('GND1', 'GND', 900, 460, 'GND1'),
+  ];
+  const byId = new Map(components.map((c) => [c.id, c]));
+  const links: LinkSpec[] = [];
+  const add = (compId: string, pinId: string, label: string) => {
+    const target = byId.get(compId);
+    if (target) links.push(stub(target, pinId, label));
+  };
+  add('AC3', 'A', 'VA');
+  add('AC3', 'B', 'VB');
+  add('AC3', 'C', 'VC');
+  add('AC3', 'N', 'GND');
+  add('D1', 'A', 'VA');
+  add('D2', 'K', 'VA');
+  add('D3', 'A', 'VB');
+  add('D4', 'K', 'VB');
+  add('D5', 'A', 'VC');
+  add('D6', 'K', 'VC');
+  add('D1', 'K', 'VOUT');
+  add('D3', 'K', 'VOUT');
+  add('D5', 'K', 'VOUT');
+  add('D2', 'A', 'VOUT_B');
+  add('D4', 'A', 'VOUT_B');
+  add('D6', 'A', 'VOUT_B');
+  add('C1', '1', 'VOUT');
+  add('R1', '1', 'VOUT');
+  add('C1', '2', 'VOUT_B');
+  add('R1', '2', 'VOUT_B');
+  add('GND1', '1', 'GND');
+
+  const doc = createDoc(
+    'demo-power-three-phase',
+    'power',
+    '三相桥式整流',
+    '三相对称 12 V / 50 Hz 电源经六只快恢复二极管组成三相桥，470 µF 电容滤波、100 Ω 负载。输出直流约 1.35×线电压有效值 ≈ 18 V，纹波明显小于单相桥；CH1=VOUT、CH2=VOUT_B，差分即负载电压。',
+    components,
+    links,
+    { x: 10, y: 0, zoom: 0.62 },
+  );
+  doc.sim = { step: 2e-5, window: 4e-2, frameSteps: 250 };
+  return doc;
+}
+
 export function buildPowerInverterExample(): CircuitDoc {
   const base = [
     comp('VBUS', 'VSRC', 60, 120, 'VBUS', { voltage: 12 }),
@@ -1057,6 +1149,8 @@ export const EXAMPLES: ExampleEntry[] = [
   { id: 'demo-power-halfwave', domain: 'power', label: '单相半波整流', build: buildPowerHalfWaveExample },
   { id: 'demo-power-bridge', domain: 'power', label: '单相桥式整流 + 电容滤波', build: buildPowerBridgeExample },
   { id: 'demo-power-boost', domain: 'power', label: 'Boost 5V → 9.5V', build: buildPowerBoostExample },
+  { id: 'demo-power-buckboost', domain: 'power', label: 'Buck-Boost 5V → −10V', build: buildPowerBuckBoostExample },
+  { id: 'demo-power-three-phase', domain: 'power', label: '三相桥式整流', build: buildPowerThreePhaseBridgeExample },
   { id: 'demo-power-inverter', domain: 'power', label: '单相全桥逆变', build: buildPowerInverterExample },
   { id: 'demo-mcs51', domain: 'mcs51', label: '51 单片机 P1.0 流水灯', build: buildMcs51Example },
   { id: 'demo-mcs51-timer', domain: 'mcs51', label: '51 定时器中断计数', build: buildMcs51TimerExample },

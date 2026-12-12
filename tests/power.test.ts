@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPowerBoostExample,
   buildPowerBridgeExample,
+  buildPowerBuckBoostExample,
   buildPowerExample,
   buildPowerHalfWaveExample,
   buildPowerInverterExample,
+  buildPowerThreePhaseBridgeExample,
 } from '../src/examples';
 import { AnalogEngine } from '../src/engines/analog/engine';
 
@@ -77,6 +79,31 @@ describe('电力电子拓扑 · brownout 功率级', () => {
     console.log('[inverter] Vab min/max =', min.toFixed(2), max.toFixed(2));
     expect(max).toBeGreaterThan(8);
     expect(min).toBeLessThan(-8);
+    expect(engine.failures()).toEqual([]);
+  });
+
+  it('Buck-Boost 5V / 70% → 约 −10V', () => {
+    const engine = new AnalogEngine(buildPowerBuckBoostExample());
+    engine.tickSteps(20_000);
+    const vout = engine.measureVoltage;
+    console.log('[buckboost] Vout =', vout.toFixed(3), 'V');
+    expect(vout).toBeLessThan(-8.5);
+    expect(vout).toBeGreaterThan(-14);
+    expect(engine.failures()).toEqual([]);
+  });
+
+  it('三相桥式整流输出约 18V', () => {
+    const engine = new AnalogEngine(buildPowerThreePhaseBridgeExample());
+    engine.tickSteps(10_000);
+    const samples: number[] = [];
+    for (let i = 0; i < 4_000; i += 1) {
+      engine.tickSteps(1);
+      samples.push(engine.measureVoltage - engine.sourceVoltage);
+    }
+    const vavg = average(samples);
+    console.log('[three-phase] Vavg =', vavg.toFixed(3), 'V');
+    expect(vavg).toBeGreaterThan(13);
+    expect(vavg).toBeLessThan(23);
     expect(engine.failures()).toEqual([]);
   });
 });

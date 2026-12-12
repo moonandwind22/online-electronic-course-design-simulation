@@ -637,6 +637,34 @@ export class DigitalEngine {
       case 'BUZZER':
         rt.state.sounding = TTL(this.levelOf(componentId, 'IN')) === 1;
         return;
+      case 'SERVO': {
+        // 0.5–2.5 ms 高电平对应 0–180°，周期约 20 ms；忽略毛刺与超长脉冲。
+        const st = rt.state;
+        const sig = this.levelOf(componentId, 'SIG') === 1;
+        const prev = st.prev as boolean | undefined;
+        if (prev === false && sig) st.rise = this.time;
+        if (prev === true && !sig && typeof st.rise === 'number') {
+          const high = this.time - st.rise;
+          if (high >= 3e-4 && high <= 3e-3) {
+            st.angle = Math.min(180, Math.max(0, ((high - 5e-4) / 2e-3) * 180));
+          }
+        }
+        st.prev = sig;
+        return;
+      }
+      case 'SEVENSEG4': {
+        // 共阴动态扫描：段码高有效，DIG1–DIG4 低有效；锁存每位最后写入的段码。
+        const st = rt.state;
+        if (!st.digits) st.digits = [0, 0, 0, 0];
+        let mask = 0;
+        ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].forEach((pinId, i) => {
+          if (this.levelOf(componentId, pinId) === 1) mask |= 1 << i;
+        });
+        for (let i = 0; i < 4; i += 1) {
+          if (this.levelOf(componentId, `DIG${i + 1}`) === 0) st.digits[i] = mask;
+        }
+        return;
+      }
       case 'PROBE':
         rt.state.level = this.levelOf(componentId, 'IN');
         return;
@@ -913,6 +941,11 @@ export class DigitalEngine {
       } else if (rt.comp.type === 'MATRIX_KEYPAD') {
         const keys = Array.isArray(rt.comp.state?.keys) ? (rt.comp.state?.keys as number[]) : [];
         out[id] = { keypad: { keys } };
+      } else if (rt.comp.type === 'SERVO') {
+        out[id] = { servo: { angle: Number(rt.state.angle ?? 0) } };
+      } else if (rt.comp.type === 'SEVENSEG4') {
+        const digits = Array.isArray(rt.state.digits) ? (rt.state.digits as number[]) : [];
+        out[id] = { sevenseg4: { digits: [0, 1, 2, 3].map((i) => Number(digits[i] ?? 0)) } };
       }
     }
     return out;

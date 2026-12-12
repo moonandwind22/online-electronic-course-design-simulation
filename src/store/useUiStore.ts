@@ -30,6 +30,8 @@ interface UiState {
   panelSizes: Record<PanelKey, number>;
   panelCollapsed: Record<PanelKey, boolean>;
   drawer: PanelKey | null;
+  heatmap: boolean;
+  recentParts: string[];
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
   setPaletteQuery: (q: string) => void;
@@ -49,9 +51,21 @@ interface UiState {
   setPanelSize: (panel: PanelKey, size: number) => void;
   togglePanel: (panel: PanelKey, collapsed?: boolean) => void;
   setDrawer: (panel: PanelKey | null) => void;
+  toggleHeatmap: () => void;
+  notePartUsed: (type: string) => void;
 }
 
 let toastSeq = 0;
+
+const storedRecentParts = ((): string[] => {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem('ecs.recentParts') ?? '[]') as unknown;
+    return Array.isArray(raw) ? raw.filter((t): t is string => typeof t === 'string').slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+})();
 
 export const useUiStore = create<UiState>()((set) => ({
   theme: (typeof localStorage !== 'undefined' && localStorage.getItem('ecs.theme') === 'dark' ? 'dark' : 'light'),
@@ -72,6 +86,8 @@ export const useUiStore = create<UiState>()((set) => ({
   panelSizes: { palette: 264, inspector: 316, dock: 236 },
   panelCollapsed: { palette: false, inspector: false, dock: false },
   drawer: null,
+  heatmap: false,
+  recentParts: storedRecentParts,
 
   toggleTheme: () =>
     set((s) => {
@@ -107,6 +123,17 @@ export const useUiStore = create<UiState>()((set) => ({
     })),
 
   setDrawer: (drawer) => set({ drawer }),
+
+  toggleHeatmap: () => set((s) => ({ heatmap: !s.heatmap })),
+
+  notePartUsed: (type) =>
+    set((s) => {
+      const recentParts = [type, ...s.recentParts.filter((t) => t !== type)].slice(0, 8);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('ecs.recentParts', JSON.stringify(recentParts));
+      }
+      return { recentParts };
+    }),
 
   showToast: (message, level = 'info') => {
     toastSeq += 1;

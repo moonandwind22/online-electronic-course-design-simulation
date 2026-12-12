@@ -18,8 +18,14 @@ export function PalettePanel() {
   const showToast = useUiStore((s) => s.showToast);
   const collapsed = useUiStore((s) => s.panelCollapsed.palette);
   const togglePanel = useUiStore((s) => s.togglePanel);
+  const notePartUsed = useUiStore((s) => s.notePartUsed);
+  const recentParts = useUiStore((s) => s.recentParts);
 
   const parts = useMemo(() => partsForDomain(doc.domain), [doc.domain]);
+  const recent = useMemo(() => {
+    const byType = new Map(parts.map((p) => [p.type, p]));
+    return recentParts.map((type) => byType.get(type)).filter((p): p is PartDef => Boolean(p));
+  }, [parts, recentParts]);
   const categories = useMemo(() => {
     const present = new Set(parts.map((p) => p.category));
     return ['全部', ...CATEGORY_ORDER.filter((c) => present.has(c))];
@@ -58,7 +64,58 @@ export function PalettePanel() {
     const x = Math.round((cx - part.width / 2) / 10) * 10;
     const y = Math.round((cy - part.height / 2) / 10) * 10;
     const id = addComponent(part.type, x, y);
-    if (id) showToast(`已放置 ${part.name}`, 'ok');
+    if (id) {
+      notePartUsed(part.type);
+      showToast(`已放置 ${part.name}`, 'ok');
+    }
+  };
+
+  const renderCard = (part: PartDef) => {
+    const small = partSvgAssets(part.type)?.small;
+    const nativeThumb = [
+      'mosfet',
+      'pmos',
+      'scr',
+      'pulse',
+      'acsource',
+      'lcd',
+      'keypad',
+      'bjt',
+      'motor',
+      'dipswitch',
+      'barled',
+      'relay',
+      'stepper',
+      'trafficlight',
+    ].includes(part.symbol);
+    const sim = small || nativeThumb ? undefined : simulationSymbol(part.type);
+    return (
+      <button
+        key={part.type}
+        className="part-card"
+        onClick={() => place(part)}
+        draggable
+        onDragStart={(event) => {
+          event.dataTransfer.setData('application/x-ecs-part', part.type);
+          event.dataTransfer.effectAllowed = 'copy';
+        }}
+        title={part.description}
+      >
+        <span className={`part-symbol ${small ? 'part-symbol--asset' : sim ? 'part-symbol--sim' : ''}`}>
+          {small || sim ? (
+            <span
+              className="part-symbol-svg"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: small ?? sim ?? '' }}
+            />
+          ) : (
+            <PartThumb symbol={part.symbol} />
+          )}
+        </span>
+        <span className="part-name">{part.name}</span>
+        <span className="part-meta">{part.subtitle}</span>
+      </button>
+    );
   };
 
   if (collapsed) {
@@ -110,51 +167,22 @@ export function PalettePanel() {
         </div>
       </div>
       <div className="palette-scroll">
+        {category === '全部' && !query.trim() && recent.length > 0 && (
+          <div className="part-group">
+            <div className="part-group-title">
+              <span>最近使用</span>
+              <span>{String(recent.length).padStart(2, '0')}</span>
+            </div>
+            <div className="part-grid">{recent.map(renderCard)}</div>
+          </div>
+        )}
         {grouped.map(([groupName, list]) => (
           <div className="part-group" key={groupName}>
             <div className="part-group-title">
               <span>{groupName}</span>
               <span>{String(list.length).padStart(2, '0')}</span>
             </div>
-            <div className="part-grid">
-              {list.map((part) => {
-                const small = partSvgAssets(part.type)?.small;
-                const nativeThumb = [
-                  'mosfet',
-                  'pmos',
-                  'scr',
-                  'pulse',
-                  'acsource',
-                  'lcd',
-                  'keypad',
-                  'bjt',
-                  'motor',
-                  'dipswitch',
-                  'barled',
-                  'relay',
-                  'stepper',
-                  'trafficlight',
-                ].includes(part.symbol);
-                const sim = small || nativeThumb ? undefined : simulationSymbol(part.type);
-                return (
-                  <button key={part.type} className="part-card" onClick={() => place(part)} title={part.description}>
-                    <span className={`part-symbol ${small ? 'part-symbol--asset' : sim ? 'part-symbol--sim' : ''}`}>
-                      {small || sim ? (
-                        <span
-                          className="part-symbol-svg"
-                          aria-hidden="true"
-                          dangerouslySetInnerHTML={{ __html: small ?? sim ?? '' }}
-                        />
-                      ) : (
-                        <PartThumb symbol={part.symbol} />
-                      )}
-                    </span>
-                    <span className="part-name">{part.name}</span>
-                    <span className="part-meta">{part.subtitle}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <div className="part-grid">{list.map(renderCard)}</div>
           </div>
         ))}
         {grouped.length === 0 && (
@@ -162,7 +190,7 @@ export function PalettePanel() {
         )}
       </div>
       <div className="palette-foot">
-        <span>点击器件放入画布</span>
+        <span>点击或拖入器件</span>
         <span className="gt-mono">{doc.components.length}</span>
       </div>
     </aside>

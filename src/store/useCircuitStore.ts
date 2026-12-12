@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { CircuitDoc, Domain, PinRef, Point, Wire } from '../model/types';
+import type { CircuitDoc, Component, Domain, PinRef, Point, Wire } from '../model/types';
 import { getPart } from '../parts/registry';
 import { uid } from '../lib/id';
 import {
@@ -21,6 +21,9 @@ export type Tool = 'select' | 'wire';
 const HISTORY_LIMIT = 50;
 
 const clone = (doc: CircuitDoc): CircuitDoc => structuredClone(doc);
+
+/** 进程内剪贴板：只保存器件与两端都在选区内的导线。 */
+let clipboard: { components: Component[]; wires: Wire[] } | null = null;
 
 interface Selection {
   components: string[];
@@ -63,6 +66,8 @@ interface CircuitState {
   rotateSelection: () => void;
   mirrorSelection: () => void;
   deleteSelection: () => void;
+  copySelection: () => number;
+  pasteClipboard: () => number;
   addWire: (from: PinRef, to: PinRef, points: Point[], netLabel?: string) => void;
   addDanglingWire: (from: PinRef, points: Point[]) => void;
   addWireToWire: (from: PinRef, targetWireId: string, points: Point[], netLabel?: string) => void;
@@ -423,6 +428,82 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       textSelection: null,
     });
     scheduleSave(next);
+  },
+
+  copySelection: () => {
+    const { doc, selection } = get();
+    const ids = new Set(selection.components);
+    if (ids.size === 0) {
+      clipboard = null;
+      return 0;
+    }
+    const components = doc.components
+      .filter((c) => ids.has(c.id))
+      .map((c) => structuredClone(c));
+    const wires = doc.wires
+      .filter((w) => {
+        if (selection.wires.includes(w.id)) return true;
+        const fromIn = w.from ? ids.has(w.from.componentId) : true;
+        const toIn = w.to ? ids.has(w.to.componentId) : true;
+        return Boolean(w.from || w.to) && fromIn && toIn;
+      })
+      .map((w) => structuredClone(w));
+    clipboard = { components, wires };
+    return components.length;
+  },
+
+  pasteClipboard: () => {
+    if (!clipboard || clipboard.components.length === 0) return 0;
+    const { doc } = get();
+    const offset = 20;
+    const labels = new Set(doc.components.map((c) => c.label));
+    const idMap = new Map<string, string>();
+    const components = clipboard.components.map((c) => {
+      const id = uid('cmp');
+      idMap.set(c.id, id);
+      const prefix = getPart(c.type)?.prefix ?? 'X';
+      let index = 1;
+      while (labels.has(`${prefix}${index}`)) index += 1;
+      const label = `${prefix}${index}`;
+      labels.add(label);
+      return {
+        ...structuredClone(c),
+        id,
+        label,
+        x: Math.round(c.x + offset),
+        y: Math.round(c.y + offset),
+      };
+    });
+    const wires: Wire[] = [];
+    for (const wire of clipboard.wires) {
+      const from = wire.from ? idMap.get(wire.from.componentId) : undefined;
+      const to = wire.to ? idMap.get(wire.to.componentId) : undefined;
+      if (wire.from && !from) continue;
+      if (wire.to && !to) continue;
+      wires.push({
+        ...structuredClone(wire),
+        id: uid('wire'),
+        points: wire.points.map((p) => ({ x: p.x + offset, y: p.y + offset })),
+        from: wire.from && from ? { componentId: from, pinId: wire.from.pinId } : undefined,
+        to: wire.to && to ? { componentId: to, pinId: wire.to.pinId } : undefined,
+        join: undefined,
+      });
+    }
+    const next: CircuitDoc = {
+      ...doc,
+      components: [...doc.components, ...components],
+      wires: [...doc.wires, ...wires],
+      updatedAt: Date.now(),
+    };
+    set({
+      doc: next,
+      past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
+      future: [],
+      selection: { components: components.map((c) => c.id), wires: [] },
+      textSelection: null,
+    });
+    scheduleSave(next);
+    return components.length;
   },
 
   addWire: (from, to, points, netLabel) => {

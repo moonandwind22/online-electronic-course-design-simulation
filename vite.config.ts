@@ -10,6 +10,6 @@ export default defineConfig({
   },
   assetsInclude: ['**/*.wasm'],
   optimizeDeps: {
-    exclude: ['brownout'],
+    exclude: ['brownout', 'stm32f1-emu'],
   },
 });

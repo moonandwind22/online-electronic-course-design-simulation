@@ -130,6 +130,10 @@ export interface Stm32View {
 export interface PeripheralView {
   lcd?: LcdDisplayState;
   keypad?: { keys: number[] };
+  /** 舵机当前角度（0–180°）。 */
+  servo?: { angle: number };
+  /** 4 位动态扫描数码管的段码，低 8 位依次为 a–g、dp。 */
+  sevenseg4?: { digits: number[] };
 }
 
 export interface ProjectMeta {

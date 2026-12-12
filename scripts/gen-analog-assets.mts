@@ -27,6 +27,12 @@ const NEW_TYPES = new Set([
   '74LS148',
   '74LS112',
   '74LS165',
+  'SERVO',
+  'SEVENSEG4',
+  'TRANSFORMER',
+  'IDEAL_SWITCH',
+  'AC_3PH',
+  'LM317',
   'DIP_SWITCH',
   'BAR_LED',
   'RELAY_DIGITAL',
@@ -141,6 +147,44 @@ const bodyFor = (part: PartDef): string => {
         `<path d="M${w * 0.7} ${h / 2 - 10} V${h / 2 + 10}" ${stroke}/>` +
         `<path d="M${w * 0.7} ${h / 2} H${w}" ${stroke} stroke-width="1.3"/>` +
         `<path d="M${w * 0.45} ${h / 2 - 14} l6 -8 M${w * 0.58} ${h / 2 - 14} l6 -8" ${stroke} stroke-width="1.2"/>`
+      );
+    case 'transformer':
+      return (
+        `<path d="M0 26 H36 M0 70 H36 M88 26 H124 M88 70 H124" ${stroke} stroke-width="1.3"/>` +
+        `<path d="M36 26 C24 30 24 38 36 40 C24 44 24 52 36 54 C24 58 24 66 36 68" ${stroke}/>` +
+        `<path d="M88 26 C100 30 100 38 88 40 C100 44 100 52 88 54 C100 58 100 66 88 68" ${stroke}/>` +
+        `<path d="M58 18 V78 M66 18 V78" ${stroke} stroke-width="1.3"/>` +
+        `<text x="62" y="92" text-anchor="middle" fill="${ink}" stroke="none" font-family="ui-monospace,monospace" font-size="9">T</text>`
+      );
+    case 'ac3ph':
+      return (
+        `<path d="M0 22 H32 M0 60 H32 M0 98 H32 M88 60 H120" ${stroke} stroke-width="1.3"/>` +
+        `<rect x="30" y="12" width="60" height="96" rx="10" ${stroke}/>` +
+        `<path d="M38 34 q5 -10 10 0 t10 0 t10 0 t10 0" ${stroke} stroke-width="1.3"/>` +
+        `<path d="M38 60 q5 -10 10 0 t10 0 t10 0 t10 0" ${stroke} stroke-width="1.3"/>` +
+        `<path d="M38 86 q5 -10 10 0 t10 0 t10 0 t10 0" ${stroke} stroke-width="1.3"/>` +
+        `<text x="8" y="18" fill="${ink}" stroke="none" font-family="ui-monospace,monospace" font-size="9">A</text>` +
+        `<text x="8" y="56" fill="${ink}" stroke="none" font-family="ui-monospace,monospace" font-size="9">B</text>` +
+        `<text x="8" y="94" fill="${ink}" stroke="none" font-family="ui-monospace,monospace" font-size="9">C</text>`
+      );
+    case 'servo':
+      return (
+        `<rect x="20" y="16" width="66" height="58" rx="7" ${stroke}/>` +
+        `<circle cx="53" cy="45" r="18" ${stroke}/>` +
+        `<path d="M53 45 H95" ${stroke} stroke-width="1.3"/>` +
+        `<circle cx="95" cy="45" r="3.4" fill="${ink}"/>` +
+        `<text x="53" y="86" text-anchor="middle" fill="${ink}" stroke="none" font-family="ui-monospace,monospace" font-size="9">SERVO</text>`
+      );
+    case 'sevenseg4':
+      return (
+        `<rect x="20" y="8" width="${w - 40}" height="${h - 16}" rx="10" ${stroke}/>` +
+        Array.from({ length: 4 })
+          .map((_, i) => {
+            const x = 26 + i * 52;
+            return `<rect x="${x}" y="18" width="42" height="112" rx="5" ${stroke}/>`;
+          })
+          .join('') +
+        `<text x="${w / 2}" y="${h - 8}" text-anchor="middle" fill="${ink}" stroke="none" font-family="ui-monospace,monospace" font-size="9">4-DIGIT · CC</text>`
       );
     default:
       return `<rect x="8" y="8" width="${w - 16}" height="${h - 16}" rx="6" ${stroke}/>`;

@@ -7,6 +7,60 @@ import { useUiStore } from '../store/useUiStore';
 const ONBOARD_KEY = (domain: Domain) => `ecs.onboarded.${domain}`;
 const SEEN_TEMPLATES_KEY = 'ecs.seenTemplates';
 
+interface DomainGuide {
+  title: string;
+  description: string;
+  steps: Array<{ title: string; detail: string }>;
+}
+
+const GUIDES: Record<Domain, DomainGuide> = {
+  digital: {
+    title: '三步搭好第一个数字电路',
+    description: '数字域用门电路、74LS 芯片和外设验证逻辑；连线后运行，用逻辑分析仪观察电平与频率。',
+    steps: [
+      { title: '取芯片与外设', detail: '从左侧拖入 74LS00、74LS161 等芯片，以及 LED、按键、时钟等外设。' },
+      { title: '按引脚连线', detail: '点击引脚开始连线，再点另一个引脚完成；空格旋转，Delete 删除，F 适配视图。' },
+      { title: '运行与观测', detail: '点击“运行”，在底坞逻辑分析仪查看网络波形、实测频率与引脚电平。' },
+    ],
+  },
+  analog: {
+    title: '三步搭好第一个模拟电路',
+    description: '模拟域用 brownout MNA 求解，适合 RC、运放、三极管、稳压与整流电路。',
+    steps: [
+      { title: '取器件与信号源', detail: '放置电阻、电容、运放或三极管，并从“信号源”分类取 VSRC / 交流源给电路供电。' },
+      { title: '接好参考地', detail: '每个电路至少需要一个 GND；信号源负端与负载回路要共地，避免悬空节点。' },
+      { title: '运行与测量', detail: '运行后在底坞示波器选择 CH1/CH2，调时基、幅度与触发，用游标读 Vpp/Vavg/Vrms。' },
+    ],
+  },
+  power: {
+    title: '三步搭好第一个功率级',
+    description: '电力电子域按开关周期推进，适合整流、Buck/Boost、逆变与三相拓扑。',
+    steps: [
+      { title: '取功率器件', detail: '放置 MOSFET / IGBT / 二极管与电感、电容，栅极用 PWM 源驱动。' },
+      { title: '布置开关节点', detail: '把开关节点、输出与功率地分开走线，并给关键节点加网络标签，方便示波器选择。' },
+      { title: '运行与差分测量', detail: '运行后观察开关节点与输出；用 CH1−CH2 差分和 Vavg/Vpp 判断拓扑是否正常工作。' },
+    ],
+  },
+  mcs51: {
+    title: '三步运行第一个 51 工程',
+    description: '51 域使用自研 MCS-51 内核，需要先在固件面板烧录 Intel HEX。',
+    steps: [
+      { title: '放板卡与外设', detail: '放置 51 最小系统板，再添加 LED、数码管、矩阵键盘或 LCD1602。' },
+      { title: '烧录固件', detail: '在底坞“固件”面板选择示例 HEX 或上传文件，完成校验与烧录。' },
+      { title: '运行与调试', detail: '运行后观察 LED / 串口，在调试视图查看 PC、SFR 与 P0–P3 锁存/引脚。' },
+    ],
+  },
+  stm32: {
+    title: '三步运行第一个 STM32 工程',
+    description: 'STM32 域使用 stm32f1-emu WASM 内核，按真实固件执行 GPIO 与 USART1。',
+    steps: [
+      { title: '放 Blue Pill 板卡', detail: '放置 STM32F103C8T6 板卡，按需连接 LED 或串口终端。' },
+      { title: '烧录 HEX', detail: '在底坞“固件”面板选择或上传 blink_stm32.hex，完成校验与烧录。' },
+      { title: '运行与观察', detail: '运行后看 PC13 闪烁与串口输出，在调试视图查看 PC / 寄存器 / UART 状态。' },
+    ],
+  },
+};
+
 const seenTemplates = (): Set<string> => {
   if (typeof localStorage === 'undefined') return new Set();
   try {
@@ -30,7 +84,8 @@ const onboarded = (domain: Domain): boolean => {
 };
 
 const domainTip = (domain: Domain): string => {
-  if (domain === 'analog' || domain === 'power') return '点击“运行”后，在底坞示波器观察 CH1 / CH2 波形，可调时基、幅度与触发。';
+  if (domain === 'analog') return '点击“运行”后，在底坞示波器观察 CH1 / CH2 波形，可调时基、幅度与触发。';
+  if (domain === 'power') return '点击“运行”后，用示波器看开关节点与输出，结合 CH1−CH2 差分和 Vavg 判断拓扑。';
   if (domain === 'mcs51' || domain === 'stm32') return '先在底坞“固件”面板烧录示例 HEX，再点击“运行”观察 LED、串口与寄存器。';
   return '点击“运行”后，在底坞逻辑分析仪观察网络波形与实测频率。';
 };
@@ -69,29 +124,26 @@ export function GuideOverlay() {
     setHint(null);
   };
 
+  const guide = onboarding ? GUIDES[onboarding] : null;
+
   return (
     <>
-      {onboarding && (
+      {onboarding && guide && (
         <div className="guide-scrim" role="dialog" aria-modal="true" aria-label="快速上手">
           <div className="guide-card">
             <p className="guide-kicker">QUICK START · {domainMeta(onboarding).label}</p>
-            <h2 className="guide-title">三步搭好第一个电路</h2>
-            <p className="guide-desc">
-              从器件库取器件、在画布上连线、运行仿真，整个流程都在浏览器里完成，工程会自动保存。
-            </p>
+            <h2 className="guide-title">{guide.title}</h2>
+            <p className="guide-desc">{guide.description}</p>
             <ol className="guide-steps">
-              <li className="guide-step">
-                <span className="guide-step-index">1</span>
-                <span>从左侧器件库点击或拖入器件；搜索型号或功能可以快速定位。</span>
-              </li>
-              <li className="guide-step">
-                <span className="guide-step-index">2</span>
-                <span>点击引脚开始连线，再点另一个引脚完成；空格旋转，Delete 删除，F 适配视图。</span>
-              </li>
-              <li className="guide-step">
-                <span className="guide-step-index">3</span>
-                <span>点击“运行”启动仿真，在底坞查看逻辑分析仪、示波器或串口终端。</span>
-              </li>
+              {guide.steps.map((step, index) => (
+                <li className="guide-step" key={step.title}>
+                  <span className="guide-step-index">{index + 1}</span>
+                  <span className="guide-step-text">
+                    <strong>{step.title}</strong>
+                    <span>{step.detail}</span>
+                  </span>
+                </li>
+              ))}
             </ol>
             <div className="guide-actions">
               <button

@@ -98,6 +98,26 @@ export function PalettePanel() {
         onDragStart={(event) => {
           event.dataTransfer.setData('application/x-ecs-part', part.type);
           event.dataTransfer.effectAllowed = 'copy';
+          const markup = simulationSymbol(part.type);
+          if (!markup || typeof document === 'undefined') return;
+          // 拖拽预览使用画布上的仿真封装，按最大边 120 px 缩放。
+          const scale = Math.min(1, 120 / Math.max(part.width, part.height));
+          const width = Math.max(1, part.width * scale);
+          const height = Math.max(1, part.height * scale);
+          const ghost = document.createElement('div');
+          ghost.className = 'part-drag-ghost';
+          ghost.style.width = `${width}px`;
+          ghost.style.height = `${height}px`;
+          const inner = document.createElement('div');
+          inner.className = 'part-drag-ghost-inner';
+          inner.style.width = `${part.width}px`;
+          inner.style.height = `${part.height}px`;
+          inner.style.transform = `scale(${scale})`;
+          inner.innerHTML = markup;
+          ghost.appendChild(inner);
+          document.body.appendChild(ghost);
+          event.dataTransfer.setDragImage(ghost, width / 2, height / 2);
+          window.setTimeout(() => ghost.remove(), 0);
         }}
         title={part.description}
       >

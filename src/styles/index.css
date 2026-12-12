@@ -1436,3 +1436,40 @@ body.is-resizing-rows * {
   transform-box: view-box;
   transform-origin: 53px 45px;
 }
+
+.guide-step-text {
+  display: grid;
+  gap: 2px;
+}
+
+.guide-step-text strong {
+  font-weight: 650;
+}
+
+.guide-step-text span {
+  color: var(--golden-muted-foreground);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.part-drag-ghost {
+  position: fixed;
+  top: -1000px;
+  left: -1000px;
+  z-index: 9999;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--golden-foreground);
+  opacity: 0.92;
+}
+
+.part-drag-ghost-inner {
+  transform-origin: top left;
+}
+
+.part-drag-ghost svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}

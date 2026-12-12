@@ -1,7 +1,7 @@
 {
   "source": "src/parts/digitalChips.ts + src/parts/registry.ts",
   "chipCount": 56,
-  "partCount": 94,
+  "partCount": 110,
   "chips": [
     {
       "type": "74LS00",
@@ -19130,6 +19130,1084 @@
         "stm32",
         "mcu",
         "bluepill"
+      ]
+    },
+    {
+      "type": "NPN",
+      "name": "NPN 三极管",
+      "subtitle": "小信号放大 / 开关",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "bjt",
+      "width": 84,
+      "height": 60,
+      "pins": [
+        {
+          "id": "C",
+          "name": "C",
+          "x": 84,
+          "y": 10,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 84,
+          "y": 50,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "beta",
+          "label": "电流放大倍数 hFE",
+          "type": "number",
+          "unit": "",
+          "min": 1,
+          "step": 10
+        }
+      ],
+      "defaults": {
+        "beta": 100
+      },
+      "prefix": "Q",
+      "description": "NPN 双极型三极管，用于共射放大、开关与恒流源。",
+      "tags": [
+        "bjt",
+        "npn",
+        "三极管",
+        "晶体管"
+      ]
+    },
+    {
+      "type": "PNP",
+      "name": "PNP 三极管",
+      "subtitle": "小信号放大 / 开关",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "bjt",
+      "width": 84,
+      "height": 60,
+      "pins": [
+        {
+          "id": "C",
+          "name": "C",
+          "x": 84,
+          "y": 10,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 84,
+          "y": 50,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "beta",
+          "label": "电流放大倍数 hFE",
+          "type": "number",
+          "unit": "",
+          "min": 1,
+          "step": 10
+        }
+      ],
+      "defaults": {
+        "beta": 100
+      },
+      "prefix": "Q",
+      "description": "PNP 双极型三极管，用于高边开关与互补放大级。",
+      "tags": [
+        "bjt",
+        "pnp",
+        "三极管",
+        "晶体管"
+      ]
+    },
+    {
+      "type": "ZENER",
+      "name": "稳压二极管",
+      "subtitle": "齐纳击穿稳压",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "diode",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "vz",
+          "label": "稳压值",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.1
+        },
+        {
+          "key": "vf",
+          "label": "正向压降",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.05
+        }
+      ],
+      "defaults": {
+        "vz": 5.1,
+        "vf": 0.7
+      },
+      "prefix": "D",
+      "description": "稳压二极管，反向击穿后钳位；常用于限幅与基准。",
+      "tags": [
+        "zener",
+        "稳压管",
+        "齐纳"
+      ]
+    },
+    {
+      "type": "OPAMP",
+      "name": "LM358 运放",
+      "subtitle": "双运放 DIP-8",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "chip",
+      "width": 150,
+      "height": 136,
+      "pins": [
+        {
+          "id": "1",
+          "name": "OUT1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "output",
+          "number": "1"
+        },
+        {
+          "id": "2",
+          "name": "IN1-",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input",
+          "number": "2"
+        },
+        {
+          "id": "3",
+          "name": "IN1+",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input",
+          "number": "3"
+        },
+        {
+          "id": "4",
+          "name": "GND",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "power",
+          "number": "4"
+        },
+        {
+          "id": "8",
+          "name": "VCC",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power",
+          "number": "8"
+        },
+        {
+          "id": "7",
+          "name": "OUT2",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output",
+          "number": "7"
+        },
+        {
+          "id": "6",
+          "name": "IN2-",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input",
+          "number": "6"
+        },
+        {
+          "id": "5",
+          "name": "IN2+",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input",
+          "number": "5"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "U",
+      "description": "LM358 双运放：单电源 3–32 V，1 MHz 增益带宽，输出摆幅约 VCC−1.5 V。",
+      "tags": [
+        "opamp",
+        "运放",
+        "lm358"
+      ]
+    },
+    {
+      "type": "COMPARATOR",
+      "name": "LM393 比较器",
+      "subtitle": "双比较器 DIP-8",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "chip",
+      "width": 150,
+      "height": 136,
+      "pins": [
+        {
+          "id": "1",
+          "name": "OUT1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "output",
+          "number": "1"
+        },
+        {
+          "id": "2",
+          "name": "IN1-",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input",
+          "number": "2"
+        },
+        {
+          "id": "3",
+          "name": "IN1+",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input",
+          "number": "3"
+        },
+        {
+          "id": "4",
+          "name": "GND",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "power",
+          "number": "4"
+        },
+        {
+          "id": "8",
+          "name": "VCC",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power",
+          "number": "8"
+        },
+        {
+          "id": "7",
+          "name": "OUT2",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output",
+          "number": "7"
+        },
+        {
+          "id": "6",
+          "name": "IN2-",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input",
+          "number": "6"
+        },
+        {
+          "id": "5",
+          "name": "IN2+",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input",
+          "number": "5"
+        }
+      ],
+      "params": [],
+      "defaults": {},
+      "prefix": "U",
+      "description": "LM393 双比较器，开集输出需外接上拉电阻。",
+      "tags": [
+        "comparator",
+        "比较器",
+        "lm393"
+      ]
+    },
+    {
+      "type": "REG_7805",
+      "name": "7805 稳压器",
+      "subtitle": "三端固定 5V",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "chip",
+      "width": 96,
+      "height": 70,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 48,
+          "y": 70,
+          "dir": "down",
+          "kind": "power"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "x": 96,
+          "y": 20,
+          "dir": "right",
+          "kind": "power"
+        }
+      ],
+      "params": [
+        {
+          "key": "vout",
+          "label": "输出电压",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.1
+        },
+        {
+          "key": "iLimit",
+          "label": "限流",
+          "type": "number",
+          "unit": "A",
+          "min": 0.05,
+          "step": 0.05
+        }
+      ],
+      "defaults": {
+        "vout": 5,
+        "iLimit": 1
+      },
+      "prefix": "U",
+      "description": "三端线性稳压器 7805，输入需高于输出约 2 V；含限流与热模型。",
+      "tags": [
+        "regulator",
+        "稳压器",
+        "7805",
+        "ldo"
+      ]
+    },
+    {
+      "type": "BRIDGE",
+      "name": "桥式整流器",
+      "subtitle": "四二极管桥",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "chip",
+      "width": 120,
+      "height": 100,
+      "pins": [
+        {
+          "id": "AC1",
+          "name": "AC1",
+          "x": 0,
+          "y": 25,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "AC2",
+          "name": "AC2",
+          "x": 0,
+          "y": 75,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "DC+",
+          "name": "DC+",
+          "x": 120,
+          "y": 25,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "DC-",
+          "name": "DC-",
+          "x": 120,
+          "y": 75,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "vf",
+          "label": "单管正向压降",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.05
+        }
+      ],
+      "defaults": {
+        "vf": 0.7
+      },
+      "prefix": "BR",
+      "description": "四二极管桥式整流器，AC1/AC2 接交流，DC+/DC− 输出直流。",
+      "tags": [
+        "bridge",
+        "整流桥",
+        "bridge rectifier"
+      ]
+    },
+    {
+      "type": "BATTERY",
+      "name": "电池",
+      "subtitle": "带内阻直流电源",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "source",
+      "width": 84,
+      "height": 52,
+      "pins": [
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 26,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 84,
+          "y": 26,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "voltage",
+          "label": "电压",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.1
+        }
+      ],
+      "defaults": {
+        "voltage": 9
+      },
+      "prefix": "BT",
+      "description": "带内阻的电池模型，默认 9 V；用于便携设备与电源实验。",
+      "tags": [
+        "battery",
+        "电池"
+      ]
+    },
+    {
+      "type": "SIGNAL_SRC",
+      "name": "信号发生器",
+      "subtitle": "正弦/方波/三角/脉冲",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "acsource",
+      "width": 96,
+      "height": 62,
+      "pins": [
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 31,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 96,
+          "y": 31,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "waveform",
+          "label": "波形",
+          "type": "select",
+          "options": [
+            {
+              "value": "sine",
+              "label": "正弦"
+            },
+            {
+              "value": "square",
+              "label": "方波"
+            },
+            {
+              "value": "triangle",
+              "label": "三角"
+            },
+            {
+              "value": "pulse",
+              "label": "脉冲"
+            }
+          ]
+        },
+        {
+          "key": "amplitude",
+          "label": "幅值",
+          "type": "number",
+          "unit": "V",
+          "min": 0,
+          "step": 0.1
+        },
+        {
+          "key": "offset",
+          "label": "偏置",
+          "type": "number",
+          "unit": "V",
+          "min": -100,
+          "step": 0.1
+        },
+        {
+          "key": "frequency",
+          "label": "频率",
+          "type": "number",
+          "unit": "Hz",
+          "min": 0.001,
+          "step": 1
+        },
+        {
+          "key": "duty",
+          "label": "占空比",
+          "type": "number",
+          "unit": "%",
+          "min": 1,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "waveform": "sine",
+        "amplitude": 1,
+        "offset": 0,
+        "frequency": 1000,
+        "duty": 50
+      },
+      "prefix": "VG",
+      "description": "可调信号源，支持正弦、方波、三角与脉冲，用作放大与整流激励。",
+      "tags": [
+        "signal",
+        "信号源",
+        "函数发生器"
+      ]
+    },
+    {
+      "type": "RELAY",
+      "name": "继电器",
+      "subtitle": "5V 单刀双掷",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "switch",
+      "width": 96,
+      "height": 74,
+      "pins": [
+        {
+          "id": "coilA",
+          "name": "线圈+",
+          "x": 0,
+          "y": 15,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "coilB",
+          "name": "线圈-",
+          "x": 0,
+          "y": 59,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "COM",
+          "name": "COM",
+          "x": 96,
+          "y": 15,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NO",
+          "name": "NO",
+          "x": 96,
+          "y": 37,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC",
+          "name": "NC",
+          "x": 96,
+          "y": 59,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "coilR",
+          "label": "线圈电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 1,
+          "step": 1
+        },
+        {
+          "key": "vPull",
+          "label": "吸合电压",
+          "type": "number",
+          "unit": "V",
+          "min": 0.1,
+          "step": 0.1
+        }
+      ],
+      "defaults": {
+        "coilR": 70,
+        "vPull": 3.5
+      },
+      "prefix": "K",
+      "description": "电磁继电器：线圈通电后 COM 从 NC 切换到 NO。",
+      "tags": [
+        "relay",
+        "继电器"
+      ]
+    },
+    {
+      "type": "SWITCH_SPDT",
+      "name": "单刀双掷开关",
+      "subtitle": "SPDT",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "switch",
+      "width": 84,
+      "height": 60,
+      "pins": [
+        {
+          "id": "COM",
+          "name": "COM",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 84,
+          "y": 12,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "x": 84,
+          "y": 48,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "position",
+          "label": "位置",
+          "type": "select",
+          "options": [
+            {
+              "value": "0",
+              "label": "COM–B"
+            },
+            {
+              "value": "1",
+              "label": "COM–C"
+            }
+          ]
+        }
+      ],
+      "defaults": {
+        "position": 0
+      },
+      "prefix": "SW",
+      "description": "单刀双掷开关，点击器件切换 COM 连接 B 或 C。",
+      "tags": [
+        "spdt",
+        "双掷开关"
+      ]
+    },
+    {
+      "type": "FUSE",
+      "name": "保险丝",
+      "subtitle": "过流保护",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "resistor",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "iRating",
+          "label": "额定电流",
+          "type": "number",
+          "unit": "A",
+          "min": 0.01,
+          "step": 0.01
+        }
+      ],
+      "defaults": {
+        "iRating": 1
+      },
+      "prefix": "F",
+      "description": "保险丝：持续过流后熔断，用于电源输入保护。",
+      "tags": [
+        "fuse",
+        "保险丝"
+      ]
+    },
+    {
+      "type": "THERMISTOR",
+      "name": "热敏电阻",
+      "subtitle": "NTC 10k",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "resistor",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "rNominal",
+          "label": "25°C 阻值",
+          "type": "number",
+          "unit": "Ω",
+          "min": 1,
+          "step": 10
+        },
+        {
+          "key": "beta",
+          "label": "B 值",
+          "type": "number",
+          "unit": "K",
+          "min": 100,
+          "step": 10
+        }
+      ],
+      "defaults": {
+        "rNominal": 10000,
+        "beta": 3950
+      },
+      "prefix": "RT",
+      "description": "NTC 热敏电阻，阻值随温度升高而下降。",
+      "tags": [
+        "thermistor",
+        "热敏",
+        "ntc"
+      ]
+    },
+    {
+      "type": "LDR",
+      "name": "光敏电阻",
+      "subtitle": "光照相关电阻",
+      "category": "模拟器件",
+      "domains": [
+        "analog"
+      ],
+      "symbol": "resistor",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "rDark",
+          "label": "暗阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 1,
+          "step": 100
+        },
+        {
+          "key": "rLight",
+          "label": "亮阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 1,
+          "step": 10
+        }
+      ],
+      "defaults": {
+        "rDark": 1000000,
+        "rLight": 500
+      },
+      "prefix": "RL",
+      "description": "光敏电阻，亮阻与暗阻由参数决定。",
+      "tags": [
+        "ldr",
+        "光敏",
+        "photoresistor"
+      ]
+    },
+    {
+      "type": "DC_MOTOR",
+      "name": "直流电机",
+      "subtitle": "电枢 + 反电动势",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "motor",
+      "width": 84,
+      "height": 60,
+      "pins": [
+        {
+          "id": "M1",
+          "name": "M1",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "M2",
+          "name": "M2",
+          "x": 84,
+          "y": 30,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "windingR",
+          "label": "电枢电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.1,
+          "step": 0.1
+        },
+        {
+          "key": "loadTorque",
+          "label": "负载转矩",
+          "type": "number",
+          "unit": "N·m",
+          "min": 0,
+          "step": 0.001
+        }
+      ],
+      "defaults": {
+        "windingR": 5,
+        "loadTorque": 0
+      },
+      "prefix": "M",
+      "description": "直流电机：电枢电阻、电感与反电动势模型，可观察启动电流。",
+      "tags": [
+        "motor",
+        "电机"
+      ]
+    },
+    {
+      "type": "LAMP",
+      "name": "灯泡",
+      "subtitle": "白炽灯负载",
+      "category": "模拟器件",
+      "domains": [
+        "analog",
+        "power"
+      ],
+      "symbol": "led",
+      "width": 84,
+      "height": 40,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ],
+      "params": [
+        {
+          "key": "resistance",
+          "label": "冷态电阻",
+          "type": "number",
+          "unit": "Ω",
+          "min": 0.1,
+          "step": 1
+        }
+      ],
+      "defaults": {
+        "resistance": 120
+      },
+      "prefix": "LA",
+      "description": "白炽灯泡，按阻性负载建模；用于电源与继电器实验。",
+      "tags": [
+        "lamp",
+        "灯泡",
+        "负载"
       ]
     }
   ]

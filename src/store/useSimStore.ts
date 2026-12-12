@@ -52,6 +52,11 @@ export interface ScopeState {
   timePerSample: number;
 }
 
+export interface MeterState {
+  nets: Array<{ name: string; v: number }>;
+  currents: Array<{ id: string; label: string; a: number }>;
+}
+
 const emptyScope = (): ScopeState => ({
   ch1: [],
   ch2: [],
@@ -76,6 +81,7 @@ interface SimState {
   frequencies: Array<{ name: string; hz: number }>;
   waveforms: WaveSample[];
   scope: ScopeState;
+  meters: MeterState;
   peripherals: Record<string, PeripheralView>;
   mcu: McuView | null;
   stm32: Stm32View | null;
@@ -111,6 +117,7 @@ interface SimState {
     timePerSample?: number,
   ) => void;
   setPeripherals: (peripherals: Record<string, PeripheralView>) => void;
+  setMeters: (meters: MeterState) => void;
   setBuzzerFreqs: (freqs: Record<string, number>) => void;
   setFrequencies: (frequencies: Array<{ name: string; hz: number }>) => void;
   advanceTime: (time: number) => void;
@@ -135,6 +142,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   frequencies: [],
   waveforms: [],
   scope: emptyScope(),
+  meters: { nets: [], currents: [] },
   peripherals: {},
   mcu: null,
   stm32: null,
@@ -157,6 +165,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
       frequencies: [],
       waveforms: [],
       scope: emptyScope(),
+      meters: { nets: [], currents: [] },
       peripherals: {},
       mcu: null,
       stm32: null,
@@ -193,6 +202,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   },
 
   setPeripherals: (peripherals) => set({ peripherals }),
+  setMeters: (meters) => set({ meters }),
 
   setBuzzerFreqs: (freqs) => set({ buzzerFreqs: freqs }),
   setFrequencies: (frequencies) => set({ frequencies }),

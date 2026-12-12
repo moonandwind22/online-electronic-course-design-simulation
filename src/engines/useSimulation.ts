@@ -64,7 +64,12 @@ export function useSimulation(): void {
       // brownout 较大，按需动态加载，保持首屏包体在目标范围内。
       void import('./analog/engine').then(({ AnalogEngine }) => {
         if (cancelled) return;
-        engineRef.current = new AnalogEngine(doc);
+        const analog = new AnalogEngine(doc);
+        engineRef.current = analog;
+        useSimStore.getState().setMeters({
+          nets: analog.netVoltages(),
+          currents: analog.elementCurrents(),
+        });
       });
       return () => {
         cancelled = true;
@@ -117,6 +122,12 @@ export function useSimulation(): void {
         peripherals: digital.peripherals(),
       });
       useSimStore.getState().setStm32(digital.stm32Snapshot());
+    } else if (kindRef.current === 'analog') {
+      const analog = engine as AnalogEngine;
+      useSimStore.getState().setMeters({
+        nets: analog.netVoltages(),
+        currents: analog.elementCurrents(),
+      });
     }
   }, [resetToken]);
 
@@ -143,6 +154,7 @@ export function useSimulation(): void {
     let raf = 0;
     let last = performance.now();
     let lastPush = 0;
+    let lastMeterPush = 0;
 
     const loop = (now: number) => {
       const dtReal = Math.min(0.1, (now - last) / 1000);
@@ -162,6 +174,14 @@ export function useSimulation(): void {
           .getState()
           .appendScope(samples.ch1, samples.ch2, analog.maxVoltage, [analog.label1, analog.label2], analog.config.sampleInterval);
         useSimStore.getState().advanceTime(analog.elapsed);
+
+        if (now - lastMeterPush > 100) {
+          lastMeterPush = now;
+          useSimStore.getState().setMeters({
+            nets: analog.netVoltages(),
+            currents: analog.elementCurrents(),
+          });
+        }
 
         const failures = analog.failures();
         const failureText = failures.join('；');

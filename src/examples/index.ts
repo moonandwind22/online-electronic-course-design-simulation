@@ -239,6 +239,170 @@ export function buildAnalogExample(): CircuitDoc {  return createDoc(
   );
 }
 
+export function buildAnalogCommonEmitterExample(): CircuitDoc {
+  const vcc = comp('V1', 'VSRC', 120, 220, 'V1', { voltage: 12 });
+  const r1 = comp('R1', 'RESISTOR', 320, 120, 'R1', { resistance: 47000 });
+  const r2 = comp('R2', 'RESISTOR', 320, 340, 'R2', { resistance: 10000 });
+  const q1 = comp('Q1', 'NPN', 520, 230, 'Q1', { beta: 120 });
+  const rc = comp('RC', 'RESISTOR', 720, 120, 'RC', { resistance: 2200 });
+  const re = comp('RE', 'RESISTOR', 720, 380, 'RE', { resistance: 470 });
+  const gnd = comp('GND1', 'GND', 880, 420, 'GND1');
+
+  const links: LinkSpec[] = [
+    stub(vcc, 'pos', 'VCC'),
+    stub(vcc, 'neg', 'GND'),
+    stub(r1, '1', 'VCC'),
+    stub(r1, '2', 'VB'),
+    stub(r2, '1', 'VB'),
+    stub(r2, '2', 'GND'),
+    stub(q1, 'B', 'VB'),
+    stub(q1, 'C', 'VOUT'),
+    stub(q1, 'E', 'VE'),
+    stub(rc, '1', 'VCC'),
+    stub(rc, '2', 'VOUT'),
+    stub(re, '1', 'VE'),
+    stub(re, '2', 'GND'),
+    stub(gnd, '1', 'GND'),
+  ];
+
+  const doc = createDoc(
+    'demo-analog-ce',
+    'analog',
+    '共射放大电路工作点',
+    '12V 供电的分压偏置共射放大器：R1=47kΩ、R2=10kΩ、RC=2.2kΩ、RE=470Ω。运行后用万用表读取 VB/VE/VOUT：VB≈2.1V、VE≈1.4V、VCE≈4V，集电极电流约 3mA。',
+    [vcc, r1, r2, q1, rc, re, gnd],
+    links,
+    { x: 50, y: 40, zoom: 0.85 },
+  );
+  doc.sim = { step: 2e-5, window: 2e-2, frameSteps: 1200 };
+  return doc;
+}
+
+export function buildAnalogOpAmpExample(): CircuitDoc {
+  const vcc = comp('V1', 'VSRC', 120, 160, 'V1', { voltage: 12 });
+  const vin = comp('VIN', 'VSRC', 120, 380, 'VIN', { voltage: 1 });
+  const u1 = comp('U1', 'OPAMP', 420, 220, 'U1');
+  const rf = comp('RF', 'RESISTOR', 640, 120, 'RF', { resistance: 40000 });
+  const rg = comp('RG', 'RESISTOR', 640, 440, 'RG', { resistance: 10000 });
+  const gnd = comp('GND1', 'GND', 880, 420, 'GND1');
+
+  const links: LinkSpec[] = [
+    stub(vcc, 'pos', 'VCC'),
+    stub(vcc, 'neg', 'GND'),
+    stub(u1, '8', 'VCC'),
+    stub(u1, '4', 'GND'),
+    stub(vin, 'pos', 'VIN'),
+    stub(vin, 'neg', 'GND'),
+    stub(u1, '3', 'VIN'),
+    stub(u1, '2', 'VFB'),
+    stub(u1, '1', 'VOUT'),
+    stub(rf, '1', 'VFB'),
+    stub(rf, '2', 'VOUT'),
+    stub(rg, '1', 'VFB'),
+    stub(rg, '2', 'GND'),
+    stub(gnd, '1', 'GND'),
+  ];
+
+  const doc = createDoc(
+    'demo-analog-opamp',
+    'analog',
+    '运放同相放大 ×5',
+    'LM358 单电源同相放大器：输入 1V，RF=40kΩ、RG=10kΩ，闭环增益 1+RF/RG=5，输出约 5V。用万用表读取 VIN 与 VOUT 验证增益；改用反相接法可得到 -RF/RG。',
+    [vcc, vin, u1, rf, rg, gnd],
+    links,
+    { x: 70, y: 30, zoom: 0.85 },
+  );
+  doc.sim = { step: 2e-5, window: 2e-3, frameSteps: 600 };
+  return doc;
+}
+
+export function buildAnalogBridgeExample(): CircuitDoc {
+  const ac = comp('AC1', 'SIGNAL_SRC', 120, 300, 'AC1', {
+    waveform: 'sine',
+    amplitude: 12,
+    offset: 0,
+    frequency: 50,
+    duty: 50,
+  });
+  const br = comp('BR1', 'BRIDGE', 360, 280, 'BR1', { vf: 0.7 });
+  const c1 = comp('C1', 'ELECTROLYTIC', 620, 200, 'C1', { capacitance: 470, esr: 0.1 });
+  const r1 = comp('R1', 'RESISTOR', 800, 200, 'R1', { resistance: 100 });
+  const gnd = comp('GND1', 'GND', 900, 400, 'GND1');
+
+  const links: LinkSpec[] = [
+    stub(ac, 'pos', 'VIN'),
+    stub(ac, 'neg', 'GND'),
+    stub(br, 'AC1', 'VIN'),
+    stub(br, 'AC2', 'GND'),
+    stub(br, 'DC+', 'VOUT'),
+    stub(br, 'DC-', 'GND'),
+    stub(c1, '1', 'VOUT'),
+    stub(c1, '2', 'GND'),
+    stub(r1, '1', 'VOUT'),
+    stub(r1, '2', 'GND'),
+    stub(gnd, '1', 'GND'),
+  ];
+
+  const doc = createDoc(
+    'demo-analog-bridge',
+    'analog',
+    '桥式整流 + 电容滤波',
+    '12V/50Hz 正弦经四二极管桥式整流（AC2 接地），470µF 电容滤波、100Ω 负载。示波器 CH1=VOUT、CH2=VIN，输出约 10V 直流，纹波随负载增大。',
+    [ac, br, c1, r1, gnd],
+    links,
+    { x: 50, y: 50, zoom: 0.9 },
+  );
+  doc.sim = { step: 2e-5, window: 1e-1, frameSteps: 4000 };
+  return doc;
+}
+
+export function buildAnalogNe555Example(): CircuitDoc {
+  const vcc = comp('V1', 'VSRC', 120, 200, 'V1', { voltage: 5 });
+  const u1 = comp('U1', 'NE555', 360, 200, 'U1');
+  const r1 = comp('R1', 'RESISTOR', 600, 100, 'R1', { resistance: 1000 });
+  const r2 = comp('R2', 'RESISTOR', 600, 280, 'R2', { resistance: 10000 });
+  const c1 = comp('C1', 'CAPACITOR', 600, 440, 'C1', { capacitance: 0.1 });
+  const c2 = comp('C2', 'CAPACITOR', 360, 420, 'C2', { capacitance: 0.01 });
+  const rl = comp('RL', 'RESISTOR', 820, 200, 'RL', { resistance: 10000 });
+  const gnd = comp('GND1', 'GND', 900, 420, 'GND1');
+
+  const links: LinkSpec[] = [
+    stub(vcc, 'pos', 'VCC'),
+    stub(vcc, 'neg', 'GND'),
+    stub(u1, 'VCC', 'VCC'),
+    stub(u1, 'GND', 'GND'),
+    stub(u1, 'RESET', 'VCC'),
+    stub(u1, 'OUT', 'VOUT'),
+    stub(u1, 'DIS', 'DIS'),
+    stub(u1, 'THR', 'THR'),
+    stub(u1, 'TRIG', 'THR'),
+    stub(u1, 'CTRL', 'CTRL'),
+    stub(r1, '1', 'VCC'),
+    stub(r1, '2', 'DIS'),
+    stub(r2, '1', 'DIS'),
+    stub(r2, '2', 'THR'),
+    stub(c1, '1', 'THR'),
+    stub(c1, '2', 'GND'),
+    stub(c2, '1', 'CTRL'),
+    stub(c2, '2', 'GND'),
+    stub(rl, '1', 'VOUT'),
+    stub(rl, '2', 'GND'),
+    stub(gnd, '1', 'GND'),
+  ];
+
+  const doc = createDoc(
+    'demo-analog-ne555',
+    'analog',
+    'NE555 多谐振荡',
+    'NE555 无稳态多谐振荡器：R1=1kΩ、R2=10kΩ、C1=0.1µF，频率约 685Hz、占空比约 52%。示波器 CH1=OUT，可观察电容充放电形成的方波。',
+    [vcc, u1, r1, r2, c1, c2, rl, gnd],
+    links,
+    { x: 60, y: 30, zoom: 0.85 },
+  );
+  doc.sim = { step: 2e-6, window: 1e-2, frameSteps: 2000 };
+  return doc;
+}
+
 export function buildPowerExample(): CircuitDoc {
   const doc = createDoc(
     'demo-power',
@@ -633,6 +797,10 @@ export const EXAMPLES: ExampleEntry[] = [
   { id: 'demo-digital', domain: 'digital', label: '74LS161 十进制计数器', build: buildDigitalExample },
   { id: 'demo-music-box', domain: 'digital', label: '555 八音琴（八键八度）', build: buildDigitalMusicBoxExample },
   { id: 'demo-analog', domain: 'analog', label: 'RC 低通阶跃响应', build: buildAnalogExample },
+  { id: 'demo-analog-ce', domain: 'analog', label: '共射放大电路工作点', build: buildAnalogCommonEmitterExample },
+  { id: 'demo-analog-opamp', domain: 'analog', label: '运放同相放大 ×5', build: buildAnalogOpAmpExample },
+  { id: 'demo-analog-bridge', domain: 'analog', label: '桥式整流 + 电容滤波', build: buildAnalogBridgeExample },
+  { id: 'demo-analog-ne555', domain: 'analog', label: 'NE555 多谐振荡', build: buildAnalogNe555Example },
   { id: 'demo-power', domain: 'power', label: 'Buck 12V → 5V', build: buildPowerExample },
   { id: 'demo-power-halfwave', domain: 'power', label: '单相半波整流', build: buildPowerHalfWaveExample },
   { id: 'demo-power-bridge', domain: 'power', label: '单相桥式整流 + 电容滤波', build: buildPowerBridgeExample },

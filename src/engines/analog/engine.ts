@@ -5,6 +5,7 @@ import { getPart } from '../../parts/registry';
 
 interface DeviceSpec {
   kind: string;
+  catalogUid?: string;
   pins: Record<string, string>;
   /** 部分 brownout 模型按引脚顺序判断极性（电压源 pos 必须在前）。 */
   pinOrder?: string[];
@@ -175,6 +176,200 @@ const SPECS: Record<string, DeviceSpec> = {
     pins: { '1': 'a', '2': 'b' },
     params: (c) => ({ closed: c.state?.closed ? 1 : 0 }),
   },
+  NPN: {
+    kind: 'bjt_npn',
+    catalogUid: 'bjt-npn',
+    pins: { C: 'c', B: 'b', E: 'e' },
+    pinOrder: ['C', 'B', 'E'],
+    params: (c) => ({
+      Is: 1e-14,
+      betaF: Math.max(1, Number(c.params.beta ?? 100)),
+      betaR: 1,
+      nF: 1,
+      nR: 1,
+      earlyVoltage: 75,
+    }),
+  },
+  PNP: {
+    kind: 'bjt_pnp',
+    catalogUid: 'bjt-pnp',
+    pins: { C: 'c', B: 'b', E: 'e' },
+    pinOrder: ['C', 'B', 'E'],
+    params: (c) => ({
+      Is: 1e-14,
+      betaF: Math.max(1, Number(c.params.beta ?? 100)),
+      betaR: 1,
+      nF: 1,
+      nR: 1,
+      earlyVoltage: 100,
+    }),
+  },
+  ZENER: {
+    kind: 'zener_diode',
+    catalogUid: 'diode-zener',
+    pins: { A: 'a', K: 'k' },
+    params: (c) => ({
+      vf: Math.max(0.1, Number(c.params.vf ?? 0.7)),
+      vz: Math.max(0.1, Number(c.params.vz ?? 5.1)),
+      iRated: 0.1,
+      iz_knee: 0.005,
+    }),
+  },
+  OPAMP: {
+    kind: 'lm358',
+    catalogUid: 'lm358',
+    pins: {
+      '1': '1',
+      '2': '2',
+      '3': '3',
+      '4': '4',
+      '5': '5',
+      '6': '6',
+      '7': '7',
+      '8': '8',
+    },
+    params: () => ({}),
+  },
+  COMPARATOR: {
+    kind: 'lm393',
+    catalogUid: 'lm393',
+    pins: {
+      '1': '1',
+      '2': '2',
+      '3': '3',
+      '4': '4',
+      '5': '5',
+      '6': '6',
+      '7': '7',
+      '8': '8',
+    },
+    params: () => ({}),
+  },
+  NE555: {
+    kind: 'ne555',
+    catalogUid: 'ne555',
+    pins: { GND: '1', TRIG: '2', OUT: '3', RESET: '4', CTRL: '5', THR: '6', DIS: '7', VCC: '8' },
+    params: () => ({}),
+  },
+  REG_7805: {
+    kind: 'linear_reg',
+    catalogUid: 'reg-7805',
+    pins: { IN: 'in', GND: 'gnd', OUT: 'out' },
+    params: (c) => ({
+      vout: Math.max(0.1, Number(c.params.vout ?? 5)),
+      vdropout: 2,
+      iLimit: Math.max(0.05, Number(c.params.iLimit ?? 1)),
+    }),
+  },
+  BATTERY: {
+    kind: 'battery_pack',
+    pins: { pos: 'pos', neg: 'neg' },
+    pinOrder: ['pos', 'neg'],
+    params: (c) => ({
+      voltage: Number(c.params.voltage ?? 9),
+      rInternal: 0.5,
+      capacityAh: 2,
+      charge: 1,
+    }),
+  },
+  SIGNAL_SRC: {
+    kind: 'signal_gen',
+    catalogUid: 'signal-gen',
+    pins: { pos: 'pos', neg: 'neg' },
+    pinOrder: ['pos', 'neg'],
+    params: (c) => {
+      const frequency = Math.max(1e-6, Number(c.params.frequency ?? 1000));
+      const period = 1 / frequency;
+      const duty = Math.min(100, Math.max(1, Number(c.params.duty ?? 50))) / 100;
+      const waveform = String(c.params.waveform ?? 'sine');
+      return {
+        waveform,
+        amplitude: Number(c.params.amplitude ?? 1),
+        offset: Number(c.params.offset ?? 0),
+        frequency,
+        phaseDeg: 0,
+        duty,
+        delay: 0,
+        tr: Math.max(1e-9, period / 500),
+        tf: Math.max(1e-9, period / 500),
+        pw: Math.max(1e-9, duty * period),
+        per: period,
+        seed: 1,
+        rSource: 0.01,
+        enabled: 1,
+      };
+    },
+  },
+  RELAY: {
+    kind: 'relay',
+    catalogUid: 'relay-spdt-5v',
+    pins: { coilA: 'coil_a', coilB: 'coil_b', COM: 'com', NO: 'no', NC: 'nc' },
+    params: (c) => {
+      const vPull = Math.max(0.1, Number(c.params.vPull ?? 3.5));
+      return {
+        coilR: Math.max(1, Number(c.params.coilR ?? 70)),
+        coilL: 0.05,
+        vPull,
+        vDrop: vPull * 0.4,
+      };
+    },
+  },
+  SWITCH_SPDT: {
+    kind: 'spdt_switch',
+    catalogUid: 'switch-spdt',
+    pins: { COM: 'com', B: 'b', C: 'c' },
+    params: (c) => ({ position: Number(c.params.position ?? 0) >= 1 ? 1 : 0 }),
+  },
+  FUSE: {
+    kind: 'fuse',
+    catalogUid: 'fuse',
+    pins: { '1': 'a', '2': 'b' },
+    params: (c) => ({
+      rNormal: 0.1,
+      iRating: Math.max(0.01, Number(c.params.iRating ?? 1)),
+    }),
+  },
+  THERMISTOR: {
+    kind: 'thermistor',
+    catalogUid: 'thermistor-ntc',
+    pins: { '1': 'a', '2': 'b' },
+    params: (c) => ({
+      rNominal: Math.max(1, Number(c.params.rNominal ?? 10000)),
+      beta: Math.max(100, Number(c.params.beta ?? 3950)),
+      dissipationFactor: 0.007,
+      thermalTau: 15,
+    }),
+  },
+  LDR: {
+    kind: 'ldr',
+    catalogUid: 'photoresistor',
+    pins: { '1': 'a', '2': 'b' },
+    params: (c) => ({
+      rDark: Math.max(1, Number(c.params.rDark ?? 1e6)),
+      rLight: Math.max(1, Number(c.params.rLight ?? 500)),
+      r10: 15000,
+      gamma: 0.7,
+    }),
+  },
+  DC_MOTOR: {
+    kind: 'dc_motor',
+    catalogUid: 'dc-motor',
+    pins: { M1: 'm1', M2: 'm2' },
+    params: (c) => ({
+      windingR: Math.max(0.1, Number(c.params.windingR ?? 5)),
+      windingL: 0.002,
+      Ke: 0.01,
+      Kt: 0.01,
+      inertia: 1e-5,
+      friction: 1e-5,
+      loadTorque: Number(c.params.loadTorque ?? 0),
+    }),
+  },
+  LAMP: {
+    kind: 'resistor',
+    pins: { '1': 'a', '2': 'b' },
+    params: (c) => ({ resistance: Math.max(0.1, Number(c.params.resistance ?? 120)) }),
+  },
 };
 
 export interface AnalogBuildResult {
@@ -192,6 +387,9 @@ export interface AnalogBuildResult {
   };
   measurement: { componentId: string; pinId: string; netName: string } | null;
   source: { componentId: string; pinId: string; netName: string } | null;
+  probes: Array<{ name: string; componentId: string; pinId: string }>;
+  labels: Record<string, string>;
+  externalIds: string[];
   supported: string[];
 }
 
@@ -199,13 +397,77 @@ export function buildAnalogCircuit(doc: CircuitDoc): AnalogBuildResult {
   const netlist = buildNetlist(doc, getPart);
   const components: AnalogBuildResult['circuit']['components'] = [];
   const pinAlias = new Map<string, string>();
+  const pinTargets = new Map<string, Array<{ componentId: string; pinId: string }>>();
+  const labels: Record<string, string> = {};
+  const externalIds: string[] = [];
   const supported = new Set<string>();
 
+  const addTarget = (key: string, target: { componentId: string; pinId: string }) => {
+    const list = pinTargets.get(key) ?? [];
+    list.push(target);
+    pinTargets.set(key, list);
+  };
+
   for (const comp of doc.components) {
-    const spec = SPECS[comp.type];
     const part = getPart(comp.type);
-    if (!spec || !part) continue;
+    if (!part) continue;
+
+    // 桥式整流器没有单一 brownout 模型，展开成四个二极管器件。
+    if (comp.type === 'BRIDGE') {
+      const vf = Math.max(0.1, Number(comp.params.vf ?? 0.7));
+      const diodes = [
+        { id: `${comp.id}:D1`, a: 'AC1', k: 'DC+' },
+        { id: `${comp.id}:D2`, a: 'DC-', k: 'AC1' },
+        { id: `${comp.id}:D3`, a: 'AC2', k: 'DC+' },
+        { id: `${comp.id}:D4`, a: 'DC-', k: 'AC2' },
+      ];
+      for (const d of diodes) {
+        components.push({
+          id: d.id,
+          kind: 'diode',
+          position: { x: comp.x, y: comp.y },
+          rotation: comp.rot,
+          pins: [{ id: 'a' }, { id: 'k' }],
+          params: { vf },
+        });
+      }
+      const internal: Record<string, Array<{ componentId: string; pinId: string }>> = {
+        AC1: [
+          { componentId: `${comp.id}:D1`, pinId: 'a' },
+          { componentId: `${comp.id}:D2`, pinId: 'k' },
+        ],
+        AC2: [
+          { componentId: `${comp.id}:D3`, pinId: 'a' },
+          { componentId: `${comp.id}:D4`, pinId: 'k' },
+        ],
+        'DC+': [
+          { componentId: `${comp.id}:D1`, pinId: 'k' },
+          { componentId: `${comp.id}:D3`, pinId: 'k' },
+        ],
+        'DC-': [
+          { componentId: `${comp.id}:D2`, pinId: 'a' },
+          { componentId: `${comp.id}:D4`, pinId: 'a' },
+        ],
+      };
+      for (const p of part.pins) {
+        const targets = internal[p.id] ?? [];
+        for (const target of targets) addTarget(`${comp.id}:${p.id}`, target);
+        const first = targets[0];
+        if (first) pinAlias.set(`${comp.id}:${p.id}`, first.pinId);
+      }
+      supported.add(comp.id);
+      labels[comp.id] = comp.label;
+      externalIds.push(comp.id);
+      continue;
+    }
+
+    const spec = SPECS[comp.type];
+    if (!spec) continue;
     const order = spec.pinOrder ?? part.pins.map((p) => p.id);
+    const extra: { catalogUid?: string } = {};
+    if (spec.catalogUid) extra.catalogUid = spec.catalogUid;
+    // 电力电子负载电阻按功率负载处理，不套用 1/4 W 器件失效模型。
+    if (doc.domain === 'power' && comp.type === 'RESISTOR') extra.catalogUid = 'ecs-power-load';
     components.push({
       id: comp.id,
       kind: spec.kind,
@@ -213,39 +475,51 @@ export function buildAnalogCircuit(doc: CircuitDoc): AnalogBuildResult {
       rotation: comp.rot,
       pins: order.map((id) => ({ id: spec.pins[id] ?? id })),
       params: spec.params(comp),
-      // 电力电子负载电阻按功率负载处理，不套用 1/4 W 器件失效模型。
-      ...(doc.domain === 'power' && comp.type === 'RESISTOR' ? { catalogUid: 'ecs-power-load' } : {}),
+      ...extra,
     });
     for (const p of part.pins) pinAlias.set(`${comp.id}:${p.id}`, spec.pins[p.id] ?? p.id);
     supported.add(comp.id);
+    labels[comp.id] = comp.label;
+    externalIds.push(comp.id);
   }
 
   const wires: AnalogBuildResult['circuit']['wires'] = [];
   for (const net of netlist.nets) {
-    const pins = net.pins.filter((p) => supported.has(p.componentId)).map((p) => ({
-      componentId: p.componentId,
-      pinId: pinAlias.get(`${p.componentId}:${p.pinId}`) ?? p.pinId,
-    }));
+    const pins: Array<{ componentId: string; pinId: string }> = [];
+    for (const p of net.pins) {
+      if (!supported.has(p.componentId)) continue;
+      const key = `${p.componentId}:${p.pinId}`;
+      const targets = pinTargets.get(key);
+      if (targets && targets.length > 0) pins.push(...targets);
+      else pins.push({ componentId: p.componentId, pinId: pinAlias.get(key) ?? p.pinId });
+    }
     for (let i = 1; i < pins.length; i += 1) {
+      const a = pins[i - 1];
+      const b = pins[i];
+      if (a.componentId === b.componentId && a.pinId === b.pinId) continue;
       wires.push({
-        from_component: pins[i - 1].componentId,
-        from_pin: pins[i - 1].pinId,
-        to_component: pins[i].componentId,
-        to_pin: pins[i].pinId,
+        from_component: a.componentId,
+        from_pin: a.pinId,
+        to_component: b.componentId,
+        to_pin: b.pinId,
       });
     }
   }
+
+  const resolvePin = (componentId: string, pinId: string): { componentId: string; pinId: string } => {
+    const key = `${componentId}:${pinId}`;
+    const target = pinTargets.get(key)?.[0];
+    if (target) return target;
+    return { componentId, pinId: pinAlias.get(key) ?? pinId };
+  };
 
   const pickPin = (netName: string): AnalogBuildResult['measurement'] => {
     const net = netlist.nets.find((n) => n.name === netName);
     if (!net) return null;
     for (const p of net.pins) {
       if (!supported.has(p.componentId)) continue;
-      return {
-        componentId: p.componentId,
-        pinId: pinAlias.get(`${p.componentId}:${p.pinId}`) ?? p.pinId,
-        netName,
-      };
+      const target = resolvePin(p.componentId, p.pinId);
+      return { ...target, netName };
     }
     return null;
   };
@@ -257,10 +531,23 @@ export function buildAnalogCircuit(doc: CircuitDoc): AnalogBuildResult {
     return null;
   };
 
+  const probes: AnalogBuildResult['probes'] = [];
+  for (const net of netlist.nets) {
+    for (const p of net.pins) {
+      if (!supported.has(p.componentId)) continue;
+      const target = resolvePin(p.componentId, p.pinId);
+      probes.push({ name: net.name, componentId: target.componentId, pinId: target.pinId });
+      break;
+    }
+  }
+
   return {
     circuit: { components, wires },
     measurement: probe(['VOUT', 'OUT', 'CH1']),
     source: probe(['VIN', 'VOUT_B', 'CH2', 'IN']),
+    probes,
+    labels,
+    externalIds,
     supported: [...supported],
   };
 }
@@ -288,6 +575,7 @@ export class AnalogEngine {
   private pendingCh1: number[] = [];
   private pendingCh2: number[] = [];
   private nextSampleAt = 0;
+  private netIds: Array<{ name: string; netId: string | null }> = [];
   readonly config: AnalogConfig;
 
   constructor(doc: CircuitDoc) {
@@ -316,7 +604,15 @@ export class AnalogEngine {
       this.sourceNet =
         this.engine.getNetIdForPin(this.build.source.componentId, this.build.source.pinId) ?? null;
     }
+    this.resolveNets();
     this.sampleVoltages();
+  }
+
+  private resolveNets(): void {
+    this.netIds = this.build.probes.map((p) => ({
+      name: p.name,
+      netId: this.engine.getNetIdForPin(p.componentId, p.pinId) ?? null,
+    }));
   }
 
   reset(): void {
@@ -326,6 +622,7 @@ export class AnalogEngine {
     this.nextSampleAt = 0;
     this.pendingCh1 = [];
     this.pendingCh2 = [];
+    this.resolveNets();
     this.sampleVoltages();
   }
 
@@ -370,6 +667,20 @@ export class AnalogEngine {
     const vin = this.voltage(this.sourceNet);
     this.vmax = Math.max(this.vmax, Math.abs(vout), Math.abs(vin), 1);
     return { vout, vin };
+  }
+
+  /** 所有已命名网络的瞬时电压，供万用表与节点电压列表使用。 */
+  netVoltages(): Array<{ name: string; v: number }> {
+    return this.netIds.map(({ name, netId }) => ({ name, v: this.voltage(netId) }));
+  }
+
+  /** 每个受支持器件的支路电流（A），供万用表电流档使用。 */
+  elementCurrents(): Array<{ id: string; label: string; a: number }> {
+    return this.build.externalIds.map((id) => ({
+      id,
+      label: this.build.labels[id] ?? id,
+      a: Number(this.engine.elementI[id] ?? 0),
+    }));
   }
 
   get elapsed(): number {

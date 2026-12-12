@@ -946,6 +946,31 @@ function renderBody(
         </>
       );
     }
+    case 'bjt': {
+      const npn = comp.type === 'NPN';
+      return (
+        <>
+          <path d="M0 30 H30" className="passive-lead" />
+          <path d="M30 16 V44" className="passive-body" />
+          <path d="M30 24 L58 10 H84" className="passive-lead" />
+          <path d="M30 36 L58 50 H84" className="passive-lead" />
+          <path d={npn ? 'M44 42 L54 47 L46 51 Z' : 'M46 38 L36 33 L44 29 Z'} className="passive-body" fill="currentColor" />
+          <text className="part-value" x={20} y={56} textAnchor="middle">
+            {npn ? 'NPN' : 'PNP'}
+          </text>
+        </>
+      );
+    }
+    case 'motor':
+      return (
+        <>
+          <path d="M0 30 H26 M58 30 H84" className="passive-lead" />
+          <circle cx={42} cy={30} r={16} className="passive-body" />
+          <text className="part-value" x={42} y={35} textAnchor="middle">
+            M
+          </text>
+        </>
+      );
     case 'scr':
       return (
         <>

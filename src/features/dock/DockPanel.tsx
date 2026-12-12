@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
+import type { MouseEvent } from 'react';
 import {
   Activity,
   AudioLines,
   Cpu,
+  Gauge,
   ScrollText,
   Send,
   Sparkles,
@@ -14,7 +16,7 @@ import {
 import type { CheckIssue, NetlistResult } from '../../model/types';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore, type ScopeState } from '../../store/useSimStore';
-import { useUiStore, type DockTab } from '../../store/useUiStore';
+import { useUiStore, type DockTab, type ScopeTrigger } from '../../store/useUiStore';
 import { getPart } from '../../parts/registry';
 import { buildCompactNetlist } from '../ai/formats';
 import { FirmwarePanel } from '../mcu/FirmwarePanel';
@@ -28,6 +30,7 @@ interface DockProps {
 const TABS: Array<{ id: DockTab; label: string; icon: typeof Activity }> = [
   { id: 'logic', label: '逻辑分析仪', icon: Activity },
   { id: 'scope', label: '示波器', icon: AudioLines },
+  { id: 'dmm', label: '万用表', icon: Gauge },
   { id: 'serial', label: '串口终端', icon: Terminal },
   { id: 'firmware', label: '固件', icon: Cpu },
   { id: 'log', label: '仿真日志', icon: ScrollText },
@@ -56,7 +59,20 @@ export function DockPanel({ netlist, checks }: DockProps) {
   const serial = useSimStore((s) => s.serial);
   const clearSerial = useSimStore((s) => s.clearSerial);
   const netLevels = useSimStore((s) => s.netLevels);
+  const meters = useSimStore((s) => s.meters);
+  const scopeTimeZoom = useUiStore((s) => s.scopeTimeZoom);
+  const scopeAmpZoom = useUiStore((s) => s.scopeAmpZoom);
+  const scopeTrigger = useUiStore((s) => s.scopeTrigger);
+  const scopeTriggerLevel = useUiStore((s) => s.scopeTriggerLevel);
+  const scopeCursor = useUiStore((s) => s.scopeCursor);
+  const setScopeTimeZoom = useUiStore((s) => s.setScopeTimeZoom);
+  const setScopeAmpZoom = useUiStore((s) => s.setScopeAmpZoom);
+  const setScopeTrigger = useUiStore((s) => s.setScopeTrigger);
+  const setScopeTriggerLevel = useUiStore((s) => s.setScopeTriggerLevel);
+  const setScopeCursor = useUiStore((s) => s.setScopeCursor);
   const [serialDraft, setSerialDraft] = useState('');
+  const [dmmNet, setDmmNet] = useState('');
+  const [dmmPart, setDmmPart] = useState('');
   const mcuReady = hasActiveMcu();
 
   const compact = useMemo(
@@ -70,6 +86,16 @@ export function DockPanel({ netlist, checks }: DockProps) {
       ),
     [doc, netlist, checks, running, time, events, netLevels, pinLevels],
   );
+
+  const scopeView = useMemo(
+    () => buildScopeView(scope, scopeTimeZoom, scopeTrigger, scopeTriggerLevel),
+    [scope, scopeTimeZoom, scopeTrigger, scopeTriggerLevel],
+  );
+  const scopeFreq = useMemo(() => signalFreqDuty(scope.ch1, scope.timePerSample), [scope.ch1, scope.timePerSample]);
+  const cursorIndex =
+    scopeCursor === null ? null : Math.round(scopeCursor * Math.max(0, scopeView.ch1.length - 1));
+  const netReading = meters.nets.find((n) => n.name === dmmNet) ?? meters.nets[0];
+  const currentReading = meters.currents.find((c) => c.id === dmmPart) ?? meters.currents[0];
 
   const sendSerial = () => {
     if (!serialDraft) return;
@@ -178,7 +204,13 @@ export function DockPanel({ netlist, checks }: DockProps) {
           <>
             <div className="dock-wave">
               {scope.ch1.length > 0 ? (
-                <ScopeBoard scope={scope} />
+                <ScopeBoard
+                  scope={scope}
+                  view={scopeView}
+                  ampZoom={scopeAmpZoom}
+                  cursor={scopeCursor}
+                  onCursor={setScopeCursor}
+                />
               ) : (
                 <DockEmpty
                   text={
@@ -201,15 +233,168 @@ export function DockPanel({ netlist, checks }: DockProps) {
                 {scope.label2}
                 <span className="channel-value">{latest(scope.ch2).toFixed(2)} V</span>
               </div>
+
               <div className="inspect-label mt-12"><span>测量</span></div>
               <div className="param-row"><span className="param-key">Vpp</span><span className="param-val">{vpp(scope.ch1).toFixed(2)} V</span></div>
               <div className="param-row"><span className="param-key">Vavg</span><span className="param-val">{avg(scope.ch1).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">Vrms</span><span className="param-val">{vrms(scope.ch1).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">频率</span><span className="param-val">{formatHz(scopeFreq.hz)}</span></div>
+              <div className="param-row"><span className="param-key">占空比</span><span className="param-val">{scopeFreq.duty.toFixed(1)} %</span></div>
               <div className="param-row"><span className="param-key">CH1−CH2 Vpp</span><span className="param-val">{vpp(diff(scope.ch1, scope.ch2)).toFixed(2)} V</span></div>
-              <div className="param-row"><span className="param-key">CH1−CH2 均值</span><span className="param-val">{avg(diff(scope.ch1, scope.ch2)).toFixed(2)} V</span></div>
-              <div className="param-row"><span className="param-key">纵轴</span><span className="param-val">0–{scope.vmax.toFixed(1)} V</span></div>
               <div className="param-row"><span className="param-key">时间窗</span><span className="param-val">{formatWindow(scope)}</span></div>
+
+              <div className="inspect-label mt-12"><span>时基</span><span className="gt-mono">{scopeTimeZoom}×</span></div>
+              <div className="scope-btn-row">
+                {[1, 2, 4].map((zoom) => (
+                  <button
+                    key={zoom}
+                    className={`chip ${scopeTimeZoom === zoom ? 'chip--active' : ''}`}
+                    onClick={() => setScopeTimeZoom(zoom)}
+                  >
+                    {zoom}×
+                  </button>
+                ))}
+              </div>
+              <div className="inspect-label"><span>幅度</span><span className="gt-mono">{scopeAmpZoom}×</span></div>
+              <div className="scope-btn-row">
+                {[0.5, 1, 2].map((zoom) => (
+                  <button
+                    key={zoom}
+                    className={`chip ${scopeAmpZoom === zoom ? 'chip--active' : ''}`}
+                    onClick={() => setScopeAmpZoom(zoom)}
+                  >
+                    {zoom}×
+                  </button>
+                ))}
+              </div>
+              <div className="inspect-label"><span>触发</span></div>
+              <div className="scope-btn-row">
+                <select
+                  className="param-input"
+                  value={scopeTrigger}
+                  onChange={(e) => setScopeTrigger(e.target.value as ScopeTrigger)}
+                  aria-label="触发方式"
+                >
+                  <option value="off">关闭</option>
+                  <option value="auto">自动</option>
+                  <option value="rising">上升沿</option>
+                  <option value="falling">下降沿</option>
+                </select>
+                <select
+                  className="param-input"
+                  value={scopeTriggerLevel}
+                  onChange={(e) => setScopeTriggerLevel(Number(e.target.value))}
+                  aria-label="触发电平"
+                >
+                  <option value={25}>25%</option>
+                  <option value={50}>50%</option>
+                  <option value={75}>75%</option>
+                </select>
+              </div>
+
+              {cursorIndex !== null && scopeView.ch1[cursorIndex] !== undefined ? (
+                <>
+                  <div className="inspect-label mt-12">
+                    <span>游标</span>
+                    <button className="chip" onClick={() => setScopeCursor(null)}>清除</button>
+                  </div>
+                  <div className="param-row">
+                    <span className="param-key">Δt</span>
+                    <span className="param-val">{(cursorIndex * scope.timePerSample * 1000).toFixed(3)} ms</span>
+                  </div>
+                  <div className="param-row"><span className="param-key">CH1</span><span className="param-val">{scopeView.ch1[cursorIndex].toFixed(3)} V</span></div>
+                  <div className="param-row"><span className="param-key">CH2</span><span className="param-val">{(scopeView.ch2[cursorIndex] ?? 0).toFixed(3)} V</span></div>
+                </>
+              ) : (
+                <div className="scope-hint">点击波形放置游标，拖动可读取 Δt 与瞬时电压。</div>
+              )}
+
               <div className="inspect-label mt-12"><span>状态</span></div>
               <div className="param-row"><span className="param-key">引擎</span><span className="param-val">{doc.domain === 'power' ? 'brownout · 功率' : 'brownout · MNA'}</span></div>
+            </aside>
+          </>
+        )}
+
+        {tab === 'dmm' && (
+          <>
+            <div className="terminal">
+              <div className="inspect-label"><span>万用表</span><span className="gt-mono">DC 电压 / 支路电流</span></div>
+              {doc.domain === 'analog' || doc.domain === 'power' ? (
+                netReading ? (
+                  <>
+                    <div className="dmm-display">
+                      <div className="dmm-value">
+                        {netReading.v.toFixed(3)}
+                        <span className="dmm-unit">V</span>
+                      </div>
+                      <div className="dmm-sub">{netReading.name} · 红表笔对 GND</div>
+                    </div>
+                    <div className="dmm-row">
+                      <span className="param-key">电压档</span>
+                      <select
+                        className="param-input"
+                        value={netReading.name}
+                        onChange={(e) => setDmmNet(e.target.value)}
+                        aria-label="选择测量网络"
+                      >
+                        {meters.nets.map((n) => (
+                          <option key={n.name} value={n.name}>{n.name}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {currentReading && (
+                      <>
+                        <div className="dmm-display">
+                          <div className="dmm-value">
+                            {formatCurrent(currentReading.a)}
+                          </div>
+                          <div className="dmm-sub">{currentReading.label} · 支路电流</div>
+                        </div>
+                        <div className="dmm-row">
+                          <span className="param-key">电流档</span>
+                          <select
+                            className="param-input"
+                            value={currentReading.id}
+                            onChange={(e) => setDmmPart(e.target.value)}
+                            aria-label="选择测量器件"
+                          >
+                            {meters.currents.map((c) => (
+                              <option key={c.id} value={c.id}>{c.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </>
+                    )}
+
+                    <div className="inspect-label mt-12"><span>节点电压</span></div>
+                    {meters.nets.slice(0, 10).map((n) => (
+                      <div className="param-row" key={n.name}>
+                        <span className="param-key">{n.name}</span>
+                        <span className="param-val">{n.v.toFixed(3)} V</span>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <DockEmpty text="点击“运行”后，万用表将读取各节点电压与器件支路电流。" />
+                )
+              ) : (
+                <DockEmpty text="万用表用于模电 / 电力电子工程；数电与 MCU 工程请使用逻辑分析仪或串口终端。" />
+              )}
+            </div>
+            <aside className="dock-side">
+              <div className="inspect-label"><span>档位</span></div>
+              <div className="param-row"><span className="param-key">电压</span><span className="param-val">DC</span></div>
+              <div className="param-row">
+                <span className="param-key">电流</span>
+                <span className="param-val">{currentReading ? formatCurrent(currentReading.a) : '—'}</span>
+              </div>
+              <div className="inspect-label mt-12"><span>说明</span></div>
+              <p className="inspect-desc">
+                电压档读取所选网络对 GND 的瞬时电压；电流档读取所选器件从第一个引脚流向第二个引脚的支路电流。
+              </p>
+              <div className="param-row"><span className="param-key">网络数</span><span className="param-val">{meters.nets.length}</span></div>
+              <div className="param-row"><span className="param-key">可测器件</span><span className="param-val">{meters.currents.length}</span></div>
             </aside>
           </>
         )}
@@ -349,6 +534,15 @@ const formatHz = (hz: number): string => {
   return `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
 };
 const avg = (arr: number[]): number => (arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+const vrms = (arr: number[]): number =>
+  arr.length > 0 ? Math.sqrt(arr.reduce((sum, v) => sum + v * v, 0) / arr.length) : 0;
+const formatCurrent = (amps: number): string => {
+  const abs = Math.abs(amps);
+  if (abs >= 1) return `${amps.toFixed(3)} A`;
+  if (abs >= 1e-3) return `${(amps * 1e3).toFixed(3)} mA`;
+  if (abs >= 1e-6) return `${(amps * 1e6).toFixed(2)} µA`;
+  return `${amps.toExponential(2)} A`;
+};
 const diff = (a: number[], b: number[]): number[] => {
   const n = Math.min(a.length, b.length);
   return Array.from({ length: n }, (_, i) => a[i] - b[i]);
@@ -371,26 +565,133 @@ const vpp = (arr: number[]): number => {
   return max - min;
 };
 
-function ScopeBoard({ scope }: { scope: ScopeState }) {
+interface ScopeViewData {
+  ch1: number[];
+  ch2: number[];
+}
+
+/** 按时间缩放截取最近一段，并按触发电平对齐边沿。 */
+function buildScopeView(
+  scope: ScopeState,
+  timeZoom: number,
+  trigger: ScopeTrigger,
+  levelPct: number,
+): ScopeViewData {
+  const count = Math.max(40, Math.round(240 / Math.max(1, timeZoom)));
+  const start = Math.max(0, scope.ch1.length - count);
+  let ch1 = scope.ch1.slice(start);
+  let ch2 = scope.ch2.slice(start, start + ch1.length);
+  if (trigger !== 'off' && ch1.length > 2) {
+    const level = (scope.vmax * levelPct) / 100;
+    let hit = -1;
+    for (let i = ch1.length - 1; i > 0; i -= 1) {
+      const prev = ch1[i - 1];
+      const cur = ch1[i];
+      const crossed = trigger === 'falling' ? prev > level && cur <= level : prev < level && cur >= level;
+      if (crossed) {
+        hit = i;
+        break;
+      }
+    }
+    if (hit > 0) {
+      const lead = Math.round(count * 0.15);
+      const begin = Math.max(0, hit - lead);
+      ch1 = ch1.slice(begin);
+      ch2 = ch2.slice(begin);
+    }
+  }
+  return { ch1, ch2 };
+}
+
+/** 过中点上升沿测频率，按高电平样本占比算占空比。 */
+function signalFreqDuty(arr: number[], dt: number): { hz: number; duty: number } {
+  if (arr.length < 4 || dt <= 0) return { hz: 0, duty: 0 };
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of arr) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  if (max - min < 1e-6) return { hz: 0, duty: max > 0 ? 100 : 0 };
+  const level = (min + max) / 2;
+  const rising: number[] = [];
+  let high = 0;
+  for (let i = 0; i < arr.length; i += 1) {
+    if (arr[i] >= level) high += 1;
+    if (i > 0 && arr[i - 1] < level && arr[i] >= level) rising.push(i);
+  }
+  let hz = 0;
+  if (rising.length >= 2) {
+    const period = (rising[rising.length - 1] - rising[0]) / (rising.length - 1);
+    if (period > 0) hz = 1 / (period * dt);
+  }
+  return { hz, duty: (high / arr.length) * 100 };
+}
+
+function ScopeBoard({
+  scope,
+  view,
+  ampZoom,
+  cursor,
+  onCursor,
+}: {
+  scope: ScopeState;
+  view: ScopeViewData;
+  ampZoom: number;
+  cursor: number | null;
+  onCursor: (fraction: number | null) => void;
+}) {
   const W = 640;
   const H = 200;
   const pad = 22;
-  const y = (v: number) => H - pad - (Math.max(0, v) / scope.vmax) * (H - pad * 2);
-  const x = (i: number) => (i / 240) * W;
+  const ch1 = view.ch1;
+  const ch2 = view.ch2;
+  const n = Math.max(ch1.length, 1);
+  const vmax = Math.max(0.1, scope.vmax / Math.max(0.1, ampZoom));
+  const lo = -vmax * 0.15;
+  const y = (v: number) => H - pad - ((v - lo) / (vmax - lo)) * (H - pad * 2);
+  const x = (i: number) => (n <= 1 ? 0 : (i / (n - 1)) * W);
   const line = (arr: number[]) =>
     arr.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
-  const area = scope.ch1.length > 0 ? `${line(scope.ch1)} L${x(scope.ch1.length - 1)} ${H - pad} L0 ${H - pad} Z` : '';
+  const area = ch1.length > 0 ? `${line(ch1)} L${x(ch1.length - 1)} ${H - pad} L0 ${H - pad} Z` : '';
+  const cursorIndex = cursor === null ? null : Math.round(cursor * Math.max(0, n - 1));
+  const setFromEvent = (event: MouseEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / Math.max(1, rect.width)));
+    onCursor(fraction);
+  };
   return (
-    <svg className="scope-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+    <svg
+      className="scope-svg"
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+      style={{ cursor: 'crosshair' }}
+      onClick={setFromEvent}
+      onMouseMove={(event) => {
+        if (event.buttons === 1) setFromEvent(event);
+      }}
+    >
       {Array.from({ length: 9 }).map((_, i) => (
-        <line key={`v${i}`} x1={i * 80} y1={0} x2={i * 80} y2={H} className={i % 4 === 0 ? 'wave-grid--strong' : 'wave-grid'} />
+        <line key={`v${i}`} x1={(i * W) / 8} y1={0} x2={(i * W) / 8} y2={H} className={i % 4 === 0 ? 'wave-grid--strong' : 'wave-grid'} />
       ))}
-      {Array.from({ length: 5 }).map((_, i) => (
-        <line key={`h${i}`} x1={0} y1={pad + (i * (H - pad * 2)) / 4} x2={W} y2={pad + (i * (H - pad * 2)) / 4} className={i === 4 ? 'wave-grid--strong' : 'wave-grid'} />
-      ))}
+      {Array.from({ length: 5 }).map((_, i) => {
+        const gy = pad + (i * (H - pad * 2)) / 4;
+        return (
+          <line key={`h${i}`} x1={0} y1={gy} x2={W} y2={gy} className={i === 4 ? 'wave-grid--strong' : 'wave-grid'} />
+        );
+      })}
       {area && <path d={area} fill="color-mix(in srgb, var(--golden-chart-5) 10%, transparent)" />}
-      {scope.ch2.length > 0 && <path d={line(scope.ch2)} className="trace-2 trace--thin" />}
-      {scope.ch1.length > 0 && <path d={line(scope.ch1)} className="trace-3" />}
+      {ch2.length > 0 && <path d={line(ch2)} className="trace-2 trace--thin" />}
+      {ch1.length > 0 && <path d={line(ch1)} className="trace-3" />}
+      {cursorIndex !== null && ch1[cursorIndex] !== undefined && (
+        <g pointerEvents="none">
+          <line x1={x(cursorIndex)} y1={0} x2={x(cursorIndex)} y2={H} className="scope-cursor-line" />
+          <circle cx={x(cursorIndex)} cy={y(ch1[cursorIndex])} r={3.2} className="trace-3" />
+          {ch2[cursorIndex] !== undefined && (
+            <circle cx={x(cursorIndex)} cy={y(ch2[cursorIndex])} r={3.2} className="trace-2" />
+          )}
+        </g>
+      )}
     </svg>
   );
 }

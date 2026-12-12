@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 
-export type DockTab = 'logic' | 'scope' | 'serial' | 'firmware' | 'log' | 'netlist';
+export type DockTab = 'logic' | 'scope' | 'dmm' | 'serial' | 'firmware' | 'log' | 'netlist';
 export type Theme = 'light' | 'dark';
 export type PanelKey = 'palette' | 'inspector' | 'dock';
+export type ScopeTrigger = 'off' | 'auto' | 'rising' | 'falling';
 
 interface Toast {
   id: number;
@@ -20,6 +21,11 @@ interface UiState {
   projectOpen: boolean;
   toast: Toast | null;
   shortcutsOpen: boolean;
+  scopeTimeZoom: number;
+  scopeAmpZoom: number;
+  scopeTrigger: ScopeTrigger;
+  scopeTriggerLevel: number;
+  scopeCursor: number | null;
   canvasSize: { width: number; height: number };
   panelSizes: Record<PanelKey, number>;
   panelCollapsed: Record<PanelKey, boolean>;
@@ -33,6 +39,11 @@ interface UiState {
   setProjectOpen: (open: boolean) => void;
   showToast: (message: string, level?: Toast['level']) => void;
   setShortcutsOpen: (open: boolean) => void;
+  setScopeTimeZoom: (zoom: number) => void;
+  setScopeAmpZoom: (zoom: number) => void;
+  setScopeTrigger: (trigger: ScopeTrigger) => void;
+  setScopeTriggerLevel: (level: number) => void;
+  setScopeCursor: (cursor: number | null) => void;
   setCanvasSize: (size: { width: number; height: number }) => void;
   setPanelSize: (panel: PanelKey, size: number) => void;
   togglePanel: (panel: PanelKey, collapsed?: boolean) => void;
@@ -50,6 +61,11 @@ export const useUiStore = create<UiState>()((set) => ({
   projectOpen: false,
   toast: null,
   shortcutsOpen: false,
+  scopeTimeZoom: 1,
+  scopeAmpZoom: 1,
+  scopeTrigger: 'auto',
+  scopeTriggerLevel: 50,
+  scopeCursor: null,
   canvasSize: { width: 900, height: 560 },
   panelSizes: { palette: 264, inspector: 316, dock: 236 },
   panelCollapsed: { palette: false, inspector: false, dock: false },
@@ -69,6 +85,11 @@ export const useUiStore = create<UiState>()((set) => ({
   setAiOpen: (aiOpen) => set({ aiOpen }),
   setProjectOpen: (projectOpen) => set({ projectOpen }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+  setScopeTimeZoom: (scopeTimeZoom) => set({ scopeTimeZoom }),
+  setScopeAmpZoom: (scopeAmpZoom) => set({ scopeAmpZoom }),
+  setScopeTrigger: (scopeTrigger) => set({ scopeTrigger }),
+  setScopeTriggerLevel: (scopeTriggerLevel) => set({ scopeTriggerLevel }),
+  setScopeCursor: (scopeCursor) => set({ scopeCursor }),
   setCanvasSize: (canvasSize) => set({ canvasSize }),
 
   setPanelSize: (panel, size) =>

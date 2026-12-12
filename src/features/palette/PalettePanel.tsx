@@ -269,6 +269,21 @@ function PartThumb({ symbol }: { symbol: PartSymbol }) {
           <circle cx="22" cy="11" r="2.4" fill="currentColor" />
         </svg>
       );
+    case 'bjt':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <path d="M3 14h12M15 6v16M15 10l10-5h5M15 18l10 5h5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M22 20l5 2-4 3z" fill="currentColor" />
+        </svg>
+      );
+    case 'motor':
+      return (
+        <svg viewBox="0 0 44 28" aria-hidden="true">
+          <path d="M3 14h8M33 14h8" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <circle cx="22" cy="14" r="9" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <text x="22" y="18" textAnchor="middle" fontSize="10" fill="currentColor">M</text>
+        </svg>
+      );
     case 'mosfet':
     case 'pmos':
       return (

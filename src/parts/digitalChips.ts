@@ -933,7 +933,7 @@ export const DIGITAL_CHIPS: DigitalChipSpec[] = [
     name: 'NE555',
     subtitle: '定时器',
     category: '逻辑门',
-    description: 'NE555 定时器，DIP-8。当前提供封装与画布符号，仿真模型待接入。',
+    description: 'NE555 定时器，DIP-8。数字域按无稳态拓扑输出方波，模拟域由 brownout NE555 模型仿真。',
     tags: ['timer', '555', 'ne555'],
     domains: DOMAINS,
     left: [pw('GND'), inp('TRIG'), out('OUT'), inp('RESET')],

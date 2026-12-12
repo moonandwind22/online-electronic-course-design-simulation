@@ -18,6 +18,8 @@ export type PartSymbol =
   | 'clock'
   | 'mosfet'
   | 'pmos'
+  | 'bjt'
+  | 'motor'
   | 'scr'
   | 'pulse'
   | 'lcd'

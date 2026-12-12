@@ -13514,6 +13514,654 @@
           "kind": "power"
         }
       ]
+    },
+    {
+      "type": "NPN",
+      "name": "NPN 三极管",
+      "subtitle": "小信号放大 / 开关",
+      "symbol": "bjt",
+      "file": "assets/simulation/basic/npn.svg",
+      "public": "/simulation-assets/basic/npn.svg",
+      "width": 84,
+      "height": 60,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "C",
+          "name": "C",
+          "x": 84,
+          "y": 10,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 84,
+          "y": 50,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "PNP",
+      "name": "PNP 三极管",
+      "subtitle": "小信号放大 / 开关",
+      "symbol": "bjt",
+      "file": "assets/simulation/basic/pnp.svg",
+      "public": "/simulation-assets/basic/pnp.svg",
+      "width": 84,
+      "height": 60,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "C",
+          "name": "C",
+          "x": 84,
+          "y": 10,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "E",
+          "name": "E",
+          "x": 84,
+          "y": 50,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "ZENER",
+      "name": "稳压二极管",
+      "subtitle": "齐纳击穿稳压",
+      "symbol": "diode",
+      "file": "assets/simulation/basic/zener.svg",
+      "public": "/simulation-assets/basic/zener.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "K",
+          "name": "K",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "OPAMP",
+      "name": "LM358 运放",
+      "subtitle": "双运放 DIP-8",
+      "symbol": "chip",
+      "file": "assets/simulation/basic/opamp.svg",
+      "public": "/simulation-assets/basic/opamp.svg",
+      "width": 150,
+      "height": 136,
+      "pin_count": 8,
+      "pins": [
+        {
+          "id": "1",
+          "name": "OUT1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "output",
+          "number": "1"
+        },
+        {
+          "id": "2",
+          "name": "IN1-",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input",
+          "number": "2"
+        },
+        {
+          "id": "3",
+          "name": "IN1+",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input",
+          "number": "3"
+        },
+        {
+          "id": "4",
+          "name": "GND",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "power",
+          "number": "4"
+        },
+        {
+          "id": "8",
+          "name": "VCC",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power",
+          "number": "8"
+        },
+        {
+          "id": "7",
+          "name": "OUT2",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output",
+          "number": "7"
+        },
+        {
+          "id": "6",
+          "name": "IN2-",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input",
+          "number": "6"
+        },
+        {
+          "id": "5",
+          "name": "IN2+",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input",
+          "number": "5"
+        }
+      ]
+    },
+    {
+      "type": "COMPARATOR",
+      "name": "LM393 比较器",
+      "subtitle": "双比较器 DIP-8",
+      "symbol": "chip",
+      "file": "assets/simulation/basic/comparator.svg",
+      "public": "/simulation-assets/basic/comparator.svg",
+      "width": 150,
+      "height": 136,
+      "pin_count": 8,
+      "pins": [
+        {
+          "id": "1",
+          "name": "OUT1",
+          "x": 0,
+          "y": 40,
+          "dir": "left",
+          "kind": "output",
+          "number": "1"
+        },
+        {
+          "id": "2",
+          "name": "IN1-",
+          "x": 0,
+          "y": 64,
+          "dir": "left",
+          "kind": "input",
+          "number": "2"
+        },
+        {
+          "id": "3",
+          "name": "IN1+",
+          "x": 0,
+          "y": 88,
+          "dir": "left",
+          "kind": "input",
+          "number": "3"
+        },
+        {
+          "id": "4",
+          "name": "GND",
+          "x": 0,
+          "y": 112,
+          "dir": "left",
+          "kind": "power",
+          "number": "4"
+        },
+        {
+          "id": "8",
+          "name": "VCC",
+          "x": 150,
+          "y": 40,
+          "dir": "right",
+          "kind": "power",
+          "number": "8"
+        },
+        {
+          "id": "7",
+          "name": "OUT2",
+          "x": 150,
+          "y": 64,
+          "dir": "right",
+          "kind": "output",
+          "number": "7"
+        },
+        {
+          "id": "6",
+          "name": "IN2-",
+          "x": 150,
+          "y": 88,
+          "dir": "right",
+          "kind": "input",
+          "number": "6"
+        },
+        {
+          "id": "5",
+          "name": "IN2+",
+          "x": 150,
+          "y": 112,
+          "dir": "right",
+          "kind": "input",
+          "number": "5"
+        }
+      ]
+    },
+    {
+      "type": "REG_7805",
+      "name": "7805 稳压器",
+      "subtitle": "三端固定 5V",
+      "symbol": "chip",
+      "file": "assets/simulation/basic/reg_7805.svg",
+      "public": "/simulation-assets/basic/reg_7805.svg",
+      "width": 96,
+      "height": 70,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "IN",
+          "name": "IN",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "power"
+        },
+        {
+          "id": "GND",
+          "name": "GND",
+          "x": 48,
+          "y": 70,
+          "dir": "down",
+          "kind": "power"
+        },
+        {
+          "id": "OUT",
+          "name": "OUT",
+          "x": 96,
+          "y": 20,
+          "dir": "right",
+          "kind": "power"
+        }
+      ]
+    },
+    {
+      "type": "BRIDGE",
+      "name": "桥式整流器",
+      "subtitle": "四二极管桥",
+      "symbol": "chip",
+      "file": "assets/simulation/basic/bridge.svg",
+      "public": "/simulation-assets/basic/bridge.svg",
+      "width": 120,
+      "height": 100,
+      "pin_count": 4,
+      "pins": [
+        {
+          "id": "AC1",
+          "name": "AC1",
+          "x": 0,
+          "y": 25,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "AC2",
+          "name": "AC2",
+          "x": 0,
+          "y": 75,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "DC+",
+          "name": "DC+",
+          "x": 120,
+          "y": 25,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "DC-",
+          "name": "DC-",
+          "x": 120,
+          "y": 75,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "BATTERY",
+      "name": "电池",
+      "subtitle": "带内阻直流电源",
+      "symbol": "source",
+      "file": "assets/simulation/basic/battery.svg",
+      "public": "/simulation-assets/basic/battery.svg",
+      "width": 84,
+      "height": 52,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 26,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 84,
+          "y": 26,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "SIGNAL_SRC",
+      "name": "信号发生器",
+      "subtitle": "正弦/方波/三角/脉冲",
+      "symbol": "acsource",
+      "file": "assets/simulation/basic/signal_src.svg",
+      "public": "/simulation-assets/basic/signal_src.svg",
+      "width": 96,
+      "height": 62,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "neg",
+          "name": "-",
+          "x": 0,
+          "y": 31,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "pos",
+          "name": "+",
+          "x": 96,
+          "y": 31,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "RELAY",
+      "name": "继电器",
+      "subtitle": "5V 单刀双掷",
+      "symbol": "switch",
+      "file": "assets/simulation/basic/relay.svg",
+      "public": "/simulation-assets/basic/relay.svg",
+      "width": 96,
+      "height": 74,
+      "pin_count": 5,
+      "pins": [
+        {
+          "id": "coilA",
+          "name": "线圈+",
+          "x": 0,
+          "y": 15,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "coilB",
+          "name": "线圈-",
+          "x": 0,
+          "y": 59,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "COM",
+          "name": "COM",
+          "x": 96,
+          "y": 15,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NO",
+          "name": "NO",
+          "x": 96,
+          "y": 37,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "NC",
+          "name": "NC",
+          "x": 96,
+          "y": 59,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "SWITCH_SPDT",
+      "name": "单刀双掷开关",
+      "subtitle": "SPDT",
+      "symbol": "switch",
+      "file": "assets/simulation/basic/switch_spdt.svg",
+      "public": "/simulation-assets/basic/switch_spdt.svg",
+      "width": 84,
+      "height": 60,
+      "pin_count": 3,
+      "pins": [
+        {
+          "id": "COM",
+          "name": "COM",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "B",
+          "name": "B",
+          "x": 84,
+          "y": 12,
+          "dir": "right",
+          "kind": "passive"
+        },
+        {
+          "id": "C",
+          "name": "C",
+          "x": 84,
+          "y": 48,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "FUSE",
+      "name": "保险丝",
+      "subtitle": "过流保护",
+      "symbol": "resistor",
+      "file": "assets/simulation/basic/fuse.svg",
+      "public": "/simulation-assets/basic/fuse.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "THERMISTOR",
+      "name": "热敏电阻",
+      "subtitle": "NTC 10k",
+      "symbol": "resistor",
+      "file": "assets/simulation/basic/thermistor.svg",
+      "public": "/simulation-assets/basic/thermistor.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "LDR",
+      "name": "光敏电阻",
+      "subtitle": "光照相关电阻",
+      "symbol": "resistor",
+      "file": "assets/simulation/basic/ldr.svg",
+      "public": "/simulation-assets/basic/ldr.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "DC_MOTOR",
+      "name": "直流电机",
+      "subtitle": "电枢 + 反电动势",
+      "symbol": "motor",
+      "file": "assets/simulation/basic/dc_motor.svg",
+      "public": "/simulation-assets/basic/dc_motor.svg",
+      "width": 84,
+      "height": 60,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "M1",
+          "name": "M1",
+          "x": 0,
+          "y": 30,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "M2",
+          "name": "M2",
+          "x": 84,
+          "y": 30,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
+    },
+    {
+      "type": "LAMP",
+      "name": "灯泡",
+      "subtitle": "白炽灯负载",
+      "symbol": "led",
+      "file": "assets/simulation/basic/lamp.svg",
+      "public": "/simulation-assets/basic/lamp.svg",
+      "width": 84,
+      "height": 40,
+      "pin_count": 2,
+      "pins": [
+        {
+          "id": "1",
+          "name": "1",
+          "x": 0,
+          "y": 20,
+          "dir": "left",
+          "kind": "passive"
+        },
+        {
+          "id": "2",
+          "name": "2",
+          "x": 84,
+          "y": 20,
+          "dir": "right",
+          "kind": "passive"
+        }
+      ]
     }
   ]
 }

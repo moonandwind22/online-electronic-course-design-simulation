@@ -3197,6 +3197,84 @@ svg {
         background-color: currentColor;
       }
     </style>
+  <style>
+    /* ---------- 常见问题弹窗 ---------- */
+    .help-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: color-mix(in srgb, var(--golden-foreground) 34%, transparent);
+      backdrop-filter: blur(2px);
+    }
+    .help-overlay[hidden] { display: none; }
+    body.is-help-open { overflow: hidden; }
+    .help-dialog {
+      display: flex;
+      flex-direction: column;
+      width: min(720px, 100%);
+      max-height: min(82vh, 760px);
+      overflow: hidden;
+      border: 1px solid var(--golden-border);
+      border-radius: var(--golden-radius-lg);
+      background: var(--golden-card);
+      box-shadow: 0 28px 70px rgba(59, 53, 43, 0.2);
+    }
+    .help-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 24px 14px;
+      border-bottom: 1px solid var(--golden-border);
+    }
+    .help-title {
+      margin: 6px 0 0;
+      font-family: var(--golden-font-display);
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .help-body {
+      overflow-y: auto;
+      padding: 4px 24px 12px;
+    }
+    .faq-item { border-bottom: 1px solid var(--golden-border); }
+    .faq-item:last-child { border-bottom: 0; }
+    .faq-item summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 15px 0;
+      cursor: pointer;
+      list-style: none;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after {
+      content: "+";
+      flex-shrink: 0;
+      font-family: var(--golden-font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--golden-muted-foreground);
+    }
+    .faq-item[open] summary::after { content: "−"; }
+    .faq-item summary:hover { color: var(--golden-chart-2); }
+    .faq-item p {
+      margin: 0 0 16px;
+      padding-right: 28px;
+      font-size: 12.5px;
+      line-height: 1.85;
+      color: var(--golden-muted-foreground);
+    }
+  </style>
 </head>
 <body class="gt-hub-body">
 <!-- Schematic symbols from schematic-symbols (MIT License, Copyright (c) 2024 tscircuit). https://github.com/tscircuit/schematic-symbols -->
@@ -3245,8 +3323,8 @@ svg {
       <nav class="hub-nav" aria-label="主导航">
         <a href="./hub.html" class="is-active">工作台</a>
         <a href="#templates">模板库</a>
-        <a href="#domains">器件库</a>
-        <a href="#recent">帮助</a>
+        <a href="#domains">仿真域</a>
+        <a href="#help" id="open-help" aria-haspopup="dialog">帮助</a>
       </nav>
 
       <div class="hub-actions">
@@ -3777,6 +3855,62 @@ svg {
     </footer>
   </main>
 
+  <div class="help-overlay" id="help" hidden>
+    <div class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="help-head">
+        <div class="help-head-copy">
+          <span class="gt-label">HELP · FAQ</span>
+          <h2 class="help-title" id="help-title">常见问题</h2>
+        </div>
+        <button class="icon-btn" type="button" id="close-help" aria-label="关闭常见问题">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="help-body">
+        <details class="faq-item" open>
+          <summary>怎么开始做第一个电路？</summary>
+          <p>首页点击“从数电开始”或任意一个仿真域卡片进入工作台；也可以在“模板库”里挑一个示例工程，先看懂结构，再改造成自己的课设。</p>
+        </details>
+        <details class="faq-item">
+          <summary>工程保存在哪里？会丢吗？</summary>
+          <p>工程自动保存在本机浏览器里，刷新或关闭页面都不会丢，也不会上传到服务器。换浏览器、清除站点数据或使用隐私窗口时会丢失，建议在工程库里导出 JSON 备份。</p>
+        </details>
+        <details class="faq-item">
+          <summary>怎么放置器件和连线？</summary>
+          <p>点击或拖拽左侧器件库中的器件到画布；点击引脚开始连线，再点击另一个引脚、已有导线或空白处完成。按 Esc 取消当前连线，已完成的导线会保留。</p>
+        </details>
+        <details class="faq-item">
+          <summary>常用的操作与快捷键有哪些？</summary>
+          <p>空格或 R 旋转，X 镜像，Delete 删除，鼠标中键拖拽平移，滚轮缩放，F 适配视图，Ctrl/Cmd+Z 撤销，Ctrl/Cmd+Shift+Z 重做。工作台右上角的键盘图标里列出了全部快捷键。</p>
+        </details>
+        <details class="faq-item">
+          <summary>点了“运行”却没有波形或没有反应？</summary>
+          <p>先确认电源和地已经接好。数字域里悬空的输入按高电平处理，多个输出短接会标红；模电与电力电子域由求解器给出收敛提示；51 和 STM32 需要先在底坞“固件”面板烧录 Intel HEX 再运行。</p>
+        </details>
+        <details class="faq-item">
+          <summary>51 单片机和 STM32 怎么烧录程序？</summary>
+          <p>打开底坞的“固件”面板，选择或上传 .hex 文件烧录，然后点击“运行”；底坞的“寄存器”页可以查看 SFR 与外设状态。</p>
+        </details>
+        <details class="faq-item">
+          <summary>怎么给导线命名？</summary>
+          <p>双击导线或已有的网络标签，输入名称后回车。名称显示在整条导线的中点，并计入撤销历史。</p>
+        </details>
+        <details class="faq-item">
+          <summary>“AI 网表”是做什么的？</summary>
+          <p>点击右上角“AI 网表”（Ctrl/Cmd+Shift+A），会把当前电路整理成可复制的网表文本，方便粘贴给 AI 帮忙排查或生成说明。</p>
+        </details>
+        <details class="faq-item">
+          <summary>怎么导入、导出工程？</summary>
+          <p>首页的“导入工程”可以导入 JSON 工程文件；工作台右上角的工程库可以新建、打开、导入和导出 JSON，用来备份、换电脑或提交作业。</p>
+        </details>
+        <details class="faq-item">
+          <summary>需要安装软件吗？对浏览器有要求吗？</summary>
+          <p>不需要安装，打开网页即可。建议使用新版 Chrome、Edge、Firefox 或 Safari；蜂鸣器声音会在第一次点击“运行”后启用。</p>
+        </details>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
     (function () {
@@ -3926,6 +4060,32 @@ svg {
           reader.readAsText(file);
         });
       }
+      var helpOverlay = document.getElementById('help');
+      var openHelp = document.getElementById('open-help');
+      var closeHelp = document.getElementById('close-help');
+      function showHelp(event) {
+        if (!helpOverlay) return;
+        if (event) event.preventDefault();
+        helpOverlay.hidden = false;
+        document.body.classList.add('is-help-open');
+        if (closeHelp) closeHelp.focus();
+      }
+      function hideHelp() {
+        if (!helpOverlay || helpOverlay.hidden) return;
+        helpOverlay.hidden = true;
+        document.body.classList.remove('is-help-open');
+        if (openHelp) openHelp.focus();
+      }
+      if (openHelp) openHelp.addEventListener('click', showHelp);
+      if (closeHelp) closeHelp.addEventListener('click', hideHelp);
+      if (helpOverlay) {
+        helpOverlay.addEventListener('click', function (event) {
+          if (event.target === helpOverlay) hideHelp();
+        });
+      }
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' || event.key === 'Esc') hideHelp();
+      });
     })();
   </script>
 </body>

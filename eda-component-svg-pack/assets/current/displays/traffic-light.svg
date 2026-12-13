@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 60" width="96" height="60" fill="none" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" role="img" aria-labelledby="title-traffic-light desc-traffic-light" data-component="traffic-light">
+  <title id="title-traffic-light">TL-3 · 交通灯</title>
+  <desc id="desc-traffic-light">交通灯，TL-3，红 / 黄 / 绿。统一 EDA 封装风格，可编辑矢量。</desc>
+  <g id="housing"><rect x="32" y="3" width="32" height="54" rx="9" fill="var(--eda-package,#334155)" stroke="var(--eda-ink,currentColor)" stroke-width="2"/></g><g id="lamps"><circle cx="48" cy="14" r="7" fill="var(--eda-led-red,#EF4444)" stroke="var(--eda-ink,currentColor)" stroke-width="1.2"/><circle cx="48" cy="30" r="7" fill="var(--eda-led-amber,#F59E0B)" stroke="var(--eda-ink,currentColor)" stroke-width="1.2"/><circle cx="48" cy="46" r="7" fill="var(--eda-led-green,#22C55E)" stroke="var(--eda-ink,currentColor)" stroke-width="1.2"/></g>
+</svg>

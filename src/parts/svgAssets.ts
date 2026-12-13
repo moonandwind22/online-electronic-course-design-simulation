@@ -3,7 +3,8 @@
  *
  * 小封装：`eda-component-svg-pack/assets/current`、`assets/extended` 的 96×60 缩略图，
  * 用于器件库预览；缺少小封装的芯片已在 current/chips 下按既有样式补齐。
- * 大封装：`assets/large-schematic`，仅用于电阻、电容、电感、二极管、LED、开关的画布外观；
+ * 大封装：`assets/large-schematic`，用于画布外观；新增器件的大封装按 `PartDef` 引脚坐标绘制，
+ * 由 [gen-package-assets.mts](file:///workspace/scripts/gen-package-assets.mts) 生成；
  * 芯片画布外观使用 `assets/simulation` 的编辑器仿真符号。
  */
 
@@ -26,7 +27,7 @@ for (const [filePath, markup] of Object.entries(smallModules)) {
   smallBySlug.set(slug, markup);
 }
 
-// —— 大封装：仅保留画布仍在使用的二端器件 ——
+// —— 大封装：画布使用的大符号 ——
 import largeLed from '../../eda-component-svg-pack/assets/large-schematic/displays/led-5mm-red-schematic.svg?raw';
 import largeRocker from '../../eda-component-svg-pack/assets/large-schematic/inputs/spst-rocker-schematic.svg?raw';
 import largeResistor from '../../eda-component-svg-pack/assets/large-schematic/passives/resistor-axial-schematic.svg?raw';
@@ -35,6 +36,29 @@ import largeInductor from '../../eda-component-svg-pack/assets/large-schematic/p
 import largeDiode from '../../eda-component-svg-pack/assets/large-schematic/semiconductors/1n4148-axial-schematic.svg?raw';
 import largeElectrolytic from '../../eda-component-svg-pack/assets/large-schematic/passives/electrolytic-capacitor-schematic.svg?raw';
 import largePotentiometer from '../../eda-component-svg-pack/assets/large-schematic/passives/potentiometer-schematic.svg?raw';
+import largeNpn from '../../eda-component-svg-pack/assets/large-schematic/semiconductors/npn-to92-schematic.svg?raw';
+import largePnp from '../../eda-component-svg-pack/assets/large-schematic/semiconductors/pnp-to92-schematic.svg?raw';
+import largeZener from '../../eda-component-svg-pack/assets/large-schematic/semiconductors/zener-axial-schematic.svg?raw';
+import largeBattery from '../../eda-component-svg-pack/assets/large-schematic/power/battery-dc-schematic.svg?raw';
+import largeSignalGenerator from '../../eda-component-svg-pack/assets/large-schematic/instruments/signal-generator-schematic.svg?raw';
+import largeAc3ph from '../../eda-component-svg-pack/assets/large-schematic/instruments/ac-source-3ph-schematic.svg?raw';
+import largeRelay from '../../eda-component-svg-pack/assets/large-schematic/actuators/relay-srd05-schematic.svg?raw';
+import largeRelayModule from '../../eda-component-svg-pack/assets/large-schematic/actuators/relay-module-schematic.svg?raw';
+import largeServo from '../../eda-component-svg-pack/assets/large-schematic/actuators/servo-sg90-schematic.svg?raw';
+import largeStepper from '../../eda-component-svg-pack/assets/large-schematic/actuators/stepper-28byj48-schematic.svg?raw';
+import largeMotor from '../../eda-component-svg-pack/assets/large-schematic/actuators/dc-motor-130-schematic.svg?raw';
+import largeSwitchSpdt from '../../eda-component-svg-pack/assets/large-schematic/inputs/switch-spdt-schematic.svg?raw';
+import largeDipSwitch from '../../eda-component-svg-pack/assets/large-schematic/inputs/dip-switch-8p-schematic.svg?raw';
+import largeIdealSwitch from '../../eda-component-svg-pack/assets/large-schematic/inputs/ideal-switch-schematic.svg?raw';
+import largeButtonNc from '../../eda-component-svg-pack/assets/large-schematic/inputs/tactile-button-nc-schematic.svg?raw';
+import largeFuse from '../../eda-component-svg-pack/assets/large-schematic/passives/fuse-axial-schematic.svg?raw';
+import largeThermistor from '../../eda-component-svg-pack/assets/large-schematic/passives/thermistor-ntc-schematic.svg?raw';
+import largePhotoresistor from '../../eda-component-svg-pack/assets/large-schematic/sensors/photoresistor-schematic.svg?raw';
+import largeLamp from '../../eda-component-svg-pack/assets/large-schematic/displays/lamp-incandescent-schematic.svg?raw';
+import largeBarLed from '../../eda-component-svg-pack/assets/large-schematic/displays/bar-led-10-schematic.svg?raw';
+import largeTrafficLight from '../../eda-component-svg-pack/assets/large-schematic/displays/traffic-light-schematic.svg?raw';
+import largeSevenSeg4 from '../../eda-component-svg-pack/assets/large-schematic/displays/seven-segment-4digit-schematic.svg?raw';
+import largeTransformer from '../../eda-component-svg-pack/assets/large-schematic/power/transformer-schematic.svg?raw';
 
 export interface SvgPinAnchor {
   side: 'left' | 'right' | 'up' | 'down';
@@ -91,6 +115,29 @@ const LARGE_ASSETS: Record<string, { large: string } & SvgAssetMeta> = {
   '1n4148-axial': largeAsset(largeDiode),
   'electrolytic-capacitor': largeAsset(largeElectrolytic),
   potentiometer: largeAsset(largePotentiometer),
+  'npn-to92': largeAsset(largeNpn),
+  'pnp-to92': largeAsset(largePnp),
+  'zener-axial': largeAsset(largeZener),
+  'battery-dc': largeAsset(largeBattery),
+  'signal-generator': largeAsset(largeSignalGenerator),
+  'ac-source-3ph': largeAsset(largeAc3ph),
+  'relay-srd05': largeAsset(largeRelay),
+  'relay-module': largeAsset(largeRelayModule),
+  'servo-sg90': largeAsset(largeServo),
+  'stepper-28byj48': largeAsset(largeStepper),
+  'dc-motor-130': largeAsset(largeMotor),
+  'switch-spdt': largeAsset(largeSwitchSpdt),
+  'dip-switch-8p': largeAsset(largeDipSwitch),
+  'ideal-switch': largeAsset(largeIdealSwitch),
+  'tactile-button-nc': largeAsset(largeButtonNc),
+  'fuse-axial': largeAsset(largeFuse),
+  'thermistor-ntc': largeAsset(largeThermistor),
+  photoresistor: largeAsset(largePhotoresistor),
+  'lamp-incandescent': largeAsset(largeLamp),
+  'bar-led-10': largeAsset(largeBarLed),
+  'traffic-light': largeAsset(largeTrafficLight),
+  'seven-segment-4digit': largeAsset(largeSevenSeg4),
+  transformer: largeAsset(largeTransformer),
 };
 
 /** 应用器件类型 → 资产包 slug，slug 与 `eda-component-svg-pack/manifest.json` 一致。 */
@@ -118,14 +165,17 @@ const PART_ASSET_SLUG: Record<string, string> = {
   '74LS126': '74ls126-dip14',
   '74LS132': '74ls132-dip14',
   '74LS136': '74ls136-dip14',
+  '74LS112': '74ls112-dip16',
   '74LS138': '74ls138-dip16',
   '74LS139': '74ls139-dip16',
+  '74LS148': '74ls148-dip16',
   '74LS151': '74ls151-dip16',
   '74LS160': '74ls160-dip16',
   '74LS161': '74ls161-dip16',
   '74LS162': '74ls162-dip16',
   '74LS163': '74ls163-dip16',
   '74LS164': '74ls164-dip14',
+  '74LS165': '74ls165-dip16',
   '74LS175': '74ls175-dip16',
   '74LS20': '74ls20-dip14',
   '74LS21': '74ls21-dip14',
@@ -161,10 +211,18 @@ const PART_ASSET_SLUG: Record<string, string> = {
   XNOR2: 'xnor2',
   // 基础与显示器件
   SEVENSEG: 'seven-segment-1digit',
+  SEVENSEG4: 'seven-segment-4digit',
   LED: 'led-5mm-red',
+  BAR_LED: 'bar-led-10',
+  TRAFFIC_LIGHT: 'traffic-light',
+  LAMP: 'lamp-incandescent',
   BUTTON: 'tactile-button-6mm',
+  BUTTON_NC: 'tactile-button-nc',
   LOGIC_SWITCH: 'spst-rocker',
   SWITCH: 'spst-rocker',
+  SWITCH_SPDT: 'switch-spdt',
+  IDEAL_SWITCH: 'ideal-switch',
+  DIP_SWITCH: 'dip-switch-8p',
   BUZZER: 'active-buzzer',
   PASSIVE_BUZZER: 'active-buzzer',
   RESISTOR: 'resistor-axial',
@@ -173,8 +231,30 @@ const PART_ASSET_SLUG: Record<string, string> = {
   POTENTIOMETER: 'potentiometer',
   INDUCTOR: 'inductor-shielded',
   DIODE: '1n4148-axial',
+  ZENER: 'zener-axial',
+  FUSE: 'fuse-axial',
+  THERMISTOR: 'thermistor-ntc',
+  LDR: 'photoresistor',
+  // 模拟与功率器件
+  NPN: 'npn-to92',
+  PNP: 'pnp-to92',
+  OPAMP: 'lm358-dip8',
+  COMPARATOR: 'lm393-dip8',
+  REG_7805: 'lm7805-to220',
+  LM317: 'lm317-to220',
+  BRIDGE: 'bridge-rectifier',
+  BATTERY: 'battery-dc',
+  RELAY: 'relay-srd05',
+  RELAY_DIGITAL: 'relay-module',
+  DC_MOTOR: 'dc-motor-130',
+  MOTOR_DC: 'dc-motor-130',
+  STEPPER_MOTOR: 'stepper-28byj48',
+  SERVO: 'servo-sg90',
+  TRANSFORMER: 'transformer',
   // 信号源与单片机
   CLOCK: 'clock-source-square',
+  SIGNAL_SRC: 'signal-generator',
+  AC_3PH: 'ac-source-3ph',
   MCU51: 'stc89c52rc-dip40',
   STM32: 'blue-pill-stm32',
 };

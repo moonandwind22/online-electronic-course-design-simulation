@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 60" width="96" height="60" fill="none" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" role="img" aria-labelledby="title-lamp-incandescent desc-lamp-incandescent" data-component="lamp-incandescent">
+  <title id="title-lamp-incandescent">Lamp · 白炽灯泡</title>
+  <desc id="desc-lamp-incandescent">白炽灯泡，Lamp，阻性负载。统一 EDA 封装风格，可编辑矢量。</desc>
+  <g id="leads"><path d="M40 46V57" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2"/><path d="M56 46V57" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2"/></g><g id="glass"><circle cx="48" cy="26" r="20" fill="var(--eda-glass,#FEF3C7)" stroke="var(--eda-ink,currentColor)" stroke-width="2"/><path d="M40 34L44 22L48 30L52 22L56 34" fill="none" stroke="var(--eda-accent,#F59E0B)" stroke-width="1.8"/></g><g id="base"><rect x="38" y="44" width="20" height="8" rx="2" fill="var(--eda-metal,#D7DEE7)" stroke="var(--eda-ink,currentColor)" stroke-width="1.4"/></g>
+</svg>

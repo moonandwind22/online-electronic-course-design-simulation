@@ -1,8 +1,21 @@
-import { useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { Component, LogicLevel } from '../../model/types';
 import type { PartDef } from '../../parts/types';
 import { partSvgAssets, type PartSvgAssets } from '../../parts/svgAssets';
 import { simulationSymbol } from '../../parts/simulationAssets';
+import {
+  BAR_LED_LAYOUT,
+  DIP_SWITCH_LAYOUT,
+  MOTOR_ASSET_LAYOUT,
+  RELAY_MODULE_LAYOUT,
+  SEGMENT_DP,
+  SEGMENT_PATHS,
+  SEVENSEG4_LAYOUT,
+  SERVO_LAYOUT,
+  STEPPER_LAYOUT,
+  SWITCH_ARM_LAYOUT,
+  TRAFFIC_LIGHT_LAYOUT,
+} from '../../parts/assetLayout';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore, type PeripheralView } from '../../store/useSimStore';
 
@@ -323,17 +336,228 @@ function canvasAssetTransform(part: PartDef, asset: PartSvgAssets): AssetTransfo
   const pMaxX = Math.max(...part.pins.map((p) => p.x));
   const aMinX = Math.min(...asset.largePins.map((p) => p.x));
   const aMaxX = Math.max(...asset.largePins.map((p) => p.x));
-  if (aMaxX <= aMinX || pMaxX <= pMinX) return null;
-
-  const sx = (pMaxX - pMinX) / (aMaxX - aMinX);
-  const tx = pMinX - aMinX * sx;
-
   const pMinY = Math.min(...part.pins.map((p) => p.y));
   const pMaxY = Math.max(...part.pins.map((p) => p.y));
   const aMinY = Math.min(...asset.largePins.map((p) => p.y));
   const aMaxY = Math.max(...asset.largePins.map((p) => p.y));
-  const sy = aMaxY > aMinY && pMaxY > pMinY ? (pMaxY - pMinY) / (aMaxY - aMinY) : sx;
-  return { sx, sy, tx, ty: pMinY - aMinY * sy };
+
+  // 单侧引脚（如舵机）没有横向跨度，改用纵向跨度等比缩放。
+  const scaleX = pMaxX > pMinX && aMaxX > aMinX ? (pMaxX - pMinX) / (aMaxX - aMinX) : null;
+  const scaleY = pMaxY > pMinY && aMaxY > aMinY ? (pMaxY - pMinY) / (aMaxY - aMinY) : null;
+  if (scaleX === null && scaleY === null) return null;
+  const sx = scaleX ?? scaleY!;
+  const sy = scaleY ?? scaleX!;
+  return { sx, sy, tx: pMinX - aMinX * sx, ty: pMinY - aMinY * sy };
+}
+
+interface AssetOverlays {
+  /** 资产坐标系内的叠加层，随大封装一起缩放 */
+  asset?: ReactNode;
+  /** 器件本地坐标内的叠加层 */
+  part?: ReactNode;
+}
+
+/** 叠加层描边颜色：与大封装默认墨色一致（画布未定义 --eda-ink 时取回退色）。 */
+const OVERLAY_INK = 'var(--eda-ink,#475569)';
+
+/** 使用大封装的器件在画布上叠加运行状态；坐标与 [assetLayout.ts](file:///workspace/src/parts/assetLayout.ts) 一致。 */
+function renderAssetOverlays(
+  comp: Component,
+  part: PartDef,
+  pinLevels: Record<string, LogicLevel>,
+  peripheral: PeripheralView | undefined,
+  toggleKey?: (index: number) => void,
+): AssetOverlays {
+  const lv = (pin: string) => pinLevels[`${comp.id}:${pin}`];
+  switch (comp.type) {
+    case 'DIP_SWITCH': {
+      const bits = Array.isArray(comp.state?.bits) ? (comp.state.bits as boolean[]) : [];
+      const { slot, knob } = DIP_SWITCH_LAYOUT;
+      return {
+        part: part.pins
+          .filter((pin) => pin.dir === 'left')
+          .map((pin, index) => (
+            <g
+              key={pin.id}
+              onPointerDown={(event) => {
+                event.stopPropagation();
+                toggleKey?.(index);
+              }}
+            >
+              <rect x={slot.x} y={pin.y - slot.height / 2} width={slot.width} height={slot.height} fill="transparent" />
+              <rect
+                x={bits[index] ? knob.onX : knob.offX}
+                y={pin.y - knob.height / 2}
+                width={knob.width}
+                height={knob.height}
+                rx={1.5}
+                fill={bits[index] ? 'var(--golden-chart-5)' : 'var(--golden-muted-foreground)'}
+              />
+            </g>
+          )),
+      };
+    }
+    case 'BAR_LED': {
+      const { cell } = BAR_LED_LAYOUT;
+      return {
+        part: part.pins
+          .filter((pin) => pin.dir === 'left')
+          .map((pin) =>
+            lv(pin.id) === 1 ? (
+              <rect
+                key={pin.id}
+                x={cell.x}
+                y={pin.y - cell.height / 2}
+                width={cell.width}
+                height={cell.height}
+                rx={3}
+                fill="var(--golden-chart-5)"
+              />
+            ) : null,
+          ),
+      };
+    }
+    case 'RELAY_DIGITAL': {
+      const { pivot, no, nc } = RELAY_MODULE_LAYOUT;
+      const target = lv('IN') === 1 ? no : nc;
+      return {
+        part: (
+          <path d={`M${pivot.x} ${pivot.y}L${target.x} ${target.y}`} stroke={OVERLAY_INK} strokeWidth={2} fill="none" />
+        ),
+      };
+    }
+    case 'MOTOR_DC': {
+      const { cx, cy, rotorRadius } = MOTOR_ASSET_LAYOUT;
+      const spinning = lv('M+') === 1;
+      return {
+        asset: (
+          <g>
+            <path
+              d={`M${cx} ${cy - rotorRadius}A${rotorRadius} ${rotorRadius} 0 0 1 ${cx + rotorRadius} ${cy}M${cx} ${cy + rotorRadius}A${rotorRadius} ${rotorRadius} 0 0 1 ${cx - rotorRadius} ${cy}`}
+              stroke="var(--eda-accent,#F59E0B)"
+              strokeWidth={2.4}
+              fill="none"
+            />
+            {spinning && (
+              <animateTransform
+                attributeName="transform"
+                attributeType="XML"
+                type="rotate"
+                from={`0 ${cx} ${cy}`}
+                to={`360 ${cx} ${cy}`}
+                dur="1s"
+                repeatCount="indefinite"
+              />
+            )}
+          </g>
+        ),
+      };
+    }
+    case 'STEPPER_MOTOR': {
+      const { center, needle } = STEPPER_LAYOUT;
+      const pattern = ['A', 'B', 'C', 'D'].findIndex((pin) => lv(pin) === 1);
+      const rad = (((pattern < 0 ? 0 : pattern * 45) - 90) * Math.PI) / 180;
+      return {
+        part: (
+          <>
+            <path
+              d={`M${center.x} ${center.y}L${center.x + Math.cos(rad) * needle} ${center.y + Math.sin(rad) * needle}`}
+              stroke={OVERLAY_INK}
+              strokeWidth={1.8}
+              fill="none"
+            />
+            <text className="part-value" x={center.x} y={104} textAnchor="middle">
+              {pattern < 0 ? 'STEP' : `相 ${'ABCD'[pattern]}`}
+            </text>
+          </>
+        ),
+      };
+    }
+    case 'TRAFFIC_LIGHT': {
+      const { cx, r, lamps } = TRAFFIC_LIGHT_LAYOUT;
+      return {
+        part: lamps.map((lamp) => {
+          const pin = part.pins.find((item) => item.id === lamp.pin);
+          return pin && lv(lamp.pin) === 1 ? (
+            <circle key={lamp.pin} cx={cx} cy={pin.y} r={r} fill={lamp.color} />
+          ) : null;
+        }),
+      };
+    }
+    case 'SERVO': {
+      const { center, horn } = SERVO_LAYOUT;
+      const angle = peripheral?.servo?.angle ?? 0;
+      return {
+        part: (
+          <>
+            <g transform={`rotate(${angle} ${center.x} ${center.y})`}>
+              <path d={`M${center.x} ${center.y}H${center.x + horn}`} stroke={OVERLAY_INK} strokeWidth={2} fill="none" />
+              <circle cx={center.x + horn} cy={center.y} r={3.2} fill={OVERLAY_INK} />
+            </g>
+            <text className="part-value" x={center.x} y={87} textAnchor="middle">
+              {angle.toFixed(0)}°
+            </text>
+          </>
+        ),
+      };
+    }
+    case 'SEVENSEG4': {
+      const masks = peripheral?.sevenseg4?.digits ?? [0, 0, 0, 0];
+      const { windowX, windowY, scale, offsetX, offsetY } = SEVENSEG4_LAYOUT;
+      return {
+        part: [0, 1, 2, 3].map((digit) => {
+          const mask = masks[digit] ?? 0;
+          return (
+            <g key={digit} transform={`translate(${windowX(digit) + offsetX} ${windowY + offsetY}) scale(${scale})`}>
+              {Object.values(SEGMENT_PATHS).map(
+                (d, index) =>
+                  (mask & (1 << index)) !== 0 && <path key={d} d={d} fill="var(--eda-accent,#F59E0B)" />,
+              )}
+              {(mask & 0x80) !== 0 && (
+                <circle cx={SEGMENT_DP.cx} cy={SEGMENT_DP.cy} r={SEGMENT_DP.r} fill="var(--eda-accent,#F59E0B)" />
+              )}
+            </g>
+          );
+        }),
+      };
+    }
+    case 'BUTTON_NC':
+    case 'SWITCH_SPDT':
+    case 'IDEAL_SWITCH': {
+      const arm = SWITCH_ARM_LAYOUT[comp.type];
+      const onPosA =
+        comp.type === 'BUTTON_NC'
+          ? !comp.state?.pressed
+          : comp.type === 'SWITCH_SPDT'
+            ? Number(comp.params.position ?? 0) < 1
+            : Boolean(comp.state?.closed);
+      const end = onPosA ? arm.posA : arm.posB;
+      return {
+        part: (
+          <path d={`M${arm.pivot.x} ${arm.pivot.y}L${end.x} ${end.y}`} stroke={OVERLAY_INK} strokeWidth={2} fill="none" />
+        ),
+      };
+    }
+    default:
+      return {};
+  }
+}
+
+/** 使用大封装的开关类器件在符号下方显示状态文字。 */
+function switchStateText(comp: Component): string | null {
+  switch (comp.type) {
+    case 'SWITCH':
+    case 'LOGIC_SWITCH':
+    case 'RELAY':
+    case 'IDEAL_SWITCH':
+      return comp.state?.closed ? '1 / 闭合' : '0 / 断开';
+    case 'BUTTON_NC':
+      return comp.state?.pressed ? '断开' : '闭合';
+    case 'SWITCH_SPDT':
+      return Number(comp.params.position ?? 0) >= 1 ? '1 / 闭合' : '0 / 断开';
+    default:
+      return null;
+  }
 }
 
 function stubLength(part: PartDef, dir: string): number {
@@ -404,22 +628,22 @@ export function PartView({
   const asset = useSim ? undefined : partSvgAssets(comp.type);
   const assetTransform = asset ? canvasAssetTransform(part, asset) : null;
   const useAsset = Boolean(asset && assetTransform && asset.canvasLarge);
-  const body =
-    useSim || useAsset
-      ? null
-      : renderBody(comp, part, pinLevels, peripherals[comp.id], (index) => {
-          if (comp.type === 'DIP_SWITCH') {
-            const bits = Array.isArray(comp.state?.bits)
-              ? [...(comp.state.bits as boolean[])]
-              : Array.from({ length: 8 }, () => false);
-            bits[index] = !bits[index];
-            useCircuitStore.getState().toggleState(comp.id, 'bits', bits);
-            return;
-          }
-          const keys = Array.isArray(comp.state?.keys) ? (comp.state.keys as number[]) : [];
-          const next = keys.includes(index) ? keys.filter((k) => k !== index) : [...keys, index];
-          useCircuitStore.getState().toggleState(comp.id, 'keys', next);
-        });
+  const toggleKey = (index: number) => {
+    if (comp.type === 'DIP_SWITCH') {
+      const bits = Array.isArray(comp.state?.bits)
+        ? [...(comp.state.bits as boolean[])]
+        : Array.from({ length: 8 }, () => false);
+      bits[index] = !bits[index];
+      useCircuitStore.getState().toggleState(comp.id, 'bits', bits);
+      return;
+    }
+    const keys = Array.isArray(comp.state?.keys) ? (comp.state.keys as number[]) : [];
+    const next = keys.includes(index) ? keys.filter((k) => k !== index) : [...keys, index];
+    useCircuitStore.getState().toggleState(comp.id, 'keys', next);
+  };
+  const body = useSim || useAsset ? null : renderBody(comp, part, pinLevels, peripherals[comp.id], toggleKey);
+  const overlays = useAsset ? renderAssetOverlays(comp, part, pinLevels, peripherals[comp.id], toggleKey) : {};
+  const switchText = useAsset ? switchStateText(comp) : null;
 
   return (
     <g
@@ -441,14 +665,17 @@ export function PartView({
         <g className="part-sim" dangerouslySetInnerHTML={{ __html: sim }} />
       ) : useAsset && asset && assetTransform && asset.canvasLarge ? (
         <g
-          className={`part-asset ${comp.type === 'LED' && ledLit ? 'is-lit' : ''}`}
+          className={`part-asset ${comp.type === 'LED' && ledLit ? 'is-lit' : ''} ${overlays.part ? 'has-overlay' : ''}`}
           style={ledAssetStyle}
           transform={`translate(${assetTransform.tx} ${assetTransform.ty}) scale(${assetTransform.sx} ${assetTransform.sy})`}
-          dangerouslySetInnerHTML={{ __html: asset.canvasLarge }}
-        />
+        >
+          <g dangerouslySetInnerHTML={{ __html: asset.canvasLarge }} />
+          {overlays.asset}
+        </g>
       ) : (
         body
       )}
+      {overlays.part}
       {(comp.type === 'RESISTOR' || comp.type === 'POTENTIOMETER') && (
         <EditableValue
           comp={comp}
@@ -519,9 +746,24 @@ export function PartView({
           onSelect={(e) => onTextPointerDown(e, comp, 'value')}
         />
       )}
-      {useAsset && (comp.type === 'SWITCH' || comp.type === 'LOGIC_SWITCH') && (
+      {useAsset && comp.type === 'BATTERY' && (
         <text className="part-value" x={part.width / 2} y={part.height + 12} textAnchor="middle">
-          {comp.state?.closed ? '1 / 闭合' : '0 / 断开'}
+          {formatValue(comp.params.voltage, 'V')}
+        </text>
+      )}
+      {useAsset && (comp.type === 'SIGNAL_SRC' || comp.type === 'AC_3PH') && (
+        <text className="part-value" x={part.width / 2} y={part.height + 12} textAnchor="middle">
+          {formatValue(comp.params.amplitude, 'V')} / {formatValue(comp.params.frequency, 'Hz')}
+        </text>
+      )}
+      {useAsset && comp.type === 'TRANSFORMER' && (
+        <text className="part-value" x={part.width / 2} y={part.height + 12} textAnchor="middle">
+          N2/N1 {formatValue(comp.params.ratio, '')}
+        </text>
+      )}
+      {switchText && (
+        <text className="part-value" x={part.width / 2} y={part.height + 12} textAnchor="middle">
+          {switchText}
         </text>
       )}
       {editingLabel ? (
@@ -679,16 +921,6 @@ export function PartView({
   );
 }
 
-const SEG_PATHS: Record<string, string> = {
-  a: 'M42 30 L46 26 L74 26 L78 30 L74 34 L46 34 Z',
-  b: 'M86 34 L90 38 L90 90 L86 94 L82 90 L82 38 Z',
-  c: 'M86 102 L90 106 L90 158 L86 162 L82 158 L82 106 Z',
-  d: 'M42 166 L46 162 L74 162 L78 166 L74 170 L46 170 Z',
-  e: 'M34 102 L38 106 L38 158 L34 162 L30 158 L30 106 Z',
-  f: 'M34 34 L38 38 L38 90 L34 94 L30 90 L30 38 Z',
-  g: 'M42 98 L46 94 L74 94 L78 98 L74 102 L46 102 Z',
-};
-
 function renderBody(
   comp: Component,
   part: PartDef,
@@ -747,10 +979,15 @@ function renderBody(
       return (
         <>
           <rect x={22} y={12} width={76} height={part.height - 24} rx={10} className="sevenseg-body" />
-          {Object.entries(SEG_PATHS).map(([key, path]) => (
+          {Object.entries(SEGMENT_PATHS).map(([key, path]) => (
             <path key={key} d={path} fill={on(key) ? litColor : 'var(--golden-border)'} className="sevenseg-seg" />
           ))}
-          <circle cx={88} cy={176} r={3.6} fill={on('dp') ? litColor : 'var(--golden-border)'} />
+          <circle
+            cx={SEGMENT_DP.cx}
+            cy={SEGMENT_DP.cy}
+            r={SEGMENT_DP.r}
+            fill={on('dp') ? litColor : 'var(--golden-border)'}
+          />
           <text className="sevenseg-type" x={60} y={part.height - 8} textAnchor="middle">
             {comp.params.common === 'cathode' ? 'CC' : 'CA'}
           </text>
@@ -768,7 +1005,7 @@ function renderBody(
             const x = 26 + digit * 52;
             return (
               <g key={digit} transform={`translate(${x} 16) scale(0.56)`}>
-                {Object.entries(SEG_PATHS).map(([key, path], index) => (
+                {Object.entries(SEGMENT_PATHS).map(([key, path], index) => (
                   <path
                     key={key}
                     d={path}
@@ -776,7 +1013,12 @@ function renderBody(
                     className="sevenseg-seg"
                   />
                 ))}
-                <circle cx={88} cy={176} r={3.6} fill={on(7) ? litColor : 'var(--golden-border)'} />
+                <circle
+                  cx={SEGMENT_DP.cx}
+                  cy={SEGMENT_DP.cy}
+                  r={SEGMENT_DP.r}
+                  fill={on(7) ? litColor : 'var(--golden-border)'}
+                />
               </g>
             );
           })}

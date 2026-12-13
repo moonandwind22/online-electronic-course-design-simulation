@@ -1164,6 +1164,11 @@ body.is-resizing-rows * {
   filter: drop-shadow(0 0 3px var(--eda-soft)) drop-shadow(0 0 7px var(--eda-soft));
 }
 
+/* 运行状态叠加层取代大封装里的静态图形（动触点、拨块、指针、舵臂） */
+.part-asset.has-overlay .asset-static {
+  display: none;
+}
+
 .part-sim > svg,
 .part-symbol--sim svg,
 .package-preview-sim svg {

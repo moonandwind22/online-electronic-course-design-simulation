@@ -66,10 +66,12 @@ src/
 
 - 项目中芯片与外设的**预览小封装**（`eda-component-svg-pack/assets/current`、`assets/extended`）、**大封装原理图**（`assets/large-schematic`）与**编辑器仿真符号**（`assets/simulation`）严格使用上传资产包内的 SVG 源文件，不允许使用手绘替代图标或外部图片。
 - **画布芯片外观使用仿真符号**：`assets/simulation/chips/*.svg` 由编辑器 `PartDef` 直接生成，`viewBox`、引脚 ID、方向与连接坐标同 `simulation/parts.json` 完全一致；连线热区与电平圆点仍由 [PartView.tsx](file:///workspace/src/features/editor/PartView.tsx) 的 `PinDef` 生成。
-- **器件库预览小封装**：39 款数字芯片均已补齐 96×60 小封装缩略图（`assets/current/chips`），其中 74LS00/08/32/86 也改为深色 DIP 缩略图；PROBE、VCC、GND、VSRC 等没有小封装的基础符号用 `assets/simulation` 兜底。
+- **器件库预览小封装**：64 款芯片类器件均有 96×60 小封装缩略图（`assets/current/chips`）；PROBE、VCC、GND、VSRC 等没有小封装的基础符号用 `assets/simulation` 兜底。
 - **简易逻辑门分类**：新增 AND2、OR2、NOT、NAND2、XOR2、XNOR2 六款通用门；器件库缩略图位于 `assets/current/gates`，画布仿真符号位于 `assets/simulation/basic`，均按上传示例的单一门形绘制。
 - **NE555**：新增 NE555 定时器（DIP-8），小封装使用深色 DIP 缩略图，画布使用与其他芯片一致的仿真符号；数字引擎按 `1.44/((R1+2R2)C)` 识别无稳态多谐振荡器拓扑，并在 OUT 输出方波；模拟域由 brownout NE555 模型仿真。
 - **模拟器件符号**：NPN/PNP、LM358、LM393、7805、桥式整流器、继电器、电机等 16 款新增模拟器件的仿真符号由 [gen-analog-assets.mts](file:///workspace/scripts/gen-analog-assets.mts) 从 `PartDef` 生成，写入 `assets/simulation/basic` 与 `public/simulation-assets/basic`，并同步 `simulation/parts.json`、`manifest.json`。
+- **新增器件封装**：`gen-analog-assets.mts` 登记的 32 款新增器件已按资产包风格补齐小封装与画布大封装，由 [gen-package-assets.mts](file:///workspace/scripts/gen-package-assets.mts) 生成并同步 `manifest.json`、`validation.json`；同型号资产（LM358、LM7805、光敏电阻、130 直流电机）直接复用资产包既有 SVG。
+- **画布大封装与运行状态**：大封装按 `PartDef` 引脚坐标 1:1 绘制，引脚锚点与器件契约一致；拨码开关、LED 排、继电器模块、电机、步进电机、交通灯、舵机、4 位数码管与开关类器件由 [PartView.tsx](file:///workspace/src/features/editor/PartView.tsx) 在大封装上叠加运行状态，版式坐标集中在 [assetLayout.ts](file:///workspace/src/parts/assetLayout.ts)；OPAMP、COMPARATOR、REG_7805、LM317、BRIDGE、74LS148/112/165 等芯片类器件画布仍使用仿真符号。
 - **有源/无源蜂鸣器**：有源蜂鸣器 IN 为高时发声；无源蜂鸣器按输入方波频率驱动 Web Audio，采用八音盒式泛音与拨弦包络，低频时输出短促音粒，运行仿真即可听到。
 - **逻辑分析仪频率**：信号列表与“仿真”区显示每个网络的实测频率（Hz/kHz/MHz），信号停止翻转后自动归零，不再固定显示 1 Hz。
 - **电位器与电解电容**：新增 POTENTIOMETER（3 脚）与 ELECTROLYTIC（2 脚）；器件库使用资产包小封装，电解电容画布使用资产包大封装，电位器大封装为本项目绘制。
@@ -146,6 +148,8 @@ src/
 9. 资产包中的位号/型号文字必须从画布大封装中移除；不得把“位号”画死在一个固定位置，否则文本选择与旋转无法复用。
 10. LED 大封装点亮时必须按 `color` 参数改变二极管填充、光箭头与辉光颜色；颜色选项显示为红/绿/黄/蓝，两个发光箭头必须保持足够间距，不得重叠。
 11. 板卡类 symbol（51/STM32 等）的边框必须覆盖全部引脚，任何引脚都不得超出板框。
+12. 画布大封装的引脚锚点必须与 `PartDef` 引脚一一对应（每侧引脚数量一致）；单侧引脚器件按纵向跨度等比缩放。
+13. 运行状态必须叠加在大封装之上，坐标与 [assetLayout.ts](file:///workspace/src/parts/assetLayout.ts) 的版式常量一致；被叠加层取代的静态图形在大封装中标记 `class="asset-static"`，不得另起一套坐标。
 
 ### 6. 仿真引擎与信号
 

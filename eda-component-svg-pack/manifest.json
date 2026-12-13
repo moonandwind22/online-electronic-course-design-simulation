@@ -2295,6 +2295,358 @@
       ],
       "detail": "",
       "file": "assets/current/chips/74ls86-dip14.svg"
+    },
+    {
+      "slug": "npn-to92",
+      "name": "NPN 三极管",
+      "model": "NPN",
+      "category": "分立半导体",
+      "package": "TO-92",
+      "kind": "to92",
+      "label": "NPN",
+      "sub": "NPN",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/npn-to92.svg"
+    },
+    {
+      "slug": "pnp-to92",
+      "name": "PNP 三极管",
+      "model": "PNP",
+      "category": "分立半导体",
+      "package": "TO-92",
+      "kind": "to92",
+      "label": "PNP",
+      "sub": "PNP",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/pnp-to92.svg"
+    },
+    {
+      "slug": "zener-axial",
+      "name": "稳压二极管",
+      "model": "Zener",
+      "category": "分立半导体",
+      "package": "DO-35",
+      "kind": "diode",
+      "label": "Zener",
+      "sub": "ZENER",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/zener-axial.svg"
+    },
+    {
+      "slug": "lm393-dip8",
+      "name": "双电压比较器",
+      "model": "LM393",
+      "category": "芯片与逻辑",
+      "package": "DIP-8",
+      "kind": "soic",
+      "label": "LM393",
+      "sub": "DUAL CMP",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/lm393-dip8.svg"
+    },
+    {
+      "slug": "bridge-rectifier",
+      "name": "桥式整流器",
+      "model": "Bridge",
+      "category": "分立半导体",
+      "package": "4 Pin · 桥堆",
+      "kind": "bridge",
+      "label": "Bridge",
+      "sub": "BRIDGE",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/bridge-rectifier.svg"
+    },
+    {
+      "slug": "battery-dc",
+      "name": "直流电池",
+      "model": "Battery",
+      "category": "电源器件",
+      "package": "带内阻",
+      "kind": "battery",
+      "label": "Battery",
+      "sub": "DC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/power/battery-dc.svg"
+    },
+    {
+      "slug": "relay-module",
+      "name": "继电器模块",
+      "model": "Relay Module",
+      "category": "执行与声学",
+      "package": "数字输入 · 干接点",
+      "kind": "relay",
+      "label": "Relay Module",
+      "sub": "MODULE",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/actuators/relay-module.svg"
+    },
+    {
+      "slug": "switch-spdt",
+      "name": "单刀双掷开关",
+      "model": "SPDT",
+      "category": "输入器件",
+      "package": "SPDT",
+      "kind": "slide",
+      "label": "SPDT",
+      "sub": "SPDT",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/inputs/switch-spdt.svg"
+    },
+    {
+      "slug": "fuse-axial",
+      "name": "保险丝",
+      "model": "Fuse",
+      "category": "无源器件",
+      "package": "轴向 · 过流保护",
+      "kind": "fuse",
+      "label": "Fuse",
+      "sub": "FUSE",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/passives/fuse-axial.svg"
+    },
+    {
+      "slug": "thermistor-ntc",
+      "name": "热敏电阻",
+      "model": "NTC 10k",
+      "category": "无源器件",
+      "package": "NTC · 径向",
+      "kind": "thermistor",
+      "label": "NTC 10k",
+      "sub": "NTC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/passives/thermistor-ntc.svg"
+    },
+    {
+      "slug": "lamp-incandescent",
+      "name": "白炽灯泡",
+      "model": "Lamp",
+      "category": "显示器件",
+      "package": "阻性负载",
+      "kind": "lamp",
+      "label": "Lamp",
+      "sub": "LAMP",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/displays/lamp-incandescent.svg"
+    },
+    {
+      "slug": "74ls148-dip16",
+      "name": "8 线－3 线优先编码器",
+      "model": "74LS148",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS148",
+      "sub": "8-3 ENC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls148-dip16.svg"
+    },
+    {
+      "slug": "74ls112-dip16",
+      "name": "双 J-K 负沿触发器",
+      "model": "74LS112",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS112",
+      "sub": "JK FF",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls112-dip16.svg"
+    },
+    {
+      "slug": "74ls165-dip16",
+      "name": "八位并行输入移位寄存器",
+      "model": "74LS165",
+      "category": "芯片与逻辑",
+      "package": "DIP-16",
+      "kind": "dip",
+      "label": "74LS165",
+      "sub": "SHIFT",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/chips/74ls165-dip16.svg"
+    },
+    {
+      "slug": "ideal-switch",
+      "name": "理想开关",
+      "model": "Ideal Switch",
+      "category": "输入器件",
+      "package": "受控双向开关",
+      "kind": "switch",
+      "label": "Ideal Switch",
+      "sub": "CTRL",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/inputs/ideal-switch.svg"
+    },
+    {
+      "slug": "ac-source-3ph",
+      "name": "三相交流源",
+      "model": "3-Phase AC",
+      "category": "仪器与信号",
+      "package": "A / B / C · 120°",
+      "kind": "ac3ph",
+      "label": "3-Phase AC",
+      "sub": "3PH",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/instruments/ac-source-3ph.svg"
+    },
+    {
+      "slug": "lm317-to220",
+      "name": "可调线性稳压器",
+      "model": "LM317",
+      "category": "电源器件",
+      "package": "TO-220",
+      "kind": "to220",
+      "label": "LM317",
+      "sub": "ADJ",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/power/lm317-to220.svg"
+    },
+    {
+      "slug": "dip-switch-8p",
+      "name": "8 位 DIP 开关",
+      "model": "DIP-8",
+      "category": "输入器件",
+      "package": "8 位 · 拨码",
+      "kind": "dipswitch",
+      "label": "DIP-8",
+      "sub": "8P",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/inputs/dip-switch-8p.svg"
+    },
+    {
+      "slug": "bar-led-10",
+      "name": "10 段 LED 排",
+      "model": "BAR-10",
+      "category": "显示器件",
+      "package": "10 段 · 共阴",
+      "kind": "barled",
+      "label": "BAR-10",
+      "sub": "10-SEG",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/displays/bar-led-10.svg"
+    },
+    {
+      "slug": "traffic-light",
+      "name": "交通灯",
+      "model": "TL-3",
+      "category": "显示器件",
+      "package": "红 / 黄 / 绿",
+      "kind": "trafficlight",
+      "label": "TL-3",
+      "sub": "R/Y/G",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/displays/traffic-light.svg"
+    },
+    {
+      "slug": "tactile-button-nc",
+      "name": "常闭轻触按键",
+      "model": "6×6 mm NC",
+      "category": "输入器件",
+      "package": "常闭 · 4 脚",
+      "kind": "button",
+      "label": "6×6 mm NC",
+      "sub": "NC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/inputs/tactile-button-nc.svg"
+    },
+    {
+      "slug": "signal-generator",
+      "name": "函数信号发生器",
+      "model": "Function Generator",
+      "category": "仪器与信号",
+      "package": "正弦 / 方波 / 三角 / 脉冲",
+      "kind": "generator",
+      "label": "Function Generator",
+      "sub": "GEN",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/instruments/signal-generator.svg"
     }
   ],
   "schematic_symbol_ids": [
@@ -2480,7 +2832,7 @@
       "model": "7-SEG-4",
       "name": "四位七段数码管大符号",
       "file": "assets/large-schematic/displays/seven-segment-4digit-schematic.svg",
-      "viewBox": "0 0 208 235",
+      "viewBox": "0 0 270 204",
       "pin_count": 12,
       "symbol_type": "module"
     },
@@ -2615,7 +2967,7 @@
       "model": "SG90",
       "name": "微型舵机大符号",
       "file": "assets/large-schematic/actuators/servo-sg90-schematic.svg",
-      "viewBox": "0 0 208 190",
+      "viewBox": "0 0 134 138",
       "pin_count": 3,
       "symbol_type": "module"
     },
@@ -2624,7 +2976,7 @@
       "model": "28BYJ-48",
       "name": "五线步进电机大符号",
       "file": "assets/large-schematic/actuators/stepper-28byj48-schematic.svg",
-      "viewBox": "0 0 208 190",
+      "viewBox": "0 0 134 158",
       "pin_count": 5,
       "symbol_type": "module"
     },
@@ -2957,7 +3309,7 @@
       "model": "Transformer",
       "name": "低频变压器大符号",
       "file": "assets/large-schematic/power/transformer-schematic.svg",
-      "viewBox": "0 0 208 190",
+      "viewBox": "0 0 148 144",
       "pin_count": 4,
       "symbol_type": "module"
     },
@@ -3128,7 +3480,7 @@
       "model": "SRD-05VDC",
       "name": "电磁继电器大符号",
       "file": "assets/large-schematic/actuators/relay-srd05-schematic.svg",
-      "viewBox": "0 0 215 190",
+      "viewBox": "0 0 120 122",
       "pin_count": 5,
       "symbol_type": "module"
     },
@@ -3185,6 +3537,204 @@
       "viewBox": "0 0 208 190",
       "pin_count": 3,
       "symbol_type": "module"
+    },
+    {
+      "source": "npn-to92",
+      "model": "NPN",
+      "name": "NPN 三极管大符号",
+      "file": "assets/large-schematic/semiconductors/npn-to92-schematic.svg",
+      "viewBox": "0 0 108 108",
+      "pin_count": 3,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "pnp-to92",
+      "model": "PNP",
+      "name": "PNP 三极管大符号",
+      "file": "assets/large-schematic/semiconductors/pnp-to92-schematic.svg",
+      "viewBox": "0 0 108 108",
+      "pin_count": 3,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "zener-axial",
+      "model": "Zener",
+      "name": "稳压二极管大符号",
+      "file": "assets/large-schematic/semiconductors/zener-axial-schematic.svg",
+      "viewBox": "0 0 108 88",
+      "pin_count": 2,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "lm393-dip8",
+      "model": "LM393",
+      "name": "双电压比较器大符号",
+      "file": "assets/large-schematic/chips/lm393-dip8-schematic.svg",
+      "viewBox": "0 0 208 190",
+      "pin_count": 8,
+      "symbol_type": "dip"
+    },
+    {
+      "source": "bridge-rectifier",
+      "model": "Bridge",
+      "name": "桥式整流器大符号",
+      "file": "assets/large-schematic/semiconductors/bridge-rectifier-schematic.svg",
+      "viewBox": "0 0 208 190",
+      "pin_count": 4,
+      "symbol_type": "module"
+    },
+    {
+      "source": "battery-dc",
+      "model": "Battery",
+      "name": "直流电池大符号",
+      "file": "assets/large-schematic/power/battery-dc-schematic.svg",
+      "viewBox": "0 0 108 100",
+      "pin_count": 2,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "relay-module",
+      "model": "Relay Module",
+      "name": "继电器模块大符号",
+      "file": "assets/large-schematic/actuators/relay-module-schematic.svg",
+      "viewBox": "0 0 134 138",
+      "pin_count": 5,
+      "symbol_type": "module"
+    },
+    {
+      "source": "switch-spdt",
+      "model": "SPDT",
+      "name": "单刀双掷开关大符号",
+      "file": "assets/large-schematic/inputs/switch-spdt-schematic.svg",
+      "viewBox": "0 0 108 108",
+      "pin_count": 3,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "fuse-axial",
+      "model": "Fuse",
+      "name": "保险丝大符号",
+      "file": "assets/large-schematic/passives/fuse-axial-schematic.svg",
+      "viewBox": "0 0 108 88",
+      "pin_count": 2,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "thermistor-ntc",
+      "model": "NTC 10k",
+      "name": "热敏电阻大符号",
+      "file": "assets/large-schematic/passives/thermistor-ntc-schematic.svg",
+      "viewBox": "0 0 108 88",
+      "pin_count": 2,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "lamp-incandescent",
+      "model": "Lamp",
+      "name": "白炽灯泡大符号",
+      "file": "assets/large-schematic/displays/lamp-incandescent-schematic.svg",
+      "viewBox": "0 0 108 88",
+      "pin_count": 2,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "74ls148-dip16",
+      "model": "74LS148",
+      "name": "8 线－3 线优先编码器大符号",
+      "file": "assets/large-schematic/chips/74ls148-dip16-schematic.svg",
+      "viewBox": "0 0 208 304",
+      "pin_count": 16,
+      "symbol_type": "dip"
+    },
+    {
+      "source": "74ls112-dip16",
+      "model": "74LS112",
+      "name": "双 J-K 负沿触发器大符号",
+      "file": "assets/large-schematic/chips/74ls112-dip16-schematic.svg",
+      "viewBox": "0 0 208 281",
+      "pin_count": 16,
+      "symbol_type": "dip"
+    },
+    {
+      "source": "74ls165-dip16",
+      "model": "74LS165",
+      "name": "八位并行输入移位寄存器大符号",
+      "file": "assets/large-schematic/chips/74ls165-dip16-schematic.svg",
+      "viewBox": "0 0 229 304",
+      "pin_count": 17,
+      "symbol_type": "dip"
+    },
+    {
+      "source": "ideal-switch",
+      "model": "Ideal Switch",
+      "name": "理想开关大符号",
+      "file": "assets/large-schematic/inputs/ideal-switch-schematic.svg",
+      "viewBox": "0 0 124 118",
+      "pin_count": 3,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "ac-source-3ph",
+      "model": "3-Phase AC",
+      "name": "三相交流源大符号",
+      "file": "assets/large-schematic/instruments/ac-source-3ph-schematic.svg",
+      "viewBox": "0 0 144 168",
+      "pin_count": 4,
+      "symbol_type": "module"
+    },
+    {
+      "source": "lm317-to220",
+      "model": "LM317",
+      "name": "可调线性稳压器大符号",
+      "file": "assets/large-schematic/power/lm317-to220-schematic.svg",
+      "viewBox": "0 0 208 190",
+      "pin_count": 3,
+      "symbol_type": "module"
+    },
+    {
+      "source": "dip-switch-8p",
+      "model": "DIP-8",
+      "name": "8 位 DIP 开关大符号",
+      "file": "assets/large-schematic/inputs/dip-switch-8p-schematic.svg",
+      "viewBox": "0 0 134 168",
+      "pin_count": 9,
+      "symbol_type": "module"
+    },
+    {
+      "source": "bar-led-10",
+      "model": "BAR-10",
+      "name": "10 段 LED 排大符号",
+      "file": "assets/large-schematic/displays/bar-led-10-schematic.svg",
+      "viewBox": "0 0 94 238",
+      "pin_count": 11,
+      "symbol_type": "module"
+    },
+    {
+      "source": "traffic-light",
+      "model": "TL-3",
+      "name": "交通灯大符号",
+      "file": "assets/large-schematic/displays/traffic-light-schematic.svg",
+      "viewBox": "0 0 94 188",
+      "pin_count": 4,
+      "symbol_type": "module"
+    },
+    {
+      "source": "tactile-button-nc",
+      "model": "6×6 mm NC",
+      "name": "常闭轻触按键大符号",
+      "file": "assets/large-schematic/inputs/tactile-button-nc-schematic.svg",
+      "viewBox": "0 0 108 88",
+      "pin_count": 2,
+      "symbol_type": "simple"
+    },
+    {
+      "source": "signal-generator",
+      "model": "Function Generator",
+      "name": "函数信号发生器大符号",
+      "file": "assets/large-schematic/instruments/signal-generator-schematic.svg",
+      "viewBox": "0 0 120 110",
+      "pin_count": 2,
+      "symbol_type": "simple"
     }
   ],
   "simulation_contract": "simulation/parts.json",

@@ -3274,12 +3274,20 @@ svg {
       line-height: 1.85;
       color: var(--golden-muted-foreground);
     }
+
+    /* ---------- 插图润色 ---------- */
+    .sch-pad { fill: var(--golden-card); stroke: var(--golden-chart-2); stroke-width: 0.9; }
+    .sch-pad--power { stroke: var(--golden-chart-4); }
+    .sch-pad--on { fill: var(--golden-chart-5-soft); stroke: var(--golden-chart-5); }
+    .sch-wire--signal { stroke: var(--golden-chart-5); }
+    .sch-label--micro { font-size: 6px; }
+    .sch-seg--sm { stroke-width: 3.4; }
   </style>
 </head>
 <body class="gt-hub-body">
 <!-- Schematic symbols from schematic-symbols (MIT License, Copyright (c) 2024 tscircuit). https://github.com/tscircuit/schematic-symbols -->
 <!-- Redesigned clean schematic symbols. Original MIT schematic-symbols attribution: Copyright (c) 2024 tscircuit. -->
-<svg class="symbol-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<svg class="symbol-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="sch-dotgrid" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="var(--golden-accent)" opacity="0.6"></circle></pattern><filter id="sch-drop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.8" flood-color="#3b352b" flood-opacity="0.2"></feDropShadow></filter><filter id="sch-bloom" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.8" result="blur"></feGaussianBlur><feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
 <symbol id="sym-resistor-right" viewBox="-0.564 -0.27994641999999936 1.128 0.47989283999999877" fill="none" stroke="currentColor" stroke-width="0.02" stroke-linecap="round" stroke-linejoin="round"><path d="M-0.47-0.04H-0.21L-0.18-0.14L-0.11 0.05L-0.04-0.14L0.03 0.05L0.10-0.14L0.17 0.05L0.21-0.04H0.47"/></symbol>
 <symbol id="sym-resistor-down" viewBox="-0.16167320999999968 -0.604 0.32334641999999936 1.128" fill="none" stroke="currentColor" stroke-width="0.02" stroke-linecap="round" stroke-linejoin="round"><path d="M0-0.51V-0.25L-0.10-0.20L0.10-0.12L-0.10-0.04L0.10 0.04L-0.10 0.12L0 0.17V0.43"/></symbol>
 <symbol id="sym-capacitor-right" viewBox="-0.36 -0.39 0.72 0.78" fill="none" stroke="currentColor" stroke-width="0.02" stroke-linecap="round" stroke-linejoin="round"><path d="M-0.3 0H-0.06M0.06 0H0.3M-0.06-0.16V0.16M0.06-0.16V0.16"/></symbol>
@@ -3375,12 +3383,13 @@ svg {
 
           <svg class="hero-schematic" viewBox="0 0 420 236" role="img" aria-label="74LS161 计数器与七段数码管接线示意">
             <rect x="14" y="14" width="392" height="208" rx="18" fill="var(--golden-muted)" stroke="var(--golden-border)"></rect>
+            <rect x="14" y="14" width="392" height="208" rx="18" fill="url(#sch-dotgrid)"></rect>
             <path class="sch-wire sch-wire--power" d="M34 40H386"></path>
             <path class="sch-wire" d="M34 198H386"></path>
             <text x="38" y="34" class="sch-netlabel">VCC 5V</text>
             <text x="38" y="212" class="sch-netlabel">GND</text>
 
-            <rect class="sch-chip sch-chip--selected" x="64" y="72" width="108" height="104" rx="6"></rect>
+            <rect class="sch-chip sch-chip--selected" x="64" y="72" width="108" height="104" rx="6" filter="url(#sch-drop)"></rect>
             <path d="M104 72 A10 10 0 0 1 124 72" fill="var(--golden-muted)" stroke="var(--golden-chart-2)" stroke-width="1.2"></path>
             <circle cx="70" cy="164" r="1.8" fill="var(--golden-chart-2)"></circle>
             <text x="78" y="90" class="sch-label sch-label--bold">U1</text>
@@ -3394,6 +3403,18 @@ svg {
             <path class="sch-pin" d="M172 108H192"></path>
             <path class="sch-pin" d="M172 128H192"></path>
             <path class="sch-pin" d="M172 148H192"></path>
+            <circle class="sch-pad" cx="44" cy="88" r="1.9"></circle>
+            <circle class="sch-pad" cx="44" cy="108" r="1.9"></circle>
+            <circle class="sch-pad" cx="44" cy="128" r="1.9"></circle>
+            <circle class="sch-pad" cx="44" cy="148" r="1.9"></circle>
+            <circle class="sch-pad" cx="192" cy="88" r="1.9"></circle>
+            <circle class="sch-pad" cx="192" cy="108" r="1.9"></circle>
+            <circle class="sch-pad" cx="192" cy="128" r="1.9"></circle>
+            <circle class="sch-pad" cx="192" cy="148" r="1.9"></circle>
+            <circle class="sch-pad" cx="236" cy="92" r="1.9"></circle>
+            <circle class="sch-pad" cx="236" cy="116" r="1.9"></circle>
+            <circle class="sch-pad" cx="236" cy="140" r="1.9"></circle>
+            <circle class="sch-pad" cx="236" cy="164" r="1.9"></circle>
             <text x="48" y="86" class="sch-label sch-label--tiny">CLR</text>
             <text x="48" y="106" class="sch-label sch-label--tiny">CLK</text>
             <text x="48" y="126" class="sch-label sch-label--tiny">ENP</text>
@@ -3403,7 +3424,7 @@ svg {
             <text x="150" y="126" class="sch-label sch-label--tiny">QC</text>
             <text x="150" y="146" class="sch-label sch-label--tiny">QD</text>
 
-            <rect class="sch-chip" x="236" y="72" width="96" height="104" rx="6"></rect>
+            <rect class="sch-chip" x="236" y="72" width="96" height="104" rx="6" filter="url(#sch-drop)"></rect>
             <path d="M268 72 A10 10 0 0 1 288 72" fill="var(--golden-muted)" stroke="var(--golden-chart-2)" stroke-width="1.2"></path>
             <circle cx="242" cy="164" r="1.8" fill="var(--golden-chart-2)"></circle>
             <text x="250" y="90" class="sch-label sch-label--bold">U2</text>
@@ -3420,17 +3441,19 @@ svg {
             <circle class="sch-junction" cx="214" cy="140" r="2.4"></circle>
             <circle class="sch-junction" cx="214" cy="164" r="2.4"></circle>
 
-            <rect class="sch-chip sch-chip--soft" x="338" y="70" width="54" height="108" rx="9"></rect>
+            <rect class="sch-chip sch-chip--soft" x="338" y="70" width="54" height="108" rx="9" filter="url(#sch-drop)"></rect>
             <rect x="344" y="76" width="42" height="96" rx="6" fill="var(--golden-background)" stroke="var(--golden-border)" stroke-width="1"></rect>
-            <path class="sch-seg-on" d="M354 92H376"></path>
             <path class="sch-seg-off" d="M378 96V118"></path>
-            <path class="sch-seg-on" d="M352 96V118"></path>
-            <path class="sch-seg-on" d="M354 122H376"></path>
             <path class="sch-seg-off" d="M352 126V148"></path>
-            <path class="sch-seg-on" d="M378 126V148"></path>
-            <path class="sch-seg-on" d="M354 152H376"></path>
+            <g filter="url(#sch-bloom)">
+              <path class="sch-seg-on" d="M354 92H376"></path>
+              <path class="sch-seg-on" d="M352 96V118"></path>
+              <path class="sch-seg-on" d="M354 122H376"></path>
+              <path class="sch-seg-on" d="M378 126V148"></path>
+              <path class="sch-seg-on" d="M354 152H376"></path>
+            </g>
             <circle cx="382" cy="154" r="2.2" fill="var(--golden-chart-5)"></circle>
-            <text x="345" y="194" class="sch-label sch-label--tiny sch-label--muted">7-SEG</text>
+            <text x="372" y="194" class="sch-label sch-label--tiny sch-label--muted">7-SEG</text>
 
             <path class="sch-wire sch-wire--power" d="M106 72V54H284V40"></path>
             <path class="sch-wire" d="M106 176V188"></path>
@@ -3493,19 +3516,25 @@ svg {
               <span class="chip chip--muted">真值表联动</span>
             </div>
             <svg class="domain-illustration" viewBox="0 0 240 120" aria-hidden="true">
-              <path class="sch-wire" d="M14 30H74"></path>
-              <path class="sch-wire" d="M14 60H44V74H74"></path>
-              <path class="sch-wire" d="M14 90H44V74"></path>
-              <rect class="sch-chip" x="74" y="22" width="72" height="70" rx="5"></rect>
-              <text x="86" y="40" class="sch-label sch-label--tiny sch-label--bold">74LS00</text>
-              <path class="sch-pin" d="M146 36H170"></path>
-              <path class="sch-pin" d="M146 58H170"></path>
-              <path class="sch-pin" d="M146 80H170"></path>
-              <circle class="sch-junction" cx="190" cy="36" r="2"></circle>
-              <path class="sch-wire sch-wire--power" d="M190 36V20H222"></path>
-              <path class="sch-wire" d="M190 58V102H222"></path>
-              <path class="sch-wire" d="M190 80V70H222"></path>
-              <text x="168" y="112" class="sch-label sch-label--tiny sch-label--muted">Y = ¬(A · B)</text>
+              <path class="sch-wire" d="M14 38H66"></path>
+              <path class="sch-wire" d="M14 74H66"></path>
+              <circle class="sch-pad" cx="14" cy="38" r="2"></circle>
+              <circle class="sch-pad" cx="14" cy="74" r="2"></circle>
+              <text x="16" y="32" class="sch-label sch-label--tiny sch-label--muted">A</text>
+              <text x="16" y="68" class="sch-label sch-label--tiny sch-label--muted">B</text>
+              <rect class="sch-chip" x="66" y="20" width="78" height="72" rx="5" filter="url(#sch-drop)"></rect>
+              <path d="M96 20A9 9 0 0 1 114 20" fill="var(--golden-muted)" stroke="var(--golden-chart-2)" stroke-width="1.1"></path>
+              <circle cx="72" cy="86" r="1.6" fill="var(--golden-chart-2)"></circle>
+              <text x="105" y="50" text-anchor="middle" class="sch-label sch-label--tiny sch-label--bold">74LS00</text>
+              <text x="105" y="62" text-anchor="middle" class="sch-label sch-label--micro sch-label--muted">QUAD NAND</text>
+              <path class="sch-pin" d="M144 56H164"></path>
+              <circle class="sch-pad" cx="164" cy="56" r="2"></circle>
+              <path class="sch-wire sch-wire--signal" d="M164 56H196"></path>
+              <rect class="sch-chip sch-chip--soft" x="196" y="30" width="36" height="52" rx="4" filter="url(#sch-drop)"></rect>
+              <path class="sch-wire sch-wire--thin sch-wire--signal" d="M201 42h5v-6h5v6h5v-6h5v6h5"></path>
+              <path class="sch-wire sch-wire--thin" d="M201 56h5v-6h5v6h5v-6h5v6h5"></path>
+              <path class="sch-wire sch-wire--thin sch-wire--muted" d="M201 70h5v-6h5v6h5v-6h5v6h5"></path>
+              <text x="150" y="112" text-anchor="middle" class="sch-label sch-label--tiny sch-label--muted">Y = ¬(A · B)</text>
             </svg>
           </a>
 
@@ -3530,14 +3559,18 @@ svg {
               <span class="chip chip--muted">收敛提示</span>
             </div>
             <svg class="domain-illustration" viewBox="0 0 240 120" aria-hidden="true">
-              <path class="sch-wire" d="M14 62H54"></path>
-              <path class="sch-wire" d="M54 62L78 34L102 90L126 34L150 90H186"></path>
-              <path class="sch-wire sch-wire--muted" d="M54 62H186"></path>
-              <text x="14" y="48" class="sch-label sch-label--tiny sch-label--muted">IN</text>
-              <text x="180" y="104" class="sch-label sch-label--tiny sch-label--muted">OUT</text>
-              <rect x="186" y="40" width="38" height="44" rx="4" fill="var(--golden-card)" stroke="var(--golden-chart-4)" stroke-width="1.2"></rect>
-              <text x="194" y="58" class="sch-label sch-label--tiny">LM358</text>
-              <text x="194" y="70" class="sch-label sch-label--tiny sch-label--muted">×10</text>
+              <path class="sch-wire sch-wire--signal" d="M12 60C24 28 36 28 48 60S72 92 84 60 108 28 120 60 144 92 156 60"></path>
+              <circle class="sch-pad" cx="12" cy="60" r="2"></circle>
+              <text x="12" y="46" class="sch-label sch-label--tiny sch-label--muted">IN</text>
+              <path class="sch-wire" d="M156 60H164V72H176"></path>
+              <path class="sch-wire sch-wire--muted" d="M176 48H166V30H180l3-5 6 10 6-10 6 10 6-10 3 5H224V60"></path>
+              <path class="sch-chip" d="M176 38L214 60L176 82Z"></path>
+              <path class="sch-wire sch-wire--thin" d="M180 48h6M180 72h6M183 69v6"></path>
+              <path class="sch-wire" d="M214 60H232"></path>
+              <circle class="sch-junction" cx="224" cy="60" r="2"></circle>
+              <circle class="sch-pad" cx="232" cy="60" r="2"></circle>
+              <text x="224" y="80" text-anchor="middle" class="sch-label sch-label--tiny sch-label--muted">OUT</text>
+              <text x="195" y="98" text-anchor="middle" class="sch-label sch-label--micro sch-label--muted">LM358 · ×10</text>
             </svg>
           </a>
 
@@ -3560,8 +3593,21 @@ svg {
               <span class="chip chip--muted">5 个拓扑</span>
             </div>
             <svg class="domain-illustration" viewBox="0 0 160 90" aria-hidden="true">
-              <path class="sch-wire sch-wire--analog" d="M8 20h20v18h18v18h18v-18h18v18h18v-18h18v18h16"></path>
-              <path class="sch-wire sch-wire--muted" d="M8 72h136"></path>
+              <path class="sch-wire sch-wire--power" d="M10 26H34"></path>
+              <circle class="sch-pad sch-pad--power" cx="10" cy="26" r="2"></circle>
+              <text x="8" y="17" class="sch-label sch-label--micro">12V</text>
+              <rect class="sch-chip" x="34" y="16" width="24" height="20" rx="3" filter="url(#sch-drop)"></rect>
+              <text x="46" y="29" text-anchor="middle" class="sch-label sch-label--micro sch-label--bold">Q1</text>
+              <path class="sch-wire sch-wire--signal" d="M20 60h4v-7h4v7h4v-7h4v7h4v-7h4v7h2V36"></path>
+              <text x="20" y="74" class="sch-label sch-label--micro sch-label--muted">PWM</text>
+              <path class="sch-wire" d="M58 26H64"></path>
+              <path class="sch-wire" d="M64 26a5 5 0 0 1 10 0 5 5 0 0 1 10 0 5 5 0 0 1 10 0 5 5 0 0 1 10 0"></path>
+              <path class="sch-wire" d="M104 26H150"></path>
+              <text x="84" y="16" text-anchor="middle" class="sch-label sch-label--micro sch-label--muted">L</text>
+              <circle class="sch-junction" cx="122" cy="26" r="2"></circle>
+              <path class="sch-wire" d="M122 26V42M114 42H130M114 48H130M122 48V60M115 60H129M118 64H126"></path>
+              <circle class="sch-pad sch-pad--on" cx="150" cy="26" r="2"></circle>
+              <text x="152" y="17" text-anchor="end" class="sch-label sch-label--micro">5V</text>
             </svg>
           </a>
 
@@ -3584,17 +3630,30 @@ svg {
               <span class="chip chip--muted">SFR 监视</span>
             </div>
             <svg class="domain-illustration" viewBox="0 0 160 90" aria-hidden="true">
-              <rect x="24" y="10" width="84" height="70" rx="4" fill="var(--golden-card)" stroke="var(--golden-chart-2)" stroke-width="1.4"></rect>
-              <path d="M56 10 A12 12 0 0 1 76 10" fill="var(--golden-muted)" stroke="var(--golden-chart-2)" stroke-width="1.2"></path>
+              <rect class="sch-chip" x="24" y="10" width="84" height="70" rx="4" filter="url(#sch-drop)"></rect>
+              <path d="M56 10A12 12 0 0 1 76 10" fill="var(--golden-muted)" stroke="var(--golden-chart-2)" stroke-width="1.2"></path>
               <circle cx="30" cy="74" r="1.6" fill="var(--golden-chart-2)"></circle>
               <path class="sch-pin" d="M24 20H14M24 30H14M24 40H14M24 50H14M24 60H14M24 70H14M108 20H118M108 30H118M108 40H118M108 50H118M108 60H118M108 70H118"></path>
+              <circle class="sch-pad" cx="14" cy="20" r="1.6"></circle>
+              <circle class="sch-pad" cx="14" cy="30" r="1.6"></circle>
+              <circle class="sch-pad" cx="14" cy="40" r="1.6"></circle>
+              <circle class="sch-pad" cx="14" cy="50" r="1.6"></circle>
+              <circle class="sch-pad" cx="14" cy="60" r="1.6"></circle>
+              <circle class="sch-pad" cx="14" cy="70" r="1.6"></circle>
+              <circle class="sch-pad" cx="118" cy="20" r="1.6"></circle>
+              <circle class="sch-pad" cx="118" cy="40" r="1.6"></circle>
+              <circle class="sch-pad" cx="118" cy="60" r="1.6"></circle>
+              <circle class="sch-pad" cx="118" cy="70" r="1.6"></circle>
               <text x="66" y="42" text-anchor="middle" class="sch-label" style="font-size:8px;">STC89C52RC</text>
               <text x="66" y="55" text-anchor="middle" class="sch-label sch-label--muted" style="font-size:6px;">8051 · DIP-40</text>
-              <path class="sch-wire" d="M118 40H126"></path>
-              <use href="#sym-led-right" x="126" y="32" width="26" height="16" color="var(--golden-chart-5)"></use>
-              <text x="118" y="26" class="sch-label sch-label--tiny sch-label--muted">P1.0</text>
-              <path class="sch-wire" d="M152 40V50H145"></path>
-              <use href="#sym-ground-down" x="138" y="50" width="14" height="18" color="var(--golden-chart-2)"></use>
+              <path class="sch-wire" d="M118 30H124"></path>
+              <use href="#sym-led-right" x="124" y="22" width="26" height="16" color="var(--golden-chart-5)"></use>
+              <text x="126" y="18" class="sch-label sch-label--micro sch-label--muted">P1.0</text>
+              <path class="sch-wire" d="M118 50H124"></path>
+              <use href="#sym-led-right" x="124" y="42" width="26" height="16" color="var(--golden-chart-5)"></use>
+              <text x="126" y="40" class="sch-label sch-label--micro sch-label--muted">P1.1</text>
+              <path class="sch-wire" d="M150 30V62H144M150 50V62"></path>
+              <use href="#sym-ground-down" x="138" y="62" width="14" height="18" color="var(--golden-chart-2)"></use>
             </svg>
           </a>
 
@@ -3617,11 +3676,22 @@ svg {
               <span class="chip chip--muted">串口终端</span>
             </div>
             <svg class="domain-illustration" viewBox="0 0 160 90" aria-hidden="true">
-              <rect x="30" y="30" width="100" height="30" rx="4" fill="var(--golden-muted)" stroke="var(--golden-chart-2)" stroke-width="1.2"></rect>
-              <rect x="36" y="36" width="26" height="18" rx="2" fill="var(--golden-card)" stroke="var(--golden-chart-2)" stroke-width="1"></rect>
-              <circle cx="114" cy="45" r="3" fill="var(--golden-chart-5)"></circle>
-              <path class="sch-pin" d="M30 38H22M30 52H22M130 38H138M130 52H138"></path>
-              <text x="68" y="51" class="sch-label sch-label--tiny sch-label--bold">Blue Pill</text>
+              <rect class="sch-chip sch-chip--board" x="20" y="18" width="120" height="54" rx="5" filter="url(#sch-drop)"></rect>
+              <path class="sch-pin" d="M20 30H12M20 45H12M20 60H12M140 30H148M140 45H148M140 60H148"></path>
+              <g class="sch-pad">
+                <rect x="28" y="22" width="4" height="4" rx="1"></rect><rect x="37" y="22" width="4" height="4" rx="1"></rect><rect x="46" y="22" width="4" height="4" rx="1"></rect><rect x="55" y="22" width="4" height="4" rx="1"></rect><rect x="64" y="22" width="4" height="4" rx="1"></rect><rect x="73" y="22" width="4" height="4" rx="1"></rect><rect x="82" y="22" width="4" height="4" rx="1"></rect><rect x="91" y="22" width="4" height="4" rx="1"></rect><rect x="100" y="22" width="4" height="4" rx="1"></rect><rect x="109" y="22" width="4" height="4" rx="1"></rect><rect x="118" y="22" width="4" height="4" rx="1"></rect><rect x="127" y="22" width="4" height="4" rx="1"></rect>
+                <rect x="28" y="64" width="4" height="4" rx="1"></rect><rect x="37" y="64" width="4" height="4" rx="1"></rect><rect x="46" y="64" width="4" height="4" rx="1"></rect><rect x="55" y="64" width="4" height="4" rx="1"></rect><rect x="64" y="64" width="4" height="4" rx="1"></rect><rect x="73" y="64" width="4" height="4" rx="1"></rect><rect x="82" y="64" width="4" height="4" rx="1"></rect><rect x="91" y="64" width="4" height="4" rx="1"></rect><rect x="100" y="64" width="4" height="4" rx="1"></rect><rect x="109" y="64" width="4" height="4" rx="1"></rect><rect x="118" y="64" width="4" height="4" rx="1"></rect><rect x="127" y="64" width="4" height="4" rx="1"></rect>
+              </g>
+              <rect x="13" y="36" width="9" height="18" rx="2" fill="var(--golden-background)" stroke="var(--golden-chart-2)" stroke-width="1"></rect>
+              <rect class="sch-chip" x="32" y="33" width="30" height="24" rx="2"></rect>
+              <circle cx="36" cy="53" r="1.2" fill="var(--golden-chart-2)"></circle>
+              <text x="47" y="48" text-anchor="middle" class="sch-label sch-label--micro sch-label--bold">MCU</text>
+              <path class="sch-wire sch-wire--thin" d="M72 39V51M79 39V51"></path>
+              <rect x="72.5" y="41" width="6" height="8" fill="var(--golden-card)" stroke="var(--golden-chart-2)" stroke-width="0.8"></rect>
+              <path class="sch-wire sch-wire--signal" d="M62 45H104"></path>
+              <circle cx="110" cy="45" r="4" fill="var(--golden-chart-5)" filter="url(#sch-bloom)"></circle>
+              <text x="110" y="60" text-anchor="middle" class="sch-label sch-label--micro sch-label--muted">PC13</text>
+              <text x="80" y="84" text-anchor="middle" class="sch-label sch-label--tiny sch-label--muted">Blue Pill · STM32F103C8T6</text>
             </svg>
           </a>
         </div>
@@ -3637,10 +3707,11 @@ svg {
           <a class="template-card" href="./?domain=digital" data-dom-id="open-template-digital">
             <div class="template-thumb">
               <svg viewBox="0 0 320 170" aria-hidden="true">
+                <rect width="320" height="170" fill="url(#sch-dotgrid)"></rect>
                 <path class="sch-wire" d="M24 40H80"></path>
                 <path class="sch-wire" d="M24 70H52V86H80"></path>
                 <path class="sch-wire" d="M24 100H52V86"></path>
-                <rect class="sch-chip" x="80" y="28" width="64" height="70" rx="5"></rect>
+                <rect class="sch-chip" x="80" y="28" width="64" height="70" rx="5" filter="url(#sch-drop)"></rect>
                 <text x="92" y="48" class="sch-label sch-label--tiny sch-label--bold">74LS161</text>
                 <path class="sch-pin" d="M144 44H176"></path>
                 <path class="sch-pin" d="M144 64H176"></path>
@@ -3648,12 +3719,18 @@ svg {
                 <path class="sch-wire" d="M176 44H204V52H228"></path>
                 <path class="sch-wire" d="M176 64H204V74H228"></path>
                 <path class="sch-wire" d="M176 84H204V96H228"></path>
-                <rect class="sch-chip" x="228" y="38" width="62" height="70" rx="5"></rect>
+                <rect class="sch-chip" x="228" y="38" width="62" height="70" rx="5" filter="url(#sch-drop)"></rect>
                 <text x="239" y="56" class="sch-label sch-label--tiny sch-label--bold">74LS47</text>
-                <path class="sch-seg-on" d="M270 124H292"></path>
-                <path class="sch-seg-off" d="M292 128V152"></path>
-                <path class="sch-seg-off" d="M266 128V152"></path>
-                <rect class="sch-chip sch-chip--soft" x="256" y="112" width="48" height="46" rx="6"></rect>
+                <rect class="sch-chip sch-chip--soft" x="256" y="112" width="48" height="46" rx="6" filter="url(#sch-drop)"></rect>
+                <g filter="url(#sch-bloom)">
+                  <path class="sch-seg-on sch-seg--sm" d="M270 122H290"></path>
+                  <path class="sch-seg-on sch-seg--sm" d="M268 124V134"></path>
+                  <path class="sch-seg-on sch-seg--sm" d="M270 136H290"></path>
+                  <path class="sch-seg-on sch-seg--sm" d="M292 136V148"></path>
+                  <path class="sch-seg-on sch-seg--sm" d="M270 150H290"></path>
+                </g>
+                <path class="sch-seg-off sch-seg--sm" d="M292 124V134"></path>
+                <path class="sch-seg-off sch-seg--sm" d="M268 136V148"></path>
                 <text x="266" y="168" class="sch-label sch-label--tiny sch-label--muted">7-SEG</text>
                 <text x="24" y="122" class="sch-label sch-label--tiny sch-label--muted">CLK 1Hz</text>
               </svg>
@@ -3673,19 +3750,20 @@ svg {
           <a class="template-card" href="./?domain=digital&amp;example=demo-music-box" data-dom-id="open-template-music-box">
             <div class="template-thumb">
               <svg viewBox="0 0 320 170" aria-hidden="true">
-                <rect class="sch-chip" x="18" y="46" width="66" height="56" rx="5"></rect>
+                <rect width="320" height="170" fill="url(#sch-dotgrid)"></rect>
+                <rect class="sch-chip" x="18" y="46" width="66" height="56" rx="5" filter="url(#sch-drop)"></rect>
                 <text x="28" y="66" class="sch-label sch-label--tiny sch-label--bold">NE555</text>
                 <text x="28" y="80" class="sch-label sch-label--tiny sch-label--muted">4.8 kHz</text>
                 <path class="sch-wire" d="M18 62H2M18 86H2"></path>
                 <path class="sch-wire" d="M84 62H116V48H150"></path>
-                <rect class="sch-chip" x="150" y="34" width="58" height="72" rx="5"></rect>
+                <rect class="sch-chip" x="150" y="34" width="58" height="72" rx="5" filter="url(#sch-drop)"></rect>
                 <text x="159" y="54" class="sch-label sch-label--tiny sch-label--bold">74LS393</text>
                 <text x="159" y="68" class="sch-label sch-label--tiny sch-label--muted">÷2 … ÷128</text>
                 <path class="sch-pin" d="M208 48H244M208 66H244M208 84H244"></path>
                 <text x="212" y="44" class="sch-label sch-label--tiny">QA</text>
                 <text x="212" y="62" class="sch-label sch-label--tiny">QB</text>
                 <text x="212" y="80" class="sch-label sch-label--tiny">QC</text>
-                <rect class="sch-chip sch-chip--soft" x="244" y="40" width="20" height="114" rx="4"></rect>
+                <rect class="sch-chip sch-chip--soft" x="244" y="40" width="20" height="114" rx="4" filter="url(#sch-drop)"></rect>
                 <text x="268" y="72" class="sch-label sch-label--tiny sch-label--muted">8×</text>
                 <text x="268" y="86" class="sch-label sch-label--tiny sch-label--muted">74LS125</text>
                 <path class="sch-wire" d="M264 132H288"></path>
@@ -3719,6 +3797,7 @@ svg {
           <a class="template-card" href="./?domain=power" data-dom-id="open-template-power">
             <div class="template-thumb">
               <svg viewBox="0 0 320 170" aria-hidden="true">
+                <rect width="320" height="170" fill="url(#sch-dotgrid)"></rect>
                 <path class="sch-wire sch-wire--power" d="M26 40H64"></path>
                 <rect x="26" y="26" width="28" height="28" rx="5" fill="var(--golden-card)" stroke="var(--golden-chart-4)" stroke-width="1.2"></rect>
                 <text x="31" y="44" class="sch-label sch-label--tiny">12V</text>
@@ -3758,6 +3837,7 @@ svg {
           <a class="template-card" href="./?domain=stm32" data-dom-id="open-template-stm32">
             <div class="template-thumb">
               <svg viewBox="0 0 320 170" aria-hidden="true">
+                <rect width="320" height="170" fill="url(#sch-dotgrid)"></rect>
                 <rect x="46" y="46" width="128" height="58" rx="7" fill="var(--golden-muted)" stroke="var(--golden-chart-2)" stroke-width="1.3"></rect>
                 <rect x="56" y="56" width="36" height="38" rx="3" fill="var(--golden-card)" stroke="var(--golden-chart-2)" stroke-width="1"></rect>
                 <text x="62" y="79" class="sch-label sch-label--tiny sch-label--bold">MCU</text>

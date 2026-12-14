@@ -3282,6 +3282,178 @@ svg {
     .sch-wire--signal { stroke: var(--golden-chart-5); }
     .sch-label--micro { font-size: 6px; }
     .sch-seg--sm { stroke-width: 3.4; }
+
+    /* ---------- 帮助弹窗：标签页与使用说明 ---------- */
+    .help-head-copy { min-width: 0; }
+    .help-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 24px 0;
+      border-bottom: 1px solid var(--golden-border);
+    }
+    .help-tab {
+      height: 30px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 8px 8px 0 0;
+      color: var(--golden-muted-foreground);
+      font-size: 12px;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    .help-tab:hover { background: var(--golden-muted); color: var(--golden-foreground); }
+    .help-tab.is-active {
+      background: var(--golden-primary);
+      color: var(--golden-primary-foreground);
+      font-weight: 600;
+    }
+    .help-body { flex: 1; min-height: 0; }
+    .guide-body { padding-top: 6px; }
+    .guide-step {
+      display: flex;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--golden-border);
+    }
+    .guide-num {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      width: 30px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--golden-chart-5-soft);
+      color: var(--golden-chart-2);
+      font-family: var(--golden-font-mono);
+      font-size: 10.5px;
+    }
+    .guide-copy h3 { margin: 0; font-size: 13px; font-weight: 600; }
+    .guide-copy p {
+      margin: 5px 0 0;
+      font-size: 12.5px;
+      line-height: 1.8;
+      color: var(--golden-muted-foreground);
+    }
+    .guide-shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 16px 0 6px;
+    }
+    .guide-shortcuts span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--golden-muted-foreground);
+    }
+    kbd {
+      padding: 2px 6px;
+      border: 1px solid var(--golden-border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: var(--golden-card);
+      color: var(--golden-foreground);
+      font-family: var(--golden-font-mono);
+      font-size: 10px;
+    }
+    .guide-tip {
+      margin: 8px 0 0;
+      font-size: 11.5px;
+      line-height: 1.8;
+      color: var(--golden-muted-foreground);
+    }
+
+    /* ---------- 器件清单 ---------- */
+    .parts-dialog { width: min(860px, 100%); }
+    .parts-summary { margin: 6px 0 0; font-size: 11.5px; color: var(--golden-muted-foreground); }
+    .parts-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--golden-border);
+    }
+    .parts-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--golden-border);
+      border-radius: 9px;
+      background: var(--golden-background);
+      color: var(--golden-muted-foreground);
+    }
+    .parts-search .icon { width: 15px; height: 15px; flex-shrink: 0; }
+    .parts-search input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--golden-foreground);
+      font-size: 12px;
+    }
+    .parts-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .parts-filter {
+      height: 24px;
+      padding: 0 9px;
+      border: 1px solid var(--golden-border);
+      border-radius: 7px;
+      background: var(--golden-card);
+      color: var(--golden-muted-foreground);
+      font-size: 10.5px;
+    }
+    .parts-filter:hover { border-color: var(--golden-accent); }
+    .parts-filter.is-active {
+      background: var(--golden-primary);
+      border-color: var(--golden-primary);
+      color: var(--golden-primary-foreground);
+    }
+    .parts-body { padding: 6px 24px 18px; }
+    .parts-group { padding-top: 8px; }
+    .parts-group-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0 4px;
+      color: var(--golden-muted-foreground);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .parts-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--golden-border);
+    }
+    .parts-group .parts-row:last-child { border-bottom: 0; }
+    .parts-main { min-width: 0; }
+    .parts-name { font-size: 12.5px; font-weight: 600; }
+    .parts-sub { margin-left: 8px; font-size: 11px; color: var(--golden-muted-foreground); }
+    .parts-type { font-family: var(--golden-font-mono); font-size: 10.5px; color: var(--golden-chart-2); }
+    .parts-domains { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+    .parts-domains em {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--golden-muted);
+      color: var(--golden-muted-foreground);
+      font-size: 9.5px;
+      font-style: normal;
+      white-space: nowrap;
+    }
+    .parts-empty { padding: 32px 0; text-align: center; font-size: 12px; color: var(--golden-muted-foreground); }
+    @media (max-width: 720px) {
+      .parts-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .parts-domains { display: none; }
+      .help-head { padding: 18px 18px 12px; }
+      .help-tabs, .parts-toolbar, .parts-body { padding-left: 18px; padding-right: 18px; }
+      .help-body { padding-left: 18px; padding-right: 18px; }
+    }
   </style>
 </head>
 <body class="gt-hub-body">
@@ -3385,7 +3557,7 @@ svg {
             <rect x="14" y="14" width="392" height="208" rx="18" fill="var(--golden-muted)" stroke="var(--golden-border)"></rect>
             <rect x="14" y="14" width="392" height="208" rx="18" fill="url(#sch-dotgrid)"></rect>
             <path class="sch-wire sch-wire--power" d="M34 40H386"></path>
-            <path class="sch-wire" d="M34 198H386"></path>
+            <path class="sch-wire" d="M26 198H386"></path>
             <text x="38" y="34" class="sch-netlabel">VCC 5V</text>
             <text x="38" y="212" class="sch-netlabel">GND</text>
 
@@ -3415,10 +3587,10 @@ svg {
             <circle class="sch-pad" cx="236" cy="116" r="1.9"></circle>
             <circle class="sch-pad" cx="236" cy="140" r="1.9"></circle>
             <circle class="sch-pad" cx="236" cy="164" r="1.9"></circle>
-            <text x="48" y="86" class="sch-label sch-label--tiny">CLR</text>
-            <text x="48" y="106" class="sch-label sch-label--tiny">CLK</text>
-            <text x="48" y="126" class="sch-label sch-label--tiny">ENP</text>
-            <text x="48" y="146" class="sch-label sch-label--tiny">LOAD</text>
+            <text x="60" y="85" class="sch-label sch-label--tiny" text-anchor="end">CLR</text>
+            <text x="60" y="105" class="sch-label sch-label--tiny" text-anchor="end">CLK</text>
+            <text x="60" y="125" class="sch-label sch-label--tiny" text-anchor="end">ENP</text>
+            <text x="60" y="145" class="sch-label sch-label--tiny" text-anchor="end">LOAD</text>
             <text x="150" y="86" class="sch-label sch-label--tiny">QA</text>
             <text x="150" y="106" class="sch-label sch-label--tiny">QB</text>
             <text x="150" y="126" class="sch-label sch-label--tiny">QC</text>
@@ -3455,18 +3627,20 @@ svg {
             <circle cx="382" cy="154" r="2.2" fill="var(--golden-chart-5)"></circle>
             <text x="372" y="194" class="sch-label sch-label--tiny sch-label--muted">7-SEG</text>
 
-            <path class="sch-wire sch-wire--power" d="M106 72V54H284V40"></path>
+            <path class="sch-wire sch-wire--power" d="M88 72V54H284V40"></path>
             <path class="sch-wire" d="M106 176V188"></path>
             <path class="sch-wire" d="M284 176V188"></path>
             <path class="sch-wire" d="M365 178V198"></path>
             <circle class="sch-junction" cx="106" cy="54" r="2.4"></circle>
             <circle class="sch-junction" cx="284" cy="54" r="2.4"></circle>
 
-            <circle cx="28" cy="132" r="15" fill="var(--golden-card)" stroke="var(--golden-chart-4)" stroke-width="1.4"></circle>
-            <path class="sch-wire sch-wire--power" d="M22 132V126H28V138H34V132H40"></path>
-            <path class="sch-wire" d="M43 132V108H44"></path>
-            <text x="12" y="160" class="sch-label sch-label--tiny">CLK</text>
-            <text x="10" y="172" class="sch-label sch-label--tiny sch-label--muted">1 Hz</text>
+            <circle cx="27" cy="108" r="11" fill="var(--golden-card)" stroke="var(--golden-chart-4)" stroke-width="1.4"></circle>
+            <path class="sch-wire sch-wire--power" d="M20 108h3v-5h4v5h4v-5h4"></path>
+            <path class="sch-wire" d="M38 108H44"></path>
+            <path class="sch-wire" d="M27 119V198"></path>
+            <circle class="sch-junction" cx="27" cy="198" r="2.4"></circle>
+            <text x="10" y="136" class="sch-label sch-label--tiny">CLK</text>
+            <text x="10" y="148" class="sch-label sch-label--tiny sch-label--muted">1 Hz</text>
 
             <rect x="286" y="180" width="46" height="18" rx="5" fill="var(--golden-chart-5-soft)" stroke="var(--golden-chart-5)" stroke-width="1"></rect>
             <text x="293" y="192" class="sch-label sch-label--tiny" style="fill: var(--golden-chart-2);">QD=1</text>
@@ -3924,11 +4098,11 @@ svg {
 
     <footer class="hub-footer">
       <div class="hub-footer-inner">
-        <span>电子课程设计仿真工作台 · 基于 Golden Time 设计系统 · 界面原型 v0.1</span>
+        <span>电子课程设计仿真工作台 · 本地保存 · 无需安装</span>
         <div class="hub-footer-links">
-          <a href="#domains">器件清单</a>
+          <a href="#parts" id="open-parts">器件清单</a>
           <a href="#templates">模板库</a>
-          <a href="#recent" data-toast="使用说明将在下一阶段接入">使用说明</a>
+          <a href="#help" id="open-guide" data-help-tab="guide">使用说明</a>
           <a href="#recent" data-toast="第三方许可见项目 LICENSE 与依赖说明">第三方许可</a>
         </div>
       </div>
@@ -3939,15 +4113,19 @@ svg {
     <div class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
       <div class="help-head">
         <div class="help-head-copy">
-          <span class="gt-label">HELP · FAQ</span>
+          <span class="gt-label">HELP</span>
           <h2 class="help-title" id="help-title">常见问题</h2>
         </div>
-        <button class="icon-btn" type="button" id="close-help" aria-label="关闭常见问题">
+        <button class="icon-btn" type="button" id="close-help" aria-label="关闭帮助">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div class="help-body">
-        <details class="faq-item" open>
+      <div class="help-tabs" role="tablist" aria-label="帮助内容">
+        <button class="help-tab is-active" type="button" role="tab" aria-selected="true" data-help-tab="faq">常见问题</button>
+        <button class="help-tab" type="button" role="tab" aria-selected="false" data-help-tab="guide">使用说明</button>
+      </div>
+      <div class="help-body" data-help-panel="faq">
+<details class="faq-item" open>
           <summary>怎么开始做第一个电路？</summary>
           <p>首页点击“从数电开始”或任意一个仿真域卡片进入工作台；也可以在“模板库”里挑一个示例工程，先看懂结构，再改造成自己的课设。</p>
         </details>
@@ -3988,8 +4166,84 @@ svg {
           <p>不需要安装，打开网页即可。建议使用新版 Chrome、Edge、Firefox 或 Safari；蜂鸣器声音会在第一次点击“运行”后启用。</p>
         </details>
       </div>
+      <div class="help-body guide-body" data-help-panel="guide" hidden>
+        <div class="guide-step">
+          <span class="guide-num">01</span>
+          <div class="guide-copy">
+            <h3>选择仿真域</h3>
+            <p>从首页五个仿真域进入工作台，或在顶栏切换；想先熟悉操作，可以直接打开“示例”里的工程。</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">02</span>
+          <div class="guide-copy">
+            <h3>放置器件</h3>
+            <p>在左侧器件库搜索或按分类浏览，点击或拖拽器件到画布；顶部的“最近使用”会记住刚用过的器件。</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">03</span>
+          <div class="guide-copy">
+            <h3>连线</h3>
+            <p>点击引脚开始布线，再点击目标引脚、已有导线或空白处完成；双击导线可以命名网络，Esc 取消当前连线。</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">04</span>
+          <div class="guide-copy">
+            <h3>运行与观察</h3>
+            <p>点“运行”后引脚电平会按颜色变化；底坞的示波器、逻辑分析仪、万用表与串口终端用来观察信号，检查器会列出接线问题。</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">05</span>
+          <div class="guide-copy">
+            <h3>保存与导出</h3>
+            <p>工程自动保存在本机浏览器；用工程库导出 JSON 可以备份或提交，AI 网表可把电路整理成文本发给 AI 排查。</p>
+          </div>
+        </div>
+        <div class="guide-shortcuts">
+          <span><kbd>空格</kbd>旋转</span>
+          <span><kbd>X</kbd>镜像</span>
+          <span><kbd>Delete</kbd>删除</span>
+          <span><kbd>F</kbd>适配视图</span>
+          <span><kbd>Ctrl/⌘ Z</kbd>撤销</span>
+          <span><kbd>中键拖拽</kbd>平移</span>
+          <span><kbd>滚轮</kbd>缩放</span>
+          <span><kbd>Esc</kbd>取消连线</span>
+        </div>
+        <p class="guide-tip">首次进入每个仿真域会自动弹出 3 步引导；随时可以在工作台右上角的键盘图标里查看完整快捷键。</p>
+      </div>
+
     </div>
   </div>
+
+  <div class="help-overlay" id="parts" hidden>
+    <div class="help-dialog parts-dialog" role="dialog" aria-modal="true" aria-labelledby="parts-title">
+      <div class="help-head">
+        <div class="help-head-copy">
+          <span class="gt-label">COMPONENTS</span>
+          <h2 class="help-title" id="parts-title">器件清单</h2>
+          <p class="parts-summary" id="parts-summary"></p>
+        </div>
+        <button class="icon-btn" type="button" id="close-parts" aria-label="关闭器件清单">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="parts-toolbar">
+        <label class="parts-search">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input id="parts-search" type="search" placeholder="搜索型号、名称或分类" aria-label="搜索器件" autocomplete="off" />
+        </label>
+        <div class="parts-filters" id="parts-filters" role="group" aria-label="器件分类"></div>
+      </div>
+      <div class="help-body parts-body" id="parts-list"></div>
+    </div>
+  </div>
+
+  <!-- parts-data:start -->
+  <script type="application/json" id="parts-data">[{"t":"AND2","n":"AND2","s":"二输入与门","c":"简易逻辑门","d":["数电"]},{"t":"NAND2","n":"NAND2","s":"二输入与非门","c":"简易逻辑门","d":["数电"]},{"t":"NOT","n":"NOT","s":"非门","c":"简易逻辑门","d":["数电"]},{"t":"OR2","n":"OR2","s":"二输入或门","c":"简易逻辑门","d":["数电"]},{"t":"XNOR2","n":"XNOR2","s":"二输入同或门","c":"简易逻辑门","d":["数电"]},{"t":"XOR2","n":"XOR2","s":"二输入异或门","c":"简易逻辑门","d":["数电"]},{"t":"74LS00","n":"74LS00","s":"四组二输入与非门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS02","n":"74LS02","s":"四组二输入或非门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS04","n":"74LS04","s":"六路反相器","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS08","n":"74LS08","s":"四组二输入与门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS10","n":"74LS10","s":"三组三输入与非门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS11","n":"74LS11","s":"三组三输入与门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS125","n":"74LS125","s":"四路三态缓冲器（低有效）","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS20","n":"74LS20","s":"两组四输入与非门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS21","n":"74LS21","s":"两组四输入与门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS244","n":"74LS244","s":"八路缓冲器（三态）","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS245","n":"74LS245","s":"八路双向收发器","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS266","n":"74LS266","s":"四组二输入同或门（开集）","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS30","n":"74LS30","s":"8 输入与非门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS32","n":"74LS32","s":"四组二输入或门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS86","n":"74LS86","s":"四组二输入异或门","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"NE555","n":"NE555","s":"定时器","c":"逻辑门","d":["数电","51 单片机","STM32"]},{"t":"74LS112","n":"74LS112","s":"双 J-K 负沿触发器","c":"触发器","d":["数电","51 单片机","STM32"]},{"t":"74LS175","n":"74LS175","s":"四 D 触发器（双轨输出）","c":"触发器","d":["数电","51 单片机","STM32"]},{"t":"74LS273","n":"74LS273","s":"八 D 触发器","c":"触发器","d":["数电","51 单片机","STM32"]},{"t":"74LS373","n":"74LS373","s":"八 D 锁存器（三态）","c":"触发器","d":["数电","51 单片机","STM32"]},{"t":"74LS374","n":"74LS374","s":"八 D 触发器（三态）","c":"触发器","d":["数电","51 单片机","STM32"]},{"t":"74LS74","n":"74LS74","s":"双 D 触发器","c":"触发器","d":["数电","51 单片机","STM32"]},{"t":"74LS160","n":"74LS160","s":"同步十进制计数器","c":"计数器","d":["数电","51 单片机","STM32"]},{"t":"74LS161","n":"74LS161","s":"同步四位二进制计数器","c":"计数器","d":["数电","51 单片机","STM32"]},{"t":"74LS162","n":"74LS162","s":"同步十进制计数器（同步清零）","c":"计数器","d":["数电","51 单片机","STM32"]},{"t":"74LS163","n":"74LS163","s":"同步四位二进制计数器（同步清零）","c":"计数器","d":["数电","51 单片机","STM32"]},{"t":"74LS393","n":"74LS393","s":"双四位二进制计数器","c":"计数器","d":["数电","51 单片机","STM32"]},{"t":"CD4017","n":"CD4017","s":"十进制计数/分配器","c":"计数器","d":["数电","51 单片机","STM32"]},{"t":"74HC595","n":"74HC595","s":"8 位移位寄存器（带锁存）","c":"移位寄存器","d":["数电","51 单片机","STM32"]},{"t":"74LS164","n":"74LS164","s":"8 位串入并出移位寄存器","c":"移位寄存器","d":["数电","51 单片机","STM32"]},{"t":"74LS165","n":"74LS165","s":"八位并行输入移位寄存器","c":"移位寄存器","d":["数电","51 单片机","STM32"]},{"t":"74LS138","n":"74LS138","s":"3 线-8 线译码器","c":"译码与选择","d":["数电","51 单片机","STM32"]},{"t":"74LS139","n":"74LS139","s":"双 2 线-4 线译码器","c":"译码与选择","d":["数电","51 单片机","STM32"]},{"t":"74LS148","n":"74LS148","s":"8 线－3 线优先编码器","c":"译码与选择","d":["数电","51 单片机","STM32"]},{"t":"74LS151","n":"74LS151","s":"8 选 1 数据选择器","c":"译码与选择","d":["数电","51 单片机","STM32"]},{"t":"74LS47","n":"74LS47","s":"BCD-七段译码驱动器","c":"译码与选择","d":["数电","51 单片机","STM32"]},{"t":"74LS48","n":"74LS48","s":"BCD-七段译码驱动器（高有效）","c":"译码与选择","d":["数电","51 单片机","STM32"]},{"t":"74LS283","n":"74LS283","s":"4 位二进制全加器","c":"运算与比较","d":["数电","51 单片机","STM32"]},{"t":"74LS85","n":"74LS85","s":"4 位数值比较器","c":"运算与比较","d":["数电","51 单片机","STM32"]},{"t":"BAR_LED","n":"10 段 LED 排","s":"条形电平指示","c":"显示与指示","d":["数电","51 单片机","STM32"]},{"t":"SEVENSEG4","n":"4 位数码管","s":"动态扫描 / 共阴","c":"显示与指示","d":["数电","51 单片机","STM32"]},{"t":"STEPPER_MOTOR","n":"步进电机","s":"四相 / ULN2003","c":"显示与指示","d":["数电"]},{"t":"SERVO","n":"舵机","s":"PWM 角度控制","c":"显示与指示","d":["数电","51 单片机","STM32"]},{"t":"BUZZER","n":"蜂鸣器","s":"有源蜂鸣器","c":"显示与指示","d":["全部仿真域"]},{"t":"TRAFFIC_LIGHT","n":"交通灯","s":"红 / 黄 / 绿","c":"显示与指示","d":["数电"]},{"t":"PROBE","n":"逻辑探针","s":"0/1/高阻指示","c":"显示与指示","d":["全部仿真域"]},{"t":"SEVENSEG","n":"七段数码管","s":"共阳 / 共阴单 digit","c":"显示与指示","d":["数电","51 单片机","STM32"]},{"t":"PASSIVE_BUZZER","n":"无源蜂鸣器","s":"频率驱动发声","c":"显示与指示","d":["全部仿真域"]},{"t":"MOTOR_DC","n":"直流电机","s":"数字通断驱动","c":"显示与指示","d":["数电"]},{"t":"LED","n":"LED","s":"发光二极管","c":"显示与指示","d":["全部仿真域"]},{"t":"DIP_SWITCH","n":"8 位 DIP 开关","s":"拨码开关","c":"基础器件","d":["数电"]},{"t":"BUTTON","n":"按键","s":"轻触按键（低有效）","c":"基础器件","d":["全部仿真域"]},{"t":"BUTTON_NC","n":"常闭按键","s":"按下断开","c":"基础器件","d":["数电"]},{"t":"INDUCTOR","n":"电感","s":"功率电感","c":"基础器件","d":["全部仿真域"]},{"t":"ELECTROLYTIC","n":"电解电容","s":"极性电容","c":"基础器件","d":["全部仿真域"]},{"t":"CAPACITOR","n":"电容","s":"无极性电容","c":"基础器件","d":["全部仿真域"]},{"t":"POTENTIOMETER","n":"电位器","s":"可调电阻","c":"基础器件","d":["全部仿真域"]},{"t":"RESISTOR","n":"电阻","s":"1/4W 通用电阻","c":"基础器件","d":["全部仿真域"]},{"t":"DIODE","n":"二极管","s":"整流 / 续流","c":"基础器件","d":["全部仿真域"]},{"t":"RELAY_DIGITAL","n":"继电器模块","s":"数字输入 / 干接点","c":"基础器件","d":["数电"]},{"t":"SWITCH","n":"开关","s":"单刀单掷","c":"基础器件","d":["全部仿真域"]},{"t":"LOGIC_SWITCH","n":"逻辑开关","s":"单刀单掷（0/1）","c":"基础器件","d":["全部仿真域"]},{"t":"REG_7805","n":"7805 稳压器","s":"三端固定 5V","c":"模拟器件","d":["模电"]},{"t":"FUSE","n":"保险丝","s":"过流保护","c":"模拟器件","d":["模电","电力电子"]},{"t":"TRANSFORMER","n":"变压器","s":"双绕组 / 隔离","c":"模拟器件","d":["模电","电力电子"]},{"t":"SWITCH_SPDT","n":"单刀双掷开关","s":"SPDT","c":"模拟器件","d":["模电","电力电子"]},{"t":"LAMP","n":"灯泡","s":"白炽灯负载","c":"模拟器件","d":["模电","电力电子"]},{"t":"BATTERY","n":"电池","s":"带内阻直流电源","c":"模拟器件","d":["模电","电力电子"]},{"t":"LDR","n":"光敏电阻","s":"光照相关电阻","c":"模拟器件","d":["模电"]},{"t":"RELAY","n":"继电器","s":"5V 单刀双掷","c":"模拟器件","d":["模电"]},{"t":"BRIDGE","n":"桥式整流器","s":"四二极管桥","c":"模拟器件","d":["模电"]},{"t":"THERMISTOR","n":"热敏电阻","s":"NTC 10k","c":"模拟器件","d":["模电"]},{"t":"ZENER","n":"稳压二极管","s":"齐纳击穿稳压","c":"模拟器件","d":["模电"]},{"t":"SIGNAL_SRC","n":"信号发生器","s":"正弦/方波/三角/脉冲","c":"模拟器件","d":["模电","电力电子"]},{"t":"DC_MOTOR","n":"直流电机","s":"电枢 + 反电动势","c":"模拟器件","d":["模电","电力电子"]},{"t":"LM317","n":"LM317 可调稳压器","s":"三端可调 LDO","c":"模拟器件","d":["模电","电力电子"]},{"t":"OPAMP","n":"LM358 运放","s":"双运放 DIP-8","c":"模拟器件","d":["模电"]},{"t":"COMPARATOR","n":"LM393 比较器","s":"双比较器 DIP-8","c":"模拟器件","d":["模电"]},{"t":"NPN","n":"NPN 三极管","s":"小信号放大 / 开关","c":"模拟器件","d":["模电"]},{"t":"PNP","n":"PNP 三极管","s":"小信号放大 / 开关","c":"模拟器件","d":["模电"]},{"t":"CLOCK","n":"时钟源","s":"方波时钟","c":"信号源","d":["数电","51 单片机"]},{"t":"VSRC","n":"直流源","s":"理想电压源","c":"信号源","d":["模电","电力电子"]},{"t":"GND","n":"GND","s":"参考地符号","c":"电源与地","d":["全部仿真域"]},{"t":"VCC","n":"VCC","s":"正电源符号","c":"电源与地","d":["全部仿真域"]},{"t":"POWER_LOAD","n":"功率负载","s":"R-L 负载","c":"电力电子","d":["电力电子"]},{"t":"AC_SRC","n":"交流源","s":"正弦波 50 Hz","c":"电力电子","d":["电力电子","模电"]},{"t":"SCR","n":"晶闸管","s":"单向可控硅 SCR","c":"电力电子","d":["电力电子"]},{"t":"FAST_DIODE","n":"快恢复二极管","s":"续流 / 整流","c":"电力电子","d":["电力电子","模电"]},{"t":"IDEAL_SWITCH","n":"理想开关","s":"受控双向开关","c":"电力电子","d":["电力电子","模电"]},{"t":"AC_3PH","n":"三相交流源","s":"A/B/C 互差 120°","c":"电力电子","d":["电力电子","模电"]},{"t":"GATE_RES","n":"栅极电阻","s":"限制栅极电流","c":"电力电子","d":["电力电子"]},{"t":"IGBT","n":"IGBT","s":"绝缘栅双极晶体管（等效）","c":"电力电子","d":["电力电子"]},{"t":"NMOS_POWER","n":"N-MOSFET","s":"功率开关管（带体二极管）","c":"电力电子","d":["电力电子","模电"]},{"t":"PMOS_POWER","n":"P-MOSFET","s":"高边功率开关（带体二极管）","c":"电力电子","d":["电力电子","模电"]},{"t":"PWM_SRC","n":"PWM 源","s":"可调脉冲驱动","c":"电力电子","d":["电力电子"]},{"t":"RC_SNUBBER","n":"RC 缓冲","s":"吸收网络","c":"电力电子","d":["电力电子"]},{"t":"MATRIX_KEYPAD","n":"4×4 矩阵键盘","s":"16 键扫描键盘","c":"显示与交互","d":["51 单片机","STM32","数电"]},{"t":"LCD1602","n":"LCD1602","s":"HD44780 字符液晶","c":"显示与交互","d":["51 单片机","STM32","数电"]},{"t":"MCU51","n":"STC89C52RC","s":"51 最小系统板","c":"单片机","d":["51 单片机"]},{"t":"STM32","n":"STM32F103C8T6","s":"Blue Pill 最小系统板","c":"单片机","d":["STM32"]}]</script>
+  <!-- parts-data:end -->
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
@@ -4141,31 +4395,143 @@ svg {
         });
       }
       var helpOverlay = document.getElementById('help');
-      var openHelp = document.getElementById('open-help');
-      var closeHelp = document.getElementById('close-help');
-      function showHelp(event) {
-        if (!helpOverlay) return;
-        if (event) event.preventDefault();
-        helpOverlay.hidden = false;
-        document.body.classList.add('is-help-open');
-        if (closeHelp) closeHelp.focus();
-      }
-      function hideHelp() {
-        if (!helpOverlay || helpOverlay.hidden) return;
-        helpOverlay.hidden = true;
-        document.body.classList.remove('is-help-open');
-        if (openHelp) openHelp.focus();
-      }
-      if (openHelp) openHelp.addEventListener('click', showHelp);
-      if (closeHelp) closeHelp.addEventListener('click', hideHelp);
-      if (helpOverlay) {
-        helpOverlay.addEventListener('click', function (event) {
-          if (event.target === helpOverlay) hideHelp();
+      var partsOverlay = document.getElementById('parts');
+      var helpTitle = document.getElementById('help-title');
+      var HELP_TITLES = { faq: '常见问题', guide: '使用说明' };
+
+      function setHelpTab(tab) {
+        var name = HELP_TITLES[tab] ? tab : 'faq';
+        if (helpTitle) helpTitle.textContent = HELP_TITLES[name];
+        Array.prototype.forEach.call(document.querySelectorAll('.help-tab'), function (el) {
+          var active = el.getAttribute('data-help-tab') === name;
+          el.classList.toggle('is-active', active);
+          el.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-help-panel]'), function (el) {
+          el.hidden = el.getAttribute('data-help-panel') !== name;
         });
       }
-      document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' || event.key === 'Esc') hideHelp();
+
+      function closeDialogs() {
+        [helpOverlay, partsOverlay].forEach(function (el) {
+          if (el) el.hidden = true;
+        });
+        document.body.classList.remove('is-help-open');
+      }
+
+      function openDialog(el, tab) {
+        if (!el) return;
+        closeDialogs();
+        if (el === helpOverlay) setHelpTab(tab || 'faq');
+        el.hidden = false;
+        document.body.classList.add('is-help-open');
+        var focusable = el.querySelector('.icon-btn');
+        if (focusable) focusable.focus();
+      }
+
+      var openHelp = document.getElementById('open-help');
+      var openGuide = document.getElementById('open-guide');
+      var openParts = document.getElementById('open-parts');
+      if (openHelp) openHelp.addEventListener('click', function (event) { event.preventDefault(); openDialog(helpOverlay, 'faq'); });
+      if (openGuide) openGuide.addEventListener('click', function (event) { event.preventDefault(); openDialog(helpOverlay, 'guide'); });
+      if (openParts) openParts.addEventListener('click', function (event) { event.preventDefault(); openDialog(partsOverlay); });
+      Array.prototype.forEach.call(document.querySelectorAll('.help-tab'), function (el) {
+        el.addEventListener('click', function () { setHelpTab(el.getAttribute('data-help-tab')); });
       });
+      var closeHelp = document.getElementById('close-help');
+      var closeParts = document.getElementById('close-parts');
+      if (closeHelp) closeHelp.addEventListener('click', closeDialogs);
+      if (closeParts) closeParts.addEventListener('click', closeDialogs);
+      [helpOverlay, partsOverlay].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('click', function (event) {
+          if (event.target === el) closeDialogs();
+        });
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' || event.key === 'Esc') closeDialogs();
+      });
+
+      // ---------- 器件清单 ----------
+      var partsData = [];
+      try {
+        var partsRaw = document.getElementById('parts-data');
+        partsData = partsRaw ? JSON.parse(partsRaw.textContent || '[]') : [];
+      } catch (err) {
+        partsData = [];
+      }
+      var partsList = document.getElementById('parts-list');
+      var partsFilters = document.getElementById('parts-filters');
+      var partsSearch = document.getElementById('parts-search');
+      var partsSummary = document.getElementById('parts-summary');
+      var partsCategory = '全部';
+
+      function renderParts() {
+        if (!partsList) return;
+        var q = partsSearch ? partsSearch.value.trim().toLowerCase() : '';
+        var visible = partsData.filter(function (part) {
+          if (partsCategory !== '全部' && part.c !== partsCategory) return false;
+          if (!q) return true;
+          var haystack = [part.n, part.t, part.s, part.c].concat(part.d || []).join(' ').toLowerCase();
+          return haystack.indexOf(q) >= 0;
+        });
+        if (partsSummary) {
+          partsSummary.textContent = '共 ' + partsData.length + ' 款器件' +
+            (visible.length === partsData.length ? '' : ' · 当前匹配 ' + visible.length + ' 款');
+        }
+        if (!visible.length) {
+          partsList.innerHTML = '<div class="parts-empty">没有匹配的器件，换个关键词或分类试试。</div>';
+          return;
+        }
+        var groups = {};
+        var order = [];
+        visible.forEach(function (part) {
+          if (!groups[part.c]) {
+            groups[part.c] = [];
+            order.push(part.c);
+          }
+          groups[part.c].push(part);
+        });
+        partsList.innerHTML = order.map(function (category) {
+          var rows = groups[category].map(function (part) {
+            var domains = (part.d || []).map(function (domain) {
+              return '<em>' + escapeHtml(domain) + '</em>';
+            }).join('');
+            return '<div class="parts-row">' +
+              '<div class="parts-main"><span class="parts-name">' + escapeHtml(part.n) + '</span>' +
+              '<span class="parts-sub">' + escapeHtml(part.s) + '</span></div>' +
+              '<code class="parts-type">' + escapeHtml(part.t) + '</code>' +
+              '<span class="parts-domains">' + domains + '</span>' +
+            '</div>';
+          }).join('');
+          return '<div class="parts-group"><div class="parts-group-title"><span>' + escapeHtml(category) +
+            '</span><span>' + groups[category].length + '</span></div>' + rows + '</div>';
+        }).join('');
+      }
+
+      if (partsFilters) {
+        var categories = ['全部'];
+        partsData.forEach(function (part) {
+          if (categories.indexOf(part.c) < 0) categories.push(part.c);
+        });
+        categories.forEach(function (category) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'parts-filter' + (category === '全部' ? ' is-active' : '');
+          button.textContent = category;
+          button.addEventListener('click', function () {
+            partsCategory = category;
+            Array.prototype.forEach.call(partsFilters.children, function (el) {
+              el.classList.toggle('is-active', el === button);
+            });
+            renderParts();
+          });
+          partsFilters.appendChild(button);
+        });
+      }
+      if (partsSearch) partsSearch.addEventListener('input', renderParts);
+      renderParts();
+
     })();
   </script>
 </body>

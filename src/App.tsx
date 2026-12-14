@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { CSSProperties } from 'react';
 import {
-  CircuitBoard,
   FolderOpen,
   Home,
   Keyboard,
@@ -281,7 +280,12 @@ export default function App() {
       <header className="app-topbar">
         <a className="topbar-home" href="./hub.html" title="返回课设工作台主页">
           <span className="brand-mark">
-            <CircuitBoard className="icon" />
+            <svg className="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3.5 13.5h3.8l2-6.2 3.7 12 2.7-8.4 1.8 4.6h3" />
+              <circle cx="3.5" cy="13.5" r="1.35" fill="currentColor" stroke="none" />
+              <circle cx="20.5" cy="15.5" r="1.35" fill="currentColor" stroke="none" />
+              <path d="M14.5 4.5h3.5l2.5 2.5v3.5" />
+            </svg>
           </span>
           <span className="brand-word">课设工作台</span>
         </a>
@@ -381,9 +385,8 @@ export default function App() {
           <button className="icon-btn" onClick={() => setShortcutsOpen(true)} title="快捷键">
             <Keyboard className="icon" />
           </button>
-          <a className="btn btn--ghost btn--sm topbar-home-link" href="./hub.html" title="返回课设工作台主页">
+          <a className="icon-btn" href="./hub.html" title="返回课设工作台主页" aria-label="返回课设工作台主页">
             <Home className="icon" />
-            <span className="topbar-home-label">课设工作台</span>
           </a>
         </div>
       </header>

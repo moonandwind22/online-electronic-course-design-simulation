@@ -10,7 +10,7 @@
 
 - **原理图编辑器**：器件库搜索/分类、点击或拖入放置、最近使用、复制/粘贴、旋转/镜像、框选（器件与导线混合）、引脚连线、导线命名、位号/数值独立选中与拖动、删除、撤销/重做、缩放平移、视图适配、localStorage 自动保存。
 - **工程管理**：顶栏“工程库”支持新建空白工程（可选仿真域）、打开最近工程、删除工程，以及 JSON 导入/导出；导入时生成新 ID 并补全视口，失败给出中文提示。工作台首页 `hub.html` 的“最近工程”实时读取本机 localStorage，可直接打开工程或导入 JSON 后跳转。
-- **工作台首页**：主导航为“工作台 / 模板库 / 仿真域 / 帮助”，点击“帮助”弹出常见问题（10 条问答，可展开收起，支持 Esc、遮罩与关闭按钮）；首屏示意图、仿真域插图与模板缩略图统一使用点阵底纹、投影、引脚焊盘与数码管辉光。
+- **工作台首页**：主导航为“工作台 / 模板库 / 仿真域 / 帮助”；“帮助”弹窗分“常见问题”（10 条问答）与“使用说明”（5 步上手 + 快捷键）两个标签页，底部“器件清单”弹出可搜索、可按分类筛选的器件列表，数据由 [gen-hub-parts.mts](file:///workspace/scripts/gen-hub-parts.mts) 从 `PARTS` 生成（新增器件后重新运行即可同步）。首屏示意图、仿真域插图与模板缩略图统一使用点阵底纹、投影、引脚焊盘与数码管辉光；顶栏品牌图标为资产包脉冲标识，返回工作台入口只保留房子图标。
 - **统一数据模型**：器件/导线/网络，并查集提网，电源全局网络（VCC/GND/3V3），网络标签，悬空引脚与孤立网络处理。
 - **设计检查**：VCC–GND 短路、缺少地、74LS 悬空输入、输出冲突、LED 限流提示、悬空引脚汇总。
 - **数电器件库**：59 种 74LS / CD4000 数字 IC（门、触发器、计数器、移位寄存器、译码/选择、优先编码、数据选择、加法器/比较器、CD4017 等），其中 39 款为可见型号，重复变体按规则隐藏；统一表驱动模型与三态/开集仲裁。
@@ -71,7 +71,7 @@ src/
 - **简易逻辑门分类**：新增 AND2、OR2、NOT、NAND2、XOR2、XNOR2 六款通用门；器件库缩略图位于 `assets/current/gates`，画布仿真符号位于 `assets/simulation/basic`，均按上传示例的单一门形绘制。
 - **NE555**：新增 NE555 定时器（DIP-8），小封装使用深色 DIP 缩略图，画布使用与其他芯片一致的仿真符号；数字引擎按 `1.44/((R1+2R2)C)` 识别无稳态多谐振荡器拓扑，并在 OUT 输出方波；模拟域由 brownout NE555 模型仿真。
 - **模拟器件符号**：NPN/PNP、LM358、LM393、7805、桥式整流器、继电器、电机等 16 款新增模拟器件的仿真符号由 [gen-analog-assets.mts](file:///workspace/scripts/gen-analog-assets.mts) 从 `PartDef` 生成，写入 `assets/simulation/basic` 与 `public/simulation-assets/basic`，并同步 `simulation/parts.json`、`manifest.json`。
-- **新增器件封装**：`gen-analog-assets.mts` 登记的 32 款新增器件已按资产包风格补齐小封装与画布大封装，由 [gen-package-assets.mts](file:///workspace/scripts/gen-package-assets.mts) 生成并同步 `manifest.json`、`validation.json`；同型号资产（LM358、LM7805、光敏电阻、130 直流电机）直接复用资产包既有 SVG。
+- **新增器件封装**：`gen-analog-assets.mts` 登记的 32 款新增器件已按资产包风格补齐小封装与画布大封装，由 [gen-package-assets.mts](file:///workspace/scripts/gen-package-assets.mts) 生成并同步 `manifest.json`、`validation.json`；同型号资产（LM358、LM7805、光敏电阻、130 直流电机）直接复用资产包既有 SVG。新增或隐藏器件后，需重新运行 [gen-hub-parts.mts](file:///workspace/scripts/gen-hub-parts.mts) 同步首页“器件清单”。
 - **画布大封装与运行状态**：大封装按 `PartDef` 引脚坐标 1:1 绘制，引脚锚点与器件契约一致；拨码开关、LED 排、继电器模块、电机、步进电机、交通灯、舵机、4 位数码管与开关类器件由 [PartView.tsx](file:///workspace/src/features/editor/PartView.tsx) 在大封装上叠加运行状态，版式坐标集中在 [assetLayout.ts](file:///workspace/src/parts/assetLayout.ts)；OPAMP、COMPARATOR、REG_7805、LM317、BRIDGE、74LS148/112/165 等芯片类器件画布仍使用仿真符号。
 - **有源/无源蜂鸣器**：有源蜂鸣器 IN 为高时发声；无源蜂鸣器按输入方波频率驱动 Web Audio，采用八音盒式泛音与拨弦包络，低频时输出短促音粒，运行仿真即可听到。
 - **逻辑分析仪频率**：信号列表与“仿真”区显示每个网络的实测频率（Hz/kHz/MHz），信号停止翻转后自动归零，不再固定显示 1 Hz。

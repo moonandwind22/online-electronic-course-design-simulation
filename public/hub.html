@@ -3283,6 +3283,47 @@ svg {
     .sch-label--micro { font-size: 6px; }
     .sch-seg--sm { stroke-width: 3.4; }
 
+    /* ---------- 首屏动效 ---------- */
+    .hero-seg {
+      stroke: var(--golden-accent);
+      stroke-width: 6;
+      stroke-linecap: round;
+      opacity: 0.26;
+      transition: opacity 200ms ease, stroke 200ms ease, filter 200ms ease;
+    }
+    .hero-seg.is-on {
+      stroke: var(--golden-chart-5);
+      opacity: 1;
+      filter: drop-shadow(0 0 3px var(--golden-chart-5-soft));
+    }
+    .hero-seg-dp {
+      fill: var(--golden-chart-5);
+      opacity: 0.9;
+      transition: opacity 200ms ease, fill 200ms ease;
+    }
+    .hero-seg-dp.is-off {
+      fill: var(--golden-accent);
+      opacity: 0.24;
+    }
+    .reveal {
+      opacity: 0;
+      translate: 0 18px;
+    }
+    .reveal.is-in {
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity 640ms cubic-bezier(0.22, 0.8, 0.28, 1) var(--reveal-delay, 0ms),
+        translate 640ms cubic-bezier(0.22, 0.8, 0.28, 1) var(--reveal-delay, 0ms);
+    }
+    .hub-hero-copy .reveal { translate: 0 26px; }
+    .hero-metric-value { transition: color 260ms ease; }
+    .hero-metric-value.is-ticking { color: var(--golden-chart-2); }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; translate: 0 0; }
+      .hero-seg { transition: none; }
+    }
+
     /* ---------- 帮助弹窗：标签页与使用说明 ---------- */
     .help-head-copy { min-width: 0; }
     .help-tabs {
@@ -3615,21 +3656,23 @@ svg {
 
             <rect class="sch-chip sch-chip--soft" x="338" y="70" width="54" height="108" rx="9" filter="url(#sch-drop)"></rect>
             <rect x="344" y="76" width="42" height="96" rx="6" fill="var(--golden-background)" stroke="var(--golden-border)" stroke-width="1"></rect>
-            <path class="sch-seg-off" d="M378 96V118"></path>
-            <path class="sch-seg-off" d="M352 126V148"></path>
-            <g filter="url(#sch-bloom)">
-              <path class="sch-seg-on" d="M354 92H376"></path>
-              <path class="sch-seg-on" d="M352 96V118"></path>
-              <path class="sch-seg-on" d="M354 122H376"></path>
-              <path class="sch-seg-on" d="M378 126V148"></path>
-              <path class="sch-seg-on" d="M354 152H376"></path>
+            <g class="hero-seg-group">
+              <path class="hero-seg is-on" data-seg="a" d="M354 92H376" stroke="var(--golden-chart-5)" stroke-width="6" stroke-linecap="round" opacity="1"></path>
+              <path class="hero-seg" data-seg="b" d="M378 96V118" stroke="var(--golden-accent)" stroke-width="6" stroke-linecap="round" opacity="0.26"></path>
+              <path class="hero-seg is-on" data-seg="c" d="M378 126V148" stroke="var(--golden-chart-5)" stroke-width="6" stroke-linecap="round" opacity="1"></path>
+              <path class="hero-seg is-on" data-seg="d" d="M354 152H376" stroke="var(--golden-chart-5)" stroke-width="6" stroke-linecap="round" opacity="1"></path>
+              <path class="hero-seg" data-seg="e" d="M352 126V148" stroke="var(--golden-accent)" stroke-width="6" stroke-linecap="round" opacity="0.26"></path>
+              <path class="hero-seg is-on" data-seg="f" d="M352 96V118" stroke="var(--golden-chart-5)" stroke-width="6" stroke-linecap="round" opacity="1"></path>
+              <path class="hero-seg is-on" data-seg="g" d="M354 122H376" stroke="var(--golden-chart-5)" stroke-width="6" stroke-linecap="round" opacity="1"></path>
             </g>
-            <circle cx="382" cy="154" r="2.2" fill="var(--golden-chart-5)"></circle>
+            <circle class="hero-seg-dp" cx="382" cy="154" r="2.2"></circle>
             <text x="372" y="194" class="sch-label sch-label--tiny sch-label--muted">7-SEG</text>
 
             <path class="sch-wire sch-wire--power" d="M88 72V54H284V40"></path>
-            <path class="sch-wire" d="M106 176V188"></path>
-            <path class="sch-wire" d="M284 176V188"></path>
+            <path class="sch-wire" d="M106 176V198"></path>
+            <path class="sch-wire" d="M284 176V198"></path>
+            <circle class="sch-junction" cx="106" cy="198" r="2.4"></circle>
+            <circle class="sch-junction" cx="284" cy="198" r="2.4"></circle>
             <path class="sch-wire" d="M365 178V198"></path>
             <circle class="sch-junction" cx="106" cy="54" r="2.4"></circle>
             <circle class="sch-junction" cx="284" cy="54" r="2.4"></circle>
@@ -3648,15 +3691,15 @@ svg {
 
           <div class="hero-card-foot">
             <div class="hero-metric">
-              <div class="hero-metric-value">05</div>
+              <div class="hero-metric-value" data-count="5" data-pad="2">05</div>
               <div class="hero-metric-label">仿真工作台</div>
             </div>
             <div class="hero-metric">
-              <div class="hero-metric-value">55+</div>
+              <div class="hero-metric-value" data-count="55" data-suffix="+">55+</div>
               <div class="hero-metric-label">数电芯片</div>
             </div>
             <div class="hero-metric">
-              <div class="hero-metric-value">18</div>
+              <div class="hero-metric-value" data-count="18">18</div>
               <div class="hero-metric-label">可选外设</div>
             </div>
           </div>
@@ -4531,6 +4574,90 @@ svg {
       }
       if (partsSearch) partsSearch.addEventListener('input', renderParts);
       renderParts();
+
+      // ---------- 首屏动效 ----------
+      var reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      var SEG_DIGITS = ['abcdef', 'bc', 'abgde', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+      var heroSegs = document.querySelectorAll('.hero-seg');
+      var heroDp = document.querySelector('.hero-seg-dp');
+
+      function showHeroDigit(value) {
+        var lit = SEG_DIGITS[value] || '';
+        Array.prototype.forEach.call(heroSegs, function (seg) {
+          seg.classList.toggle('is-on', lit.indexOf(seg.getAttribute('data-seg')) >= 0);
+        });
+        if (heroDp) heroDp.classList.toggle('is-off', value % 2 === 1);
+      }
+
+      if (heroSegs.length) {
+        var heroDigit = 5;
+        showHeroDigit(heroDigit);
+        if (!reduceMotion) {
+          var digitTimer = null;
+          var startDigitTimer = function () {
+            if (digitTimer) return;
+            digitTimer = setInterval(function () {
+              heroDigit = (heroDigit + 1) % 10;
+              showHeroDigit(heroDigit);
+            }, 900);
+          };
+          startDigitTimer();
+          document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+              clearInterval(digitTimer);
+              digitTimer = null;
+            } else {
+              startDigitTimer();
+            }
+          });
+        }
+      }
+
+      function countUp(el) {
+        var target = Number(el.getAttribute('data-count') || 0);
+        if (!target) return;
+        var pad = Number(el.getAttribute('data-pad') || 0);
+        var suffix = el.getAttribute('data-suffix') || '';
+        var duration = 1100;
+        var startedAt = null;
+        el.classList.add('is-ticking');
+        function frame(now) {
+          if (startedAt === null) startedAt = now;
+          var progress = Math.min(1, (now - startedAt) / duration);
+          var eased = 1 - Math.pow(1 - progress, 3);
+          var value = Math.round(target * eased);
+          el.textContent = (pad ? String(value).padStart(pad, '0') : String(value)) + suffix;
+          if (progress < 1) requestAnimationFrame(frame);
+          else el.classList.remove('is-ticking');
+        }
+        requestAnimationFrame(frame);
+      }
+
+      var canReveal = !reduceMotion && 'IntersectionObserver' in window;
+      if (canReveal) {
+        var revealTargets = document.querySelectorAll(
+          '.hero-title, .hero-sub, .hero-actions, .hero-facts, .hub-hero-card, .section-head, .domain-card, .template-card, .project-row, .hub-footer-inner'
+        );
+        Array.prototype.forEach.call(revealTargets, function (el) {
+          el.classList.add('reveal');
+          var siblings = Array.prototype.filter.call(el.parentNode.children, function (child) {
+            return child.classList && child.classList.contains('reveal');
+          });
+          var index = siblings.indexOf(el);
+          el.style.setProperty('--reveal-delay', Math.min(index < 0 ? 0 : index, 8) * 60 + 'ms');
+        });
+        var revealObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-in');
+            revealObserver.unobserve(entry.target);
+            Array.prototype.forEach.call(entry.target.querySelectorAll('[data-count]'), countUp);
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+        Array.prototype.forEach.call(revealTargets, function (el) {
+          revealObserver.observe(el);
+        });
+      }
 
     })();
   </script>

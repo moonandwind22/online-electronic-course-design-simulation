@@ -300,20 +300,20 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
                 </section>
                 <section className="inspect-section">
                   <div className="inspect-label">
-                    <span>AI 网表</span>
-                    <span className="gt-mono">3 种格式</span>
+                    <span>AI 助手</span>
+                    <span className="gt-mono">对话 / 网表</span>
                   </div>
                   <div className="ai-card">
                     <div className="ai-card-title">
-                      <Sparkles className="icon" /> 接法文案已就绪
+                      <Sparkles className="icon" /> AI 可直接改电路
                     </div>
                     <div className="ai-card-desc">
-                      把当前器件、引脚号、网络、仿真快照与检查结果一键交给 AI 排查。
+                      让 AI 读取网表、放置器件、自动布线，并运行检查与仿真验证；也可以只做答疑。
                     </div>
                     <div className="ai-snippet">{compact.split('\n').slice(0, 6).join('\n')}</div>
                     <div className="btn-row mt-8">
                       <button className="btn btn--primary btn--sm" onClick={() => setAiOpen(true)}>
-                        <Sparkles className="icon" /> 打开 AI 网表
+                        <Sparkles className="icon" /> 打开 AI 助手
                       </button>
                       <button
                         className="btn btn--ghost btn--sm"
@@ -322,7 +322,7 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
                             await navigator.clipboard.writeText(compact);
                             showToast('已复制紧凑文本网表', 'ok');
                           } catch {
-                            showToast('复制失败，请在 AI 网表面板中复制', 'warn');
+                            showToast('复制失败，请在 AI 助手中复制', 'warn');
                           }
                         }}
                       >

@@ -17,7 +17,7 @@ const refPin = (doc: CircuitDoc, getPart: (t: string) => PartDef | undefined, co
   return `${comp?.label ?? componentId}.${pinText(doc, getPart, componentId, pinId)}`;
 };
 
-const describeComponentState = (
+export const describeComponentState = (
   doc: CircuitDoc,
   pinLevels: Record<string, LogicLevel>,
   compId: string,

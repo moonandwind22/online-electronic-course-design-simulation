@@ -16,18 +16,22 @@ export function buildCircuitBrief(
   doc: CircuitDoc,
   netlist: NetlistResult,
   checks: CheckIssue[],
+  contextTokens = 1048576,
 ): string {
   const meta = domainMeta(doc.domain);
+  const componentLimit = contextTokens >= 1048576 ? 200 : contextTokens >= 524288 ? 120 : 80;
+  const netLimit = contextTokens >= 1048576 ? 240 : contextTokens >= 524288 ? 140 : 90;
   const lines: string[] = [];
   lines.push(`工程：${doc.name}（${meta.label} / ${doc.domain}）`);
   lines.push(`器件 ${doc.components.length} 个 · 导线 ${doc.wires.length} 根 · 网络 ${netlist.nets.length} 个`);
+  lines.push(`上下文预算：${Math.round(contextTokens / 1024)}K tokens（客户端）`);
 
   lines.push('');
   lines.push('[器件]');
   if (doc.components.length === 0) {
     lines.push('（空画布）');
   } else {
-    for (const comp of doc.components.slice(0, 60)) {
+    for (const comp of doc.components.slice(0, componentLimit)) {
       const part = getPart(comp.type);
       const params = Object.entries(comp.params)
         .map(([k, v]) => `${k}=${v}`)
@@ -38,7 +42,9 @@ export function buildCircuitBrief(
         }${params ? ` | ${params}` : ''}`,
       );
     }
-    if (doc.components.length > 60) lines.push(`… 其余 ${doc.components.length - 60} 个器件省略`);
+    if (doc.components.length > componentLimit) {
+      lines.push(`… 其余 ${doc.components.length - componentLimit} 个器件省略`);
+    }
   }
 
   lines.push('');
@@ -46,12 +52,12 @@ export function buildCircuitBrief(
   if (netlist.nets.length === 0) {
     lines.push('（暂无网络）');
   } else {
-    for (const net of netlist.nets.slice(0, 60)) {
+    for (const net of netlist.nets.slice(0, netLimit)) {
       lines.push(
         `NET ${net.name}${net.isPower ? '（电源）' : ''}：${net.pins.map((p) => refText(doc, p)).join(', ')}`,
       );
     }
-    if (netlist.nets.length > 60) lines.push(`… 其余 ${netlist.nets.length - 60} 个网络省略`);
+    if (netlist.nets.length > netLimit) lines.push(`… 其余 ${netlist.nets.length - netLimit} 个网络省略`);
   }
 
   lines.push('');
@@ -111,11 +117,12 @@ export function buildSystemPrompt(
   doc: CircuitDoc,
   netlist: NetlistResult,
   checks: CheckIssue[],
+  contextTokens = 1048576,
 ): string {
   return [
     AI_SYSTEM_PROMPT,
     '',
     '===== 当前工程状态（自动生成，可能随你的操作变化） =====',
-    buildCircuitBrief(doc, netlist, checks),
+    buildCircuitBrief(doc, netlist, checks, contextTokens),
   ].join('\n');
 }

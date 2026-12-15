@@ -22,7 +22,7 @@ import { useAiStore } from '../../store/useAiStore';
 import { getPart } from '../../parts/registry';
 import { domainMeta } from '../../model/domains';
 import { buildAiNetlistText } from './formats';
-import { DEFAULT_AI_CONFIG, PROVIDER_PRESETS, isAiConfigured, type AiConfig } from './config';
+import { DEFAULT_AI_CONFIG, PROVIDER_PRESETS, REASONING_EFFORTS, TEMPERATURE_PRESETS, CONTEXT_PRESETS, contextWindowLabel, isAiConfigured, modelSuggestions, normalizeBaseUrl, supportsThinking, type AiConfig } from './config';
 import { testAiConnection, type ConnectionTestResult } from './client';
 
 interface Props {
@@ -56,6 +56,10 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   const stop = useAiStore((s) => s.stop);
   const clear = useAiStore((s) => s.clear);
   const saveConfig = useAiStore((s) => s.saveConfig);
+  const models = useAiStore((s) => s.models);
+  const modelsFor = useAiStore((s) => s.modelsFor);
+  const modelsLoading = useAiStore((s) => s.modelsLoading);
+  const fetchModels = useAiStore((s) => s.fetchModels);
 
   const running = useSimStore((s) => s.running);
   const time = useSimStore((s) => s.time);
@@ -72,12 +76,39 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
+  const [modelStatus, setModelStatus] = useState('');
   const closeRef = useRef<HTMLButtonElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const autoFetchRef = useRef('');
+  const chatFetchRef = useRef('');
 
   const configured = isAiConfigured(config);
   const preset = PROVIDER_PRESETS.find((p) => p.id === draft.provider) ?? PROVIDER_PRESETS[0];
+  const configThinking = supportsThinking(config) && config.thinking === 'enabled';
+  const draftThinking = supportsThinking(draft) && draft.thinking === 'enabled';
+  const savedModels = modelsFor === normalizeBaseUrl(config.baseUrl) ? models : [];
+  const draftModels = modelsFor === normalizeBaseUrl(draft.baseUrl) ? models : [];
+  const modelOptions = useMemo(
+    () => [
+      ...new Set(
+        [config.model, ...savedModels, ...modelSuggestions(config.provider)].filter(
+          (m): m is string => Boolean(m),
+        ),
+      ),
+    ],
+    [config.model, config.provider, savedModels],
+  );
+  const draftModelOptions = useMemo(
+    () => [
+      ...new Set(
+        [draft.model, ...draftModels, ...modelSuggestions(draft.provider)].filter(
+          (m): m is string => Boolean(m),
+        ),
+      ),
+    ],
+    [draft.model, draft.provider, draftModels],
+  );
 
   const netlistText = useMemo(
     () =>
@@ -105,6 +136,34 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   useEffect(() => {
     setDraft(config);
   }, [config]);
+
+  useEffect(() => {
+    if (tab !== 'settings') return;
+    const key = draft.apiKey.trim();
+    const baseUrl = normalizeBaseUrl(draft.baseUrl);
+    if (key.length < 12 || !baseUrl) return;
+    const signature = `${baseUrl}|${key}`;
+    if (autoFetchRef.current === signature) return;
+    const timer = window.setTimeout(() => {
+      if (autoFetchRef.current === signature) return;
+      autoFetchRef.current = signature;
+      void fetchModels(draft).then((result) => setModelStatus(result.message));
+    }, 900);
+    return () => window.clearTimeout(timer);
+    // 只在 Key 或 Base URL 变化时自动拉取一次模型列表。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.apiKey, draft.baseUrl, tab, fetchModels]);
+
+  useEffect(() => {
+    if (tab !== 'chat') return;
+    if (!config.apiKey.trim() || !config.baseUrl.trim()) return;
+    const baseUrl = normalizeBaseUrl(config.baseUrl);
+    if (modelsFor === baseUrl) return;
+    const signature = `chat|${baseUrl}|${config.apiKey.trim()}`;
+    if (chatFetchRef.current === signature) return;
+    chatFetchRef.current = signature;
+    void fetchModels(config);
+  }, [tab, config.apiKey, config.baseUrl, modelsFor, fetchModels]);
 
   useEffect(() => {
     const el = threadRef.current;
@@ -185,11 +244,37 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
     const next = PROVIDER_PRESETS.find((p) => p.id === id);
     setDraft((prev) =>
       next && next.id !== 'custom'
-        ? { ...prev, provider: next.id, baseUrl: next.baseUrl, model: next.model }
+        ? {
+            ...prev,
+            provider: next.id,
+            baseUrl: next.baseUrl,
+            model: next.model,
+            contextTokens: next.contextTokens,
+          }
         : { ...prev, provider: id },
     );
+    autoFetchRef.current = '';
+    setModelStatus('');
     setTestResult(null);
   };
+
+  const patchSavedConfig = (patch: Partial<AiConfig>) => {
+    saveConfig({ ...config, ...patch });
+  };
+
+  const refreshChatModels = async () => {
+    const result = await fetchModels(config);
+    showToast(result.message, result.ok ? 'ok' : 'warn');
+  };
+
+  const fetchDraftModels = async () => {
+    autoFetchRef.current = `${normalizeBaseUrl(draft.baseUrl)}|${draft.apiKey.trim()}`;
+    const result = await fetchModels(draft);
+    setModelStatus(result.message);
+  };
+
+  const temperaturePreset =
+    TEMPERATURE_PRESETS.find((p) => p.value === draft.temperature)?.value ?? 'custom';
 
   const footerText =
     tab === 'chat'
@@ -240,11 +325,87 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
             <Cpu className="icon" /> 模型设置
           </button>
           <span className="ai-tab-spacer" />
-          <span className={`ai-model-chip ${configured ? 'is-ready' : ''}`}>
+          <span className="ai-model-chip ${configured ? 'is-ready' : ''}">
             <span className={`dot ${configured ? 'dot--live' : 'dot--warn'}`} />
-            {configured ? config.model : '未配置'}
+            {configured ? `${config.model} · ${contextWindowLabel(config.contextTokens)}` : '未配置'}
           </span>
         </nav>
+
+        {tab === 'chat' && (
+          <div className="ai-chatbar">
+            <span className="ai-chatbar-label">模型</span>
+            <select
+              value={config.model}
+              onChange={(e) => patchSavedConfig({ model: e.target.value })}
+              title="在对话中切换模型"
+            >
+              {!config.model && <option value="">未配置模型</option>}
+              {modelOptions.map((model) => (
+                <option key={model} value={model}>
+                  {model}
+                </option>
+              ))}
+            </select>
+            <span className="ai-chatbar-label">上下文</span>
+            <select
+              value={config.contextTokens}
+              onChange={(e) => patchSavedConfig({ contextTokens: Number(e.target.value) })}
+              title="客户端上下文预算"
+            >
+              {CONTEXT_PRESETS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+            {supportsThinking(config) && (
+              <>
+                <span className="ai-chatbar-label">思考</span>
+                <select
+                  value={config.thinking}
+                  onChange={(e) =>
+                    patchSavedConfig({ thinking: e.target.value === 'disabled' ? 'disabled' : 'enabled' })
+                  }
+                  title="开启或关闭思考模式"
+                >
+                  <option value="enabled">开启</option>
+                  <option value="disabled">关闭</option>
+                </select>
+                {config.thinking === 'enabled' && (
+                  <select
+                    value={config.reasoningEffort}
+                    onChange={(e) =>
+                      patchSavedConfig({
+                        reasoningEffort:
+                          e.target.value === 'low'
+                            ? 'low'
+                            : e.target.value === 'max'
+                              ? 'max'
+                              : 'high',
+                      })
+                    }
+                    title="思考强度"
+                  >
+                    {REASONING_EFFORTS.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        强度 {item.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </>
+            )}
+            <span className="ai-chatbar-spacer" />
+            <button
+              className="icon-btn ai-chatbar-btn"
+              title="刷新模型列表"
+              onClick={() => void refreshChatModels()}
+              disabled={modelsLoading}
+            >
+              <RotateCw className={`icon ${modelsLoading ? 'ai-spin' : ''}`} />
+            </button>
+          </div>
+        )}
 
         {tab === 'chat' && (
           <div className="ai-body ai-body--chat">
@@ -283,6 +444,12 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                       {message.pending && <RotateCw className="icon ai-spin" />}
                       {message.status && !message.pending ? ` · ${message.status}` : ''}
                     </div>
+                    {message.role === 'assistant' && message.reasoning && (
+                      <details className="ai-reasoning">
+                        <summary>思考过程</summary>
+                        <div className="ai-reasoning-body">{message.reasoning}</div>
+                      </details>
+                    )}
                     {(message.content || message.pending) && (
                       <div className="ai-bubble">{message.content || '正在思考并调用工具…'}</div>
                     )}
@@ -411,6 +578,11 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                     type={showKey ? 'text' : 'password'}
                     value={draft.apiKey}
                     onChange={(e) => setDraft((prev) => ({ ...prev, apiKey: e.target.value }))}
+                    onBlur={() => {
+                      if (draft.apiKey.trim().length >= 12 && draft.baseUrl.trim()) {
+                        void fetchDraftModels();
+                      }
+                    }}
                     placeholder="sk-...（本地 Ollama 可留空）"
                     spellCheck={false}
                     autoComplete="off"
@@ -419,29 +591,123 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                     {showKey ? '隐藏' : '显示'}
                   </button>
                 </div>
+                <span className="ai-field-hint">填写后会尝试自动获取模型列表；Key 只保存在本机浏览器。</span>
               </div>
 
               <div className="ai-field">
                 <label htmlFor="ai-model">模型名</label>
-                <input
-                  id="ai-model"
-                  value={draft.model}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, model: e.target.value }))}
-                  placeholder="deepseek-chat"
-                  spellCheck={false}
-                  list="ai-model-options"
-                />
+                <div className="ai-key-row">
+                  <input
+                    id="ai-model"
+                    value={draft.model}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, model: e.target.value }))}
+                    placeholder="deepseek-flash"
+                    spellCheck={false}
+                    list="ai-model-options"
+                  />
+                  <button
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => void fetchDraftModels()}
+                    disabled={modelsLoading}
+                  >
+                    <RotateCw className={`icon ${modelsLoading ? 'ai-spin' : ''}`} />
+                    {modelsLoading ? '获取中' : '获取模型'}
+                  </button>
+                </div>
                 <datalist id="ai-model-options">
-                  {[...new Set(PROVIDER_PRESETS.flatMap((p) => (p.model ? [p.model] : [])))].map((model) => (
+                  {draftModelOptions.map((model) => (
                     <option key={model} value={model} />
                   ))}
                 </datalist>
-                <span className="ai-field-hint">模型需支持函数调用（Function Calling / Tools）。</span>
+                <span className="ai-field-hint">
+                  {modelStatus || '模型需支持函数调用（Function Calling / Tools）；也可手动输入。'}
+                </span>
               </div>
 
               <div className="ai-field-row">
                 <div className="ai-field">
-                  <label htmlFor="ai-temperature">温度</label>
+                  <label htmlFor="ai-context">上下文窗口</label>
+                  <select
+                    id="ai-context"
+                    value={draft.contextTokens}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, contextTokens: Number(e.target.value) }))
+                    }
+                  >
+                    {CONTEXT_PRESETS.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="ai-field-hint">客户端历史与电路快照预算，DeepSeek 支持 1M。</span>
+                </div>
+                <div className="ai-field">
+                  <label htmlFor="ai-max-tokens">最大输出 tokens</label>
+                  <input
+                    id="ai-max-tokens"
+                    type="number"
+                    min={256}
+                    max={393216}
+                    step={1024}
+                    value={draft.maxTokens}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, maxTokens: Number(e.target.value) || 0 }))}
+                  />
+                  <span className="ai-field-hint">只限制单次回复；DeepSeek 最多 384K。</span>
+                </div>
+              </div>
+
+              {supportsThinking(draft) && (
+                <div className="ai-field-row">
+                  <div className="ai-field">
+                    <label htmlFor="ai-thinking">思考模式</label>
+                    <select
+                      id="ai-thinking"
+                      value={draft.thinking}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          thinking: e.target.value === 'disabled' ? 'disabled' : 'enabled',
+                        }))
+                      }
+                    >
+                      <option value="enabled">开启（默认）</option>
+                      <option value="disabled">关闭</option>
+                    </select>
+                    <span className="ai-field-hint">DeepSeek 默认开启，关闭后响应更快。</span>
+                  </div>
+                  <div className="ai-field">
+                    <label htmlFor="ai-effort">思考强度</label>
+                    <select
+                      id="ai-effort"
+                      value={draft.reasoningEffort}
+                      disabled={draft.thinking === 'disabled'}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          reasoningEffort:
+                            e.target.value === 'low'
+                              ? 'low'
+                              : e.target.value === 'max'
+                                ? 'max'
+                                : 'high',
+                        }))
+                      }
+                    >
+                      {REASONING_EFFORTS.map((item) => (
+                        <option key={item.value} value={item.value}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="ai-field-hint">强度越高推理越充分，耗时和用量也越高。</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="ai-field">
+                <label htmlFor="ai-temperature">温度（随机性，0–2）</label>
+                <div className="ai-key-row">
                   <input
                     id="ai-temperature"
                     type="number"
@@ -449,23 +715,33 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                     max={2}
                     step={0.1}
                     value={draft.temperature}
+                    disabled={draftThinking}
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, temperature: Number(e.target.value) || 0 }))
                     }
                   />
+                  <select
+                    value={String(temperaturePreset)}
+                    disabled={draftThinking}
+                    onChange={(e) => {
+                      if (e.target.value === 'custom') return;
+                      setDraft((prev) => ({ ...prev, temperature: Number(e.target.value) }));
+                    }}
+                    title="按场景套用 DeepSeek 推荐温度"
+                  >
+                    {temperaturePreset === 'custom' && <option value="custom">自定义</option>}
+                    {TEMPERATURE_PRESETS.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div className="ai-field">
-                  <label htmlFor="ai-max-tokens">最大 tokens</label>
-                  <input
-                    id="ai-max-tokens"
-                    type="number"
-                    min={256}
-                    max={16384}
-                    step={256}
-                    value={draft.maxTokens}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, maxTokens: Number(e.target.value) || 0 }))}
-                  />
-                </div>
+                <span className="ai-field-hint">
+                  {draftThinking
+                    ? '思考模式下 DeepSeek 会忽略 temperature，请用“思考强度”控制推理。'
+                    : '数值越高输出越发散。DeepSeek 建议：代码 / 数学 0.0，数据分析 1.0，通用对话 1.3。'}
+                </span>
               </div>
 
               <div className="ai-form-actions">
@@ -479,6 +755,8 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                   className="btn btn--ghost btn--sm"
                   onClick={() => {
                     setDraft({ ...DEFAULT_AI_CONFIG });
+                    autoFetchRef.current = '';
+                    setModelStatus('');
                     setTestResult(null);
                   }}
                 >
@@ -503,7 +781,10 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
             <Sparkles className="icon" />
             {footerText}
           </span>
-          <span className="ai-meta">{config.model || '未选择模型'}</span>
+          <span className="ai-meta">
+            {config.model || '未选择模型'} · {contextWindowLabel(config.contextTokens)}
+            {configThinking ? ` · 思考 ${config.reasoningEffort}` : ''}
+          </span>
         </footer>
       </aside>
     </>

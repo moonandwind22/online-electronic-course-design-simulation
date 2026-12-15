@@ -1,13 +1,22 @@
 import { create } from 'zustand';
-import { isAiConfigured, loadAiConfig, persistAiConfig, type AiConfig } from '../features/ai/config';
+import {
+  isAiConfigured,
+  loadAiConfig,
+  normalizeAiConfig,
+  normalizeBaseUrl,
+  persistAiConfig,
+  type AiConfig,
+} from '../features/ai/config';
 import { runAgent, type AgentToolRun } from '../features/ai/agent';
-import { AiRequestError } from '../features/ai/client';
+import { AiRequestError, fetchModelList } from '../features/ai/client';
 import { uid } from '../lib/id';
 
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  /** DeepSeek 思考模式返回的 reasoning_content，需要在后续请求中回传。 */
+  reasoning?: string;
   at: number;
   pending?: boolean;
   error?: boolean;
@@ -19,7 +28,11 @@ interface AiState {
   config: AiConfig;
   messages: ChatMessage[];
   sending: boolean;
+  models: string[];
+  modelsFor: string;
+  modelsLoading: boolean;
   saveConfig: (config: AiConfig) => void;
+  fetchModels: (config?: AiConfig) => Promise<{ ok: boolean; message: string }>;
   send: (text: string) => Promise<void>;
   stop: () => void;
   clear: () => void;
@@ -48,10 +61,35 @@ export const useAiStore = create<AiState>()((set, get) => ({
   config: loadAiConfig(),
   messages: [],
   sending: false,
+  models: [],
+  modelsFor: '',
+  modelsLoading: false,
 
   saveConfig: (config) => {
-    persistAiConfig(config);
-    set({ config });
+    const next = normalizeAiConfig(config);
+    persistAiConfig(next);
+    const nextBase = normalizeBaseUrl(next.baseUrl);
+    set({
+      config: next,
+      ...(get().modelsFor === nextBase ? {} : { models: [], modelsFor: '' }),
+    });
+  },
+
+  fetchModels: async (input) => {
+    const target = input ?? get().config;
+    if (!target.baseUrl.trim()) return { ok: false, message: '请先填写 Base URL。' };
+    set({ modelsLoading: true });
+    try {
+      const result = await fetchModelList(target);
+      if (result.ok) {
+        set({ models: result.models, modelsFor: normalizeBaseUrl(target.baseUrl) });
+      }
+      return { ok: result.ok, message: result.message };
+    } catch {
+      return { ok: false, message: '获取模型列表失败，请手动填写模型名。' };
+    } finally {
+      set({ modelsLoading: false });
+    }
   },
 
   send: async (text) => {
@@ -85,8 +123,8 @@ export const useAiStore = create<AiState>()((set, get) => ({
 
     const history = get()
       .messages.filter((m) => !m.error && m.content.trim().length > 0)
-      .slice(-10)
-      .map((m) => ({ role: m.role, content: m.content }));
+      .slice(-12)
+      .map((m) => ({ role: m.role, content: m.content, reasoning: m.reasoning }));
 
     const assistantId = uid('aimsg');
     const assistantMessage: ChatMessage = {
@@ -113,7 +151,7 @@ export const useAiStore = create<AiState>()((set, get) => ({
     };
 
     try {
-      const final = await runAgent({
+      const result = await runAgent({
         config: get().config,
         history,
         userText: content,
@@ -127,7 +165,12 @@ export const useAiStore = create<AiState>()((set, get) => ({
         },
         onStatus: (status) => patchAssistant({ status }),
       });
-      patchAssistant({ content: final, pending: false, status: undefined });
+      patchAssistant({
+        content: result.content,
+        reasoning: result.reasoning || undefined,
+        pending: false,
+        status: undefined,
+      });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         patchAssistant({ content: '已停止本回合。', pending: false, status: undefined });

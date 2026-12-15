@@ -1,4 +1,5 @@
 import type { AiConfig } from './config';
+import { normalizeBaseUrl, supportsThinking } from './config';
 
 /** OpenAI Chat Completions 兼容协议的最小类型集合。 */
 
@@ -14,6 +15,7 @@ export interface ApiToolCall {
 export interface ApiMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string | null;
+  reasoning_content?: string;
   tool_calls?: ApiToolCall[];
   tool_call_id?: string;
 }
@@ -32,6 +34,7 @@ export interface ChatResponse {
     message?: {
       role?: string;
       content?: string | null;
+      reasoning_content?: string | null;
       tool_calls?: ApiToolCall[];
     };
   }>;
@@ -48,7 +51,7 @@ export class AiRequestError extends Error {
   }
 }
 
-const endpointOf = (baseUrl: string): string => `${baseUrl.trim().replace(/\/+$/, '')}/chat/completions`;
+const endpointOf = (baseUrl: string): string => `${normalizeBaseUrl(baseUrl)}/chat/completions`;
 
 const errorMessageOf = (status: number, body: string): string => {
   try {
@@ -103,17 +106,89 @@ export function chatCompletion(
   tools: ToolDefinition[],
   signal?: AbortSignal,
 ): Promise<ChatResponse> {
+  const thinkingSupported = supportsThinking(config);
+  const thinkingEnabled = thinkingSupported && config.thinking !== 'disabled';
   return postCompletion(
     config,
     {
       model: config.model.trim(),
       messages,
-      temperature: config.temperature,
+      ...(thinkingSupported ? { thinking: { type: config.thinking } } : {}),
+      ...(thinkingEnabled ? { reasoning_effort: config.reasoningEffort } : {}),
+      // 思考模式下 DeepSeek 不支持 temperature；关闭思考或非思考模型时才发送。
+      ...(thinkingEnabled ? {} : { temperature: config.temperature }),
       max_tokens: config.maxTokens,
       ...(tools.length > 0 ? { tools, tool_choice: 'auto' } : {}),
     },
     signal,
   );
+}
+
+export interface ModelListResult {
+  ok: boolean;
+  models: string[];
+  message: string;
+}
+
+interface ModelListResponse {
+  data?: unknown;
+  models?: unknown;
+  error?: { message?: string };
+}
+
+/** 拉取 OpenAI 兼容的 /models 列表，用于填写 Key 后自动补全模型名。 */
+export async function fetchModelList(config: AiConfig): Promise<ModelListResult> {
+  const baseUrl = normalizeBaseUrl(config.baseUrl);
+  if (!baseUrl) return { ok: false, models: [], message: '请先填写 Base URL。' };
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/models`, {
+      headers: {
+        ...(config.apiKey.trim() ? { Authorization: `Bearer ${config.apiKey.trim()}` } : {}),
+      },
+    });
+  } catch {
+    return {
+      ok: false,
+      models: [],
+      message: '获取模型列表失败：请检查网络、Base URL 或服务端 CORS 设置。',
+    };
+  }
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    return { ok: false, models: [], message: errorMessageOf(response.status, text) };
+  }
+  let parsed: ModelListResponse;
+  try {
+    parsed = (await response.json()) as ModelListResponse;
+  } catch {
+    return { ok: false, models: [], message: '模型列表接口返回的不是 JSON。' };
+  }
+  const rawList = Array.isArray(parsed.data)
+    ? parsed.data
+    : Array.isArray(parsed.models)
+      ? parsed.models
+      : Array.isArray(parsed)
+        ? parsed
+        : [];
+  const models = [
+    ...new Set(
+      rawList
+        .map((item) => {
+          if (typeof item === 'string') return item;
+          if (item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string') {
+            return (item as { id: string }).id;
+          }
+          return null;
+        })
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  return {
+    ok: true,
+    models,
+    message: models.length > 0 ? `已获取 ${models.length} 个模型` : '接口未返回可用模型，请手动填写模型名。',
+  };
 }
 
 export interface ConnectionTestResult {
@@ -141,7 +216,7 @@ export async function testAiConnection(config: AiConfig): Promise<ConnectionTest
         error.status === 401 || error.status === 403
           ? ' 请检查 API Key 是否有效。'
           : error.status === 404
-            ? ' 请检查 Base URL 是否包含正确的版本路径（通常以 /v1 结尾）。'
+            ? ' 请检查 Base URL 是否正确（DeepSeek 为 https://api.deepseek.com）。'
             : '';
       return { ok: false, text: `${error.message}${hint}` };
     }

@@ -30,7 +30,8 @@ import { PalettePanel } from './features/palette/PalettePanel';
 import { Canvas } from './features/editor/Canvas';
 import { InspectorPanel } from './features/inspector/InspectorPanel';
 import { DockPanel } from './features/dock/DockPanel';
-import { AiNetlistDrawer } from './features/ai/AiNetlistDrawer';
+import { AiAssistantDrawer } from './features/ai/AiAssistantDrawer';
+import { AiRunningIndicator } from './features/ai/AiRunningIndicator';
 import { ProjectLibrary } from './features/projects/ProjectLibrary';
 import { ToastHost } from './components/Toast';
 import { ShortcutsModal } from './components/ShortcutsModal';
@@ -374,10 +375,10 @@ export default function App() {
               setProjectOpen(false);
               setAiOpen(true);
             }}
-            title="AI 网表 (Ctrl/Cmd+Shift+A)"
+            title="AI 助手：对话设计、自动布线、仿真验证 (Ctrl/Cmd+Shift+A)"
           >
             <Sparkles className="icon" />
-            AI 网表
+            AI 助手
           </button>
           <button className="icon-btn" onClick={toggleTheme} title={theme === 'light' ? '切换深色主题' : '切换浅色主题'}>
             {theme === 'light' ? <Moon className="icon" /> : <Sun className="icon" />}
@@ -450,7 +451,8 @@ export default function App() {
         </div>
       </footer>
 
-      <AiNetlistDrawer netlist={netlist} checks={checks} />
+      <AiAssistantDrawer netlist={netlist} checks={checks} />
+      <AiRunningIndicator />
       <ProjectLibrary />
       <ShortcutsModal />
       <GuideOverlay />

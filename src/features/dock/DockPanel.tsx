@@ -34,7 +34,7 @@ const TABS: Array<{ id: DockTab; label: string; icon: typeof Activity }> = [
   { id: 'serial', label: '串口终端', icon: Terminal },
   { id: 'firmware', label: '固件', icon: Cpu },
   { id: 'log', label: '仿真日志', icon: ScrollText },
-  { id: 'netlist', label: 'AI 网表', icon: Sparkles },
+  { id: 'netlist', label: 'AI 助手', icon: Sparkles },
 ];
 
 export function DockPanel({ netlist, checks }: DockProps) {
@@ -509,9 +509,9 @@ export function DockPanel({ netlist, checks }: DockProps) {
         {tab === 'netlist' && (
           <div className="terminal">
             <div className="inspect-label">
-              <span>紧凑文本预览</span>
+              <span>网表预览</span>
               <button className="btn btn--primary btn--sm" onClick={() => setAiOpen(true)}>
-                <Sparkles className="icon" /> 打开完整面板
+                <Sparkles className="icon" /> 打开 AI 助手
               </button>
             </div>
             <pre className="ai-preview">{compact.split('\n').slice(0, 26).join('\n')}</pre>

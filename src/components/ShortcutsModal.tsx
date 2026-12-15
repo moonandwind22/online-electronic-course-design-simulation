@@ -18,7 +18,7 @@ const SHORTCUTS: Array<[string, string]> = [
   ['从器件库拖拽', '放到画布指定位置'],
   ['Ctrl / Cmd + Z', '撤销'],
   ['Ctrl / Cmd + Shift + Z', '重做'],
-  ['Ctrl / Cmd + Shift + A', '打开 AI 网表'],
+  ['Ctrl / Cmd + Shift + A', '打开 AI 助手'],
   ['Shift + 点击', '多选器件'],
 ];
 

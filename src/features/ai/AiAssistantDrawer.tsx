@@ -397,6 +397,11 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
             <Cpu className="icon" /> 模型设置
           </button>
           <span className="ai-tab-spacer" />
+          {sending && (
+            <span className="ai-sending-chip">
+              <span className="ai-running-dot" /> AI 运行中
+            </span>
+          )}
         </nav>
 
         {tab === 'chat' && (

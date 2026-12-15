@@ -1628,3 +1628,17 @@ body.is-resizing-rows * {
   .ai-field-row { grid-template-columns: 1fr; }
   .ai-conv-panel { right: -34px; width: min(290px, calc(100vw - 28px)); }
 }
+
+.ai-sending-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--golden-border);
+  border-radius: 999px;
+  background: var(--golden-muted);
+  color: var(--golden-muted-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 8px;
+  white-space: nowrap;
+}

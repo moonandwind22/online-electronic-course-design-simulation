@@ -26,7 +26,7 @@
 - **51 单片机**：自研 MCS-51 内核（完整指令集、SFR、定时器 0/1、两级中断、UART 收发、P0 开漏/P1–P3 准双向口），Intel HEX 解析、烧录进度与 PC 复位；串口终端支持发送文本到 SBUF，固件可通过 RI 中断回显。调试视图显示 PC/A/B/DPTR/PSW、SCON/TMOD/TCON/IE/IP/TH/TL 与 P0–P3 锁存/引脚。
 - **51 外设**：HD44780 LCD1602（8 位/4 位写模式、DDRAM 文本渲染）与 4×4 矩阵键盘（逐行扫描、画布点击按键）；新增定时器中断计数、UART 收发回显、LCD + 矩阵键盘 3 个示例。
 - **STM32 单片机**：接入 `stm32f1-emu` WASM 内核（STM32F103C8T6 @ 72 MHz），动态加载并绑定 PA/PB/PC 全部 GPIO 到数字网络——按 CRL/CRH 方向寄存器区分输入/输出，输出驱动四态网络，外部输入仅注入输入引脚；USART1 收发字节进入串口终端与固件 RX FIFO。支持 Intel HEX 校验烧录、运行/暂停/单步、复位重载固件。调试视图显示 PC/SP/LR/xPSR、R0–R12、指令计数、UART RX 等待数与 PA/PB/PC 输出位图；PC13 闪烁与 UART 回显两个示例可用。
-- **AI 网表**：紧凑文本 / 自然语言 / JSON 三种格式，包含器件、引脚号、网络、仿真快照、检查结果，支持复制与下载。
+- **AI 助手**：可自行配置任意 OpenAI 兼容模型并自动获取模型列表；对话内可切换模型、上下文窗口、思考模式与强度。支持流式思考与回复、Markdown、可折叠操作记录、历史对话、运行浮窗和自动电路截图；布局相关请求会自动截图并交给支持视觉的模型调整器件位置。
 - **固件面板**：Intel HEX 校验、解析→校验→写入→复位四阶段烧录进度；`scripts/make-samples.mjs`、`scripts/asm51.mjs` 与 `scripts/make-stm32-uart.mjs` 生成 `blink51.hex`、`timer51.hex`、`uart51.hex`、`keypad_lcd51.hex`、`blink_stm32.hex` 与 `uart_stm32.hex`。
 - **单元测试**：Vitest 123 个用例，覆盖网络提取、74LS/CMOS 器件模型、优先编码/计数器/移位寄存器、数字计数、NE555 无稳态、555 八音琴、DIP 开关/继电器/常闭按键、舵机 PWM 角度、4 位数码管动态扫描、MCS-51 指令/定时器中断/UART 收发/固件端到端、LCD1602 8/4 位驱动、矩阵键盘、STM32 闪烁/串口启动与回显/HEX 校验、工程存储与 JSON 导入导出、Buck/Boost/Buck-Boost/单相与三相整流/逆变拓扑、变压器/理想开关/LM317、RC 阶跃、共射工作点、运放增益、桥式整流、NE555 多谐振荡、稳压器/稳压管/电池映射、AI 导出、导线路由、资产契约（仿真符号与小封装/大封装引脚锚点）、120 器件 10 kHz 性能基准，以及 brownout / stm32f1-emu 的 Phase 0 Spike。
 
@@ -58,7 +58,7 @@ src/
 │  ├─ analog/        # brownout MNA 适配器
 │  └─ useSimulation.ts
 ├─ store/            # circuit / sim / ui 三个 Zustand store
-├─ features/         # 编辑器、器件库、检查器、底坞、工程库、AI 网表
+├─ features/         # 编辑器、器件库、检查器、底坞、工程库、AI 助手
 ├─ examples/         # 五个仿真域的模板工程
 └─ styles/           # Golden Time 设计令牌 + 应用样式
 ```
@@ -190,12 +190,12 @@ src/
 ## 设计原型完成内容
 
 - **项目工作台**：五个仿真域入口、示例工程、最近工程。
-- **数电工作台**：74LS161 + 74LS47 + 七段数码管示例、器件库、检查器、逻辑分析仪、AI 网表入口。
+- **数电工作台**：74LS161 + 74LS47 + 七段数码管示例、器件库、检查器、逻辑分析仪、AI 助手入口。
 - **模拟电路工作台**：共射放大电路、静态工作点、双通道示波器、探针与测量。
 - **电力电子工作台**：Buck 12V → 5V 示例、MOSFET/二极管/电感/电容功率级、示波器纹波与效率测量。
 - **51 单片机工作台**：STC89C52RC 最小系统、P1 流水灯、HEX 固件面板、SFR 快照、串口终端。
 - **STM32 工作台**：STM32F103C8T6 Blue Pill、PC13 闪烁、固件面板、寄存器视图、USART 终端。
-- **AI 网表**：紧凑文本、自然语言、JSON 三种格式，直接由当前电路、仿真快照与检查结果生成，支持复制与下载。
+- **AI 助手**：支持自配置模型、对话管理、Markdown 回复、折叠操作记录与自动电路截图；内置 16 个画布/仿真/截图工具。网表页保留紧凑文本、自然语言、JSON 三种格式。
 
 所有页面都是静态 HTML/CSS，可直接在浏览器打开；页面使用 CDN 加载 Tailwind CSS 与 Lucide 图标，首次打开需要联网。
 
@@ -332,7 +332,7 @@ node "$TRAE_DESIGN_SKILL/shared-runtime/deterministic-tooling/validate-finish-re
 4. **模拟/电力电子引擎**：用 `brownout` 的 MNA 求解器做适配，接入示波器、万用表与工作点分析。
 5. **51 单片机**：自研 MCS-51 内核（SFR、定时器、UART、中断、准双向口）+ Intel HEX 解析与烧录面板。
 6. **STM32**：用 `stm32f1-emu` 的 WASM 适配 STM32F103C8T6，绑定 GPIO/UART 事件。
-7. **AI 网表**：把当前设计页面的示例文本替换为真实的 `buildAiNetlist(doc, library, snapshot, checks)`，支持复制与下载。
+7. **AI 助手**：配置 OpenAI 兼容接口后，由内置提示词与 `get_circuit` / `place_component` / `connect_pins` / `run_checks` / `sim_control` / `capture_circuit` 等工具驱动真实画布与仿真。
 8. **测试**：Vitest 覆盖网络提取、74LS 器件、51 指令集、模拟 RC/整流/Buck、AI 导出快照。
 
 实现时优先复用当前设计系统的视觉规范：暖奶油底、墨棕文字、橄榄辅助色、橙色信号强调、较大圆角外框与细边框分层。
@@ -344,7 +344,7 @@ node "$TRAE_DESIGN_SKILL/shared-runtime/deterministic-tooling/validate-finish-re
 3. 在画布中查看示例接线；右侧检查器查看参数、引脚、检查结果。
 4. 在数电/模拟/电力电子工作台底部查看逻辑分析仪或示波器。
 5. 在 51/STM32 工作台右侧查看固件面板与寄存器，底部查看串口终端。
-6. 点击顶栏或检查器中的“AI 网表”，切换三种格式并复制示例文本。
+6. 点击顶栏或检查器中的“AI 助手”，在“模型设置”填入接口后即可对话设计；网表页可切换三种格式并复制。
 
 当前数电、模电、电力电子、51 与 STM32 工作台均由真实引擎驱动：数电为事件驱动仿真，模电/电力电子为 brownout MNA，51 为自研内核，STM32 为 `stm32f1-emu` WASM 内核。51/STM32 工作台的底坞“固件”提供烧录进度，运行后再用“串口终端”发送文本即可验证 UART 接收回显；STM32 示例会先打印启动信息，再回显终端输入。
 

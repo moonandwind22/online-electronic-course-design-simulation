@@ -1,4 +1,4 @@
-import type { CheckIssue, CircuitDoc, Component, NetlistResult, PinRef, Rotation } from '../../model/types';
+import type { CheckIssue, CircuitDoc, Component, PinRef, Rotation } from '../../model/types';
 import type { PartDef, PinDef } from '../../parts/types';
 import type { PinWorld } from '../../lib/geometry';
 import type { ToolDefinition } from './client';

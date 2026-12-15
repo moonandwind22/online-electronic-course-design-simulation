@@ -133,7 +133,7 @@ export function runChecks(
   if (doc.wires.length === 0) {
     push('info', '画布还是空的', '从左侧拖入或点击器件，再点击引脚开始连线。');
   } else if (!issues.some((i) => i.level === 'error')) {
-    push('pass', '电源与地检查通过', '未发现电源短路，网络命名稳定，可导出 AI 网表。');
+    push('pass', '电源与地检查通过', '未发现电源短路，网络命名稳定，可交给 AI 助手继续检查。');
   }
 
   return issues;

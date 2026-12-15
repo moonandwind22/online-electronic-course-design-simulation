@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { CircuitDoc, Component, Domain, PinRef, Point, Wire } from '../model/types';
+import type { CircuitDoc, Component, Domain, PinRef, Point, Rotation, Wire } from '../model/types';
 import { getPart } from '../parts/registry';
 import { uid } from '../lib/id';
 import {
@@ -35,6 +35,13 @@ export interface TextSelection {
   kind: 'label' | 'value';
 }
 
+export interface AddComponentOptions {
+  label?: string;
+  rot?: Rotation;
+  mirror?: boolean;
+  params?: Record<string, number | string>;
+}
+
 interface CircuitState {
   doc: CircuitDoc;
   selection: Selection;
@@ -52,7 +59,7 @@ interface CircuitState {
   deleteProject: (id: string) => void;
   importProject: (text: string) => { ok: boolean; error?: string; id?: string; name?: string };
   exportProject: () => string;
-  addComponent: (type: string, x: number, y: number) => string | null;
+  addComponent: (type: string, x: number, y: number, options?: AddComponentOptions) => string | null;
   updateComponent: (id: string, patch: Partial<CircuitDoc['components'][number]>) => void;
   setParam: (id: string, key: string, value: number | string) => void;
   renameComponent: (id: string, label: string) => void;
@@ -204,23 +211,26 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
 
   exportProject: () => exportDocJson(get().doc),
 
-  addComponent: (type, x, y) => {
+  addComponent: (type, x, y, options) => {
     const part = getPart(type);
     if (!part) return null;
     const { doc } = get();
     let index = 1;
     const labels = new Set(doc.components.map((c) => c.label));
-    while (labels.has(`${part.prefix}${index}`)) index += 1;
+    const customLabel = options?.label?.trim();
+    if (!customLabel) {
+      while (labels.has(`${part.prefix}${index}`)) index += 1;
+    }
     const id = uid('cmp');
     const component = {
       id,
       type,
       x,
       y,
-      rot: 0 as const,
-      mirror: false,
-      label: `${part.prefix}${index}`,
-      params: { ...part.defaults },
+      rot: options?.rot ?? (0 as Rotation),
+      mirror: options?.mirror ?? false,
+      label: customLabel || `${part.prefix}${index}`,
+      params: { ...part.defaults, ...(options?.params ?? {}) },
     };
     const next = {
       ...doc,

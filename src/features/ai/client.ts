@@ -41,6 +41,41 @@ export interface ChatResponse {
   error?: { message?: string };
 }
 
+interface StreamToolCallDelta {
+  index?: number;
+  id?: string;
+  type?: string;
+  function?: {
+    name?: string;
+    arguments?: string;
+  };
+}
+
+interface StreamDelta {
+  content?: string | null;
+  reasoning_content?: string | null;
+  reasoning?: string | null;
+  tool_calls?: StreamToolCallDelta[];
+}
+
+interface StreamChunk {
+  choices?: Array<{
+    delta?: StreamDelta;
+    message?: {
+      role?: string;
+      content?: string | null;
+      reasoning_content?: string | null;
+      tool_calls?: ApiToolCall[];
+    };
+  }>;
+  error?: { message?: string };
+}
+
+export interface StreamHandlers {
+  onContent?: (delta: string) => void;
+  onReasoning?: (delta: string) => void;
+}
+
 export class AiRequestError extends Error {
   status: number;
 
@@ -100,28 +135,184 @@ async function postCompletion(
   }
 }
 
+const buildChatBody = (
+  config: AiConfig,
+  messages: ApiMessage[],
+  tools: ToolDefinition[],
+  stream: boolean,
+): Record<string, unknown> => {
+  const thinkingSupported = supportsThinking(config);
+  const thinkingEnabled = thinkingSupported && config.thinking !== 'disabled';
+  return {
+    model: config.model.trim(),
+    messages,
+    ...(thinkingSupported ? { thinking: { type: config.thinking } } : {}),
+    ...(thinkingEnabled ? { reasoning_effort: config.reasoningEffort } : {}),
+    // 思考模式下 DeepSeek 不支持 temperature；关闭思考或非思考模型时才发送。
+    ...(thinkingEnabled ? {} : { temperature: config.temperature }),
+    max_tokens: config.maxTokens,
+    ...(tools.length > 0 ? { tools, tool_choice: 'auto' } : {}),
+    ...(stream ? { stream: true } : {}),
+  };
+};
+
 export function chatCompletion(
   config: AiConfig,
   messages: ApiMessage[],
   tools: ToolDefinition[],
   signal?: AbortSignal,
 ): Promise<ChatResponse> {
-  const thinkingSupported = supportsThinking(config);
-  const thinkingEnabled = thinkingSupported && config.thinking !== 'disabled';
-  return postCompletion(
-    config,
-    {
-      model: config.model.trim(),
-      messages,
-      ...(thinkingSupported ? { thinking: { type: config.thinking } } : {}),
-      ...(thinkingEnabled ? { reasoning_effort: config.reasoningEffort } : {}),
-      // 思考模式下 DeepSeek 不支持 temperature；关闭思考或非思考模型时才发送。
-      ...(thinkingEnabled ? {} : { temperature: config.temperature }),
-      max_tokens: config.maxTokens,
-      ...(tools.length > 0 ? { tools, tool_choice: 'auto' } : {}),
-    },
-    signal,
-  );
+  return postCompletion(config, buildChatBody(config, messages, tools, false), signal);
+}
+
+/**
+ * 流式对话：逐块回调思考过程与正文，最终返回聚合后的 assistant 消息。
+ * 若服务端忽略 stream 直接返回 JSON，也会自动按非流式响应处理。
+ */
+export async function chatCompletionStream(
+  config: AiConfig,
+  messages: ApiMessage[],
+  tools: ToolDefinition[],
+  signal: AbortSignal | undefined,
+  handlers: StreamHandlers,
+): Promise<ChatResponse> {
+  const baseUrl = config.baseUrl.trim();
+  if (!baseUrl) throw new AiRequestError('尚未配置 AI 接口地址');
+  let response: Response;
+  try {
+    response = await fetch(endpointOf(baseUrl), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(config.apiKey.trim() ? { Authorization: `Bearer ${config.apiKey.trim()}` } : {}),
+      },
+      body: JSON.stringify(buildChatBody(config, messages, tools, true)),
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new AiRequestError(
+      '网络请求失败：请检查 Base URL、网络连接，或服务端是否允许浏览器跨域（CORS）。',
+    );
+  }
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new AiRequestError(errorMessageOf(response.status, text), response.status);
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    const parsed = (await response.json()) as ChatResponse;
+    const message = parsed.choices?.[0]?.message;
+    if (message?.reasoning_content) handlers.onReasoning?.(message.reasoning_content);
+    if (message?.content) handlers.onContent?.(message.content);
+    return parsed;
+  }
+  if (!contentType.includes('text/event-stream')) {
+    const text = await response.text().catch(() => '');
+    throw new AiRequestError(
+      `接口返回了非流式内容${text ? `：${text.slice(0, 160)}` : '，请确认服务支持流式输出。'}`,
+    );
+  }
+  if (!response.body) throw new AiRequestError('流式响应没有内容。');
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let content = '';
+  let reasoning = '';
+  const toolCalls: ApiToolCall[] = [];
+  let errorText = '';
+
+  const handleLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith(':') || !trimmed.startsWith('data:')) return;
+    const data = trimmed.slice(5).trim();
+    if (!data || data === '[DONE]') return;
+    let chunk: StreamChunk;
+    try {
+      chunk = JSON.parse(data) as StreamChunk;
+    } catch {
+      return;
+    }
+    if (chunk.error?.message) {
+      errorText = chunk.error.message;
+      return;
+    }
+    const choice = chunk.choices?.[0];
+    if (!choice) return;
+    const delta = choice.delta;
+    if (delta) {
+      const reasoningDelta = delta.reasoning_content ?? delta.reasoning;
+      if (reasoningDelta) {
+        reasoning += reasoningDelta;
+        handlers.onReasoning?.(reasoningDelta);
+      }
+      if (delta.content) {
+        content += delta.content;
+        handlers.onContent?.(delta.content);
+      }
+      if (delta.tool_calls) {
+        delta.tool_calls.forEach((part, position) => {
+          const index = typeof part.index === 'number' ? part.index : position;
+          const target =
+            toolCalls[index] ??
+            { id: '', type: 'function' as const, function: { name: '', arguments: '' } };
+          if (part.id) target.id = part.id;
+          if (part.function?.name) target.function.name = part.function.name;
+          if (part.function?.arguments) target.function.arguments += part.function.arguments;
+          toolCalls[index] = target;
+        });
+      }
+    }
+    // 少数兼容服务会在流里直接给完整 message。
+    if (choice.message) {
+      if (!content && choice.message.content) {
+        content = choice.message.content;
+        handlers.onContent?.(content);
+      }
+      if (!reasoning && choice.message.reasoning_content) {
+        reasoning = choice.message.reasoning_content;
+        handlers.onReasoning?.(reasoning);
+      }
+      if (toolCalls.length === 0 && choice.message.tool_calls) {
+        toolCalls.push(...choice.message.tool_calls);
+      }
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let newline = buffer.indexOf('\n');
+    while (newline >= 0) {
+      handleLine(buffer.slice(0, newline));
+      buffer = buffer.slice(newline + 1);
+      newline = buffer.indexOf('\n');
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) handleLine(buffer);
+  if (errorText) throw new AiRequestError(errorText);
+
+  const usableCalls = toolCalls
+    .filter((call): call is ApiToolCall => Boolean(call && call.function.name))
+    .map((call, index) => ({ ...call, id: call.id || `call_${index + 1}` }));
+
+  return {
+    choices: [
+      {
+        message: {
+          role: 'assistant',
+          content,
+          reasoning_content: reasoning,
+          ...(usableCalls.length > 0 ? { tool_calls: usableCalls } : {}),
+        },
+      },
+    ],
+  };
 }
 
 export interface ModelListResult {

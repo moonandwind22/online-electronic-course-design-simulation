@@ -1,7 +1,7 @@
 import type { AiConfig } from './config';
 import { supportsThinking } from './config';
 import type { ApiMessage } from './client';
-import { chatCompletion } from './client';
+import { chatCompletionStream } from './client';
 import { AI_TOOLS, AI_TOOL_LABELS, executeAiTool } from './tools';
 import { buildSystemPrompt } from './prompt';
 import { buildNetlist } from '../../lib/netlist';
@@ -25,6 +25,7 @@ export interface AgentHistoryMessage {
 export interface RunAgentResult {
   content: string;
   reasoning: string;
+  canContinue?: boolean;
 }
 
 export interface RunAgentOptions {
@@ -34,10 +35,12 @@ export interface RunAgentOptions {
   signal: AbortSignal;
   onToolRun: (run: AgentToolRun) => void;
   onStatus?: (status: string) => void;
+  onDelta?: (state: { content: string; reasoning: string }) => void;
 }
 
-const MAX_TOOL_ROUNDS = 24;
-const MAX_TOOL_CALLS = 80;
+const MAX_TOOL_ROUNDS = 48;
+const MAX_TOOL_CALLS = 200;
+const MAX_REPEATED_ROUNDS = 3;
 
 const historyLimitFor = (contextTokens: number): number => {
   if (contextTokens >= 1048576) return 30;
@@ -103,22 +106,63 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   ];
 
   let totalCalls = 0;
+  const reasoningParts: string[] = [];
+  let lastSignature = '';
+  let repeatedRounds = 0;
+
+  const combinedReasoning = (live: string): string =>
+    [...reasoningParts, live].filter((part) => part.trim()).join('\n\n');
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
     if (options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
     if (totalCalls >= MAX_TOOL_CALLS) break;
-    const response = await chatCompletion(options.config, messages, AI_TOOLS, options.signal);
+
+    let liveContent = '';
+    let liveReasoning = '';
+    options.onDelta?.({ content: '', reasoning: combinedReasoning('') });
+    const response = await chatCompletionStream(options.config, messages, AI_TOOLS, options.signal, {
+      onContent: (delta) => {
+        liveContent += delta;
+        options.onDelta?.({ content: liveContent, reasoning: combinedReasoning(liveReasoning) });
+      },
+      onReasoning: (delta) => {
+        liveReasoning += delta;
+        options.onDelta?.({ content: liveContent, reasoning: combinedReasoning(liveReasoning) });
+      },
+    });
     const message = response.choices?.[0]?.message;
     if (!message) throw new Error('模型没有返回消息，请检查模型名与服务端响应格式。');
-    const reasoning = message.reasoning_content ?? '';
+    const reasoning = (message.reasoning_content ?? liveReasoning).trim();
+    if (reasoning) reasoningParts.push(reasoning);
+    const roundContent = message.content ?? liveContent;
 
     const toolCalls = message.tool_calls ?? [];
     if (toolCalls.length === 0) {
-      const content = (message.content ?? '').trim();
       return {
-        content: content || '（模型没有返回文本内容。可尝试换用支持函数调用的模型。）',
-        reasoning,
+        content: roundContent.trim() || '（模型没有返回文本内容。可尝试换用支持函数调用的模型。）',
+        reasoning: reasoningParts.join('\n\n'),
       };
+    }
+
+    const signature = JSON.stringify(
+      toolCalls
+        .filter((call) => call.function.name !== 'sim_wait' && call.function.name !== 'sim_read')
+        .map((call) => [call.function.name, call.function.arguments]),
+    );
+    if (signature !== '[]') {
+      if (signature === lastSignature) repeatedRounds += 1;
+      else {
+        lastSignature = signature;
+        repeatedRounds = 1;
+      }
+      if (repeatedRounds >= MAX_REPEATED_ROUNDS) {
+        return {
+          content:
+            '检测到 AI 连续重复调用相同工具，已暂停以避免死循环。当前进度已保留，可点击「继续执行」或补充说明后继续。',
+          reasoning: reasoningParts.join('\n\n'),
+          canContinue: true,
+        };
+      }
     }
 
     messages.push({
@@ -161,7 +205,8 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   }
 
   return {
-    content: '工具调用轮次已达上限，已暂停执行。请查看上方记录，或继续发消息让我接着完成。',
-    reasoning: '',
+    content: `AI 本轮工具调用达到上限（${MAX_TOOL_ROUNDS} 轮 / ${MAX_TOOL_CALLS} 次），已保留当前进度。点击「继续执行」或发送「继续」即可接着完成。`,
+    reasoning: reasoningParts.join('\n\n'),
+    canContinue: true,
   };
 }

@@ -31,6 +31,7 @@ import { Canvas } from './features/editor/Canvas';
 import { InspectorPanel } from './features/inspector/InspectorPanel';
 import { DockPanel } from './features/dock/DockPanel';
 import { AiAssistantDrawer } from './features/ai/AiAssistantDrawer';
+import { AiRunningIndicator } from './features/ai/AiRunningIndicator';
 import { ProjectLibrary } from './features/projects/ProjectLibrary';
 import { ToastHost } from './components/Toast';
 import { ShortcutsModal } from './components/ShortcutsModal';
@@ -451,6 +452,7 @@ export default function App() {
       </footer>
 
       <AiAssistantDrawer netlist={netlist} checks={checks} />
+      <AiRunningIndicator />
       <ProjectLibrary />
       <ShortcutsModal />
       <GuideOverlay />

@@ -22,6 +22,7 @@ import { useAiStore } from '../../store/useAiStore';
 import { getPart } from '../../parts/registry';
 import { domainMeta } from '../../model/domains';
 import { buildAiNetlistText } from './formats';
+import { ModelPicker } from './ModelPicker';
 import { DEFAULT_AI_CONFIG, PROVIDER_PRESETS, REASONING_EFFORTS, TEMPERATURE_PRESETS, CONTEXT_PRESETS, contextWindowLabel, isAiConfigured, modelSuggestions, normalizeBaseUrl, supportsThinking, type AiConfig } from './config';
 import { testAiConnection, type ConnectionTestResult } from './client';
 
@@ -59,6 +60,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   const models = useAiStore((s) => s.models);
   const modelsFor = useAiStore((s) => s.modelsFor);
   const modelsLoading = useAiStore((s) => s.modelsLoading);
+  const modelsMessage = useAiStore((s) => s.modelsMessage);
   const fetchModels = useAiStore((s) => s.fetchModels);
 
   const running = useSimStore((s) => s.running);
@@ -76,7 +78,6 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
-  const [modelStatus, setModelStatus] = useState('');
   const closeRef = useRef<HTMLButtonElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -147,7 +148,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
     const timer = window.setTimeout(() => {
       if (autoFetchRef.current === signature) return;
       autoFetchRef.current = signature;
-      void fetchModels(draft).then((result) => setModelStatus(result.message));
+      void fetchModels(draft);
     }, 900);
     return () => window.clearTimeout(timer);
     // 只在 Key 或 Base URL 变化时自动拉取一次模型列表。
@@ -254,7 +255,6 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
         : { ...prev, provider: id },
     );
     autoFetchRef.current = '';
-    setModelStatus('');
     setTestResult(null);
   };
 
@@ -269,8 +269,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
 
   const fetchDraftModels = async () => {
     autoFetchRef.current = `${normalizeBaseUrl(draft.baseUrl)}|${draft.apiKey.trim()}`;
-    const result = await fetchModels(draft);
-    setModelStatus(result.message);
+    await fetchModels(draft);
   };
 
   const temperaturePreset =
@@ -334,18 +333,16 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
         {tab === 'chat' && (
           <div className="ai-chatbar">
             <span className="ai-chatbar-label">模型</span>
-            <select
+            <ModelPicker
+              compact
               value={config.model}
-              onChange={(e) => patchSavedConfig({ model: e.target.value })}
-              title="在对话中切换模型"
-            >
-              {!config.model && <option value="">未配置模型</option>}
-              {modelOptions.map((model) => (
-                <option key={model} value={model}>
-                  {model}
-                </option>
-              ))}
-            </select>
+              options={modelOptions}
+              onChange={(model) => patchSavedConfig({ model })}
+              onRefresh={() => void refreshChatModels()}
+              refreshing={modelsLoading}
+              status={modelsMessage}
+              placeholder="选择模型"
+            />
             <span className="ai-chatbar-label">上下文</span>
             <select
               value={config.contextTokens}
@@ -395,15 +392,6 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 )}
               </>
             )}
-            <span className="ai-chatbar-spacer" />
-            <button
-              className="icon-btn ai-chatbar-btn"
-              title="刷新模型列表"
-              onClick={() => void refreshChatModels()}
-              disabled={modelsLoading}
-            >
-              <RotateCw className={`icon ${modelsLoading ? 'ai-spin' : ''}`} />
-            </button>
           </div>
         )}
 
@@ -444,14 +432,21 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                       {message.pending && <RotateCw className="icon ai-spin" />}
                       {message.status && !message.pending ? ` · ${message.status}` : ''}
                     </div>
-                    {message.role === 'assistant' && message.reasoning && (
-                      <details className="ai-reasoning">
-                        <summary>思考过程</summary>
-                        <div className="ai-reasoning-body">{message.reasoning}</div>
+                    {message.role === 'assistant' && (message.reasoning || message.pending) && (
+                      <details className="ai-reasoning" open={message.pending}>
+                        <summary>思考过程{message.pending ? ' · 进行中…' : ''}</summary>
+                        <div className="ai-reasoning-body">
+                          {message.reasoning || '等待模型输出思考内容…'}
+                        </div>
                       </details>
                     )}
                     {(message.content || message.pending) && (
                       <div className="ai-bubble">{message.content || '正在思考并调用工具…'}</div>
+                    )}
+                    {message.role === 'assistant' && message.canContinue && !sending && (
+                      <button className="btn btn--ghost btn--sm ai-continue" onClick={() => submit('继续')}>
+                        <Send className="icon" /> 继续执行
+                      </button>
                     )}
                     {message.toolRuns?.map((run, index) => (
                       <div
@@ -595,15 +590,16 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
               </div>
 
               <div className="ai-field">
-                <label htmlFor="ai-model">模型名</label>
-                <div className="ai-key-row">
-                  <input
-                    id="ai-model"
+                <label>模型名</label>
+                <div className="ai-model-row">
+                  <ModelPicker
                     value={draft.model}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, model: e.target.value }))}
-                    placeholder="deepseek-flash"
-                    spellCheck={false}
-                    list="ai-model-options"
+                    options={draftModelOptions}
+                    onChange={(model) => setDraft((prev) => ({ ...prev, model }))}
+                    onRefresh={() => void fetchDraftModels()}
+                    refreshing={modelsLoading}
+                    status={modelsMessage}
+                    placeholder="选择或输入模型"
                   />
                   <button
                     className="btn btn--ghost btn--sm"
@@ -611,16 +607,11 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                     disabled={modelsLoading}
                   >
                     <RotateCw className={`icon ${modelsLoading ? 'ai-spin' : ''}`} />
-                    {modelsLoading ? '获取中' : '获取模型'}
+                    {modelsLoading ? '获取中' : '获取'}
                   </button>
                 </div>
-                <datalist id="ai-model-options">
-                  {draftModelOptions.map((model) => (
-                    <option key={model} value={model} />
-                  ))}
-                </datalist>
                 <span className="ai-field-hint">
-                  {modelStatus || '模型需支持函数调用（Function Calling / Tools）；也可手动输入。'}
+                  {modelsMessage || '模型需支持函数调用（Function Calling / Tools）；打开列表可搜索或手动输入。'}
                 </span>
               </div>
 
@@ -756,7 +747,6 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                   onClick={() => {
                     setDraft({ ...DEFAULT_AI_CONFIG });
                     autoFetchRef.current = '';
-                    setModelStatus('');
                     setTestResult(null);
                   }}
                 >

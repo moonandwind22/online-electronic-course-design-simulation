@@ -945,8 +945,8 @@ function renderBody(
     case 'board':
       return (
         <>
-          <rect x={0} y={4} width={part.width} height={part.height - 8} rx={14} className="board-body" />
-          <rect x={0} y={4} width={part.width} height={40} rx={14} className="board-head" />
+          <rect x={14} y={10} width={part.width - 28} height={part.height - 20} rx={14} className="board-body" />
+          <rect x={14} y={10} width={part.width - 28} height={40} rx={14} className="board-head" />
           <text className="board-title" x={part.width / 2} y={34} textAnchor="middle">
             {part.name}
           </text>

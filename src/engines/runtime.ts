@@ -54,6 +54,24 @@ export function hasActiveMcu(): boolean {
   return Boolean(active?.primaryMcuId());
 }
 
+export interface ActiveMcuStatus {
+  present: boolean;
+  kind: 'mcs51' | 'stm32' | null;
+  ready: boolean;
+  rxPending: number;
+}
+
+/** 当前活动 MCU 内核状态：供 AI 串口/固件工具判断是否就绪与待读字节数。 */
+export function activeMcuStatus(): ActiveMcuStatus {
+  if (!active || !active.primaryMcuId()) return { present: false, kind: null, ready: false, rxPending: 0 };
+  const stm32 = active.stm32Snapshot();
+  if (stm32) {
+    return { present: true, kind: 'stm32', ready: stm32.ready, rxPending: stm32.uartRxPending ?? 0 };
+  }
+  const mcu = active.mcuSnapshot();
+  return { present: Boolean(mcu), kind: 'mcs51', ready: Boolean(mcu), rxPending: mcu?.state.rxPending ?? 0 };
+}
+
 /** 终端输入 → 第一个 51 内核的接收 FIFO（逐字节）。 */
 export function sendSerialToMcu(text: string): boolean {
   if (!active) return false;

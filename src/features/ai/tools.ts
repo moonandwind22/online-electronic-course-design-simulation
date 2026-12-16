@@ -10,7 +10,22 @@ import { controlStateKey } from '../../lib/controlKeys';
 import { domainMeta } from '../../model/domains';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore } from '../../store/useSimStore';
+import { useUiStore } from '../../store/useUiStore';
 import { describeComponentState } from './formats';
+import { assemble51 } from '../mcu/asm51';
+import { assemble32 } from '../mcu/asm32';
+import { toIntelHex } from '../mcu/hexWriter';
+import { parseIntelHex } from '../../engines/mcs51/hex';
+import { validateStm32Hex } from '../../engines/stm32/hex';
+import { activeMcuStatus, sendSerialToMcu } from '../../engines/runtime';
+import {
+  BLINK51_HEX,
+  BLINK_STM32_HEX,
+  KEYPAD_LCD51_HEX,
+  TIMER51_HEX,
+  UART51_HEX,
+  UART_STM32_HEX,
+} from '../../examples/firmware';
 
 export interface ToolOutcome {
   ok: boolean;
@@ -35,6 +50,12 @@ export const AI_TOOL_LABELS: Record<string, string> = {
   sim_read: '读取仿真',
   sim_wait: '等待仿真',
   capture_circuit: '截取电路图',
+  compile_firmware: '生成并烧录固件',
+  flash_firmware: '烧录固件',
+  serial_control: '串口面板控制',
+  serial_send: '串口发送',
+  serial_read: '读取串口',
+  serial_test: '串口测试',
 };
 
 const ok = (text: string, image?: string): ToolOutcome => ({ ok: true, text, image });
@@ -403,6 +424,315 @@ const captureCircuit = async (): Promise<ToolOutcome> => {
   }
 };
 
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+type McuTarget = 'mcs51' | 'stm32';
+
+const SAMPLE_FIRMWARES: Record<McuTarget, Record<string, { hex: string; label: string }>> = {
+  mcs51: {
+    'blink51.hex': { hex: BLINK51_HEX, label: 'P1.0 流水灯' },
+    'timer51.hex': { hex: TIMER51_HEX, label: '定时器中断计数' },
+    'uart51.hex': { hex: UART51_HEX, label: 'UART 收发回显' },
+    'keypad_lcd51.hex': { hex: KEYPAD_LCD51_HEX, label: 'LCD1602 + 矩阵键盘' },
+  },
+  stm32: {
+    'blink_stm32.hex': { hex: BLINK_STM32_HEX, label: 'PC13 LED 闪烁' },
+    'uart_stm32.hex': { hex: UART_STM32_HEX, label: 'USART1 收发回显' },
+  },
+};
+
+let lastCompiled: { target: McuTarget; name: string; hex: string } | null = null;
+
+const mcuDomainOf = (): McuTarget | null => {
+  const domain = useCircuitStore.getState().doc.domain;
+  return domain === 'mcs51' || domain === 'stm32' ? domain : null;
+};
+
+const formatHexAddress = (value: number): string => `0x${value.toString(16).toUpperCase()}`;
+
+const validateFirmwareHex = (target: McuTarget, hex: string) =>
+  target === 'stm32' ? validateStm32Hex(hex) : parseIntelHex(hex);
+
+const flashFirmwareHex = (target: McuTarget, name: string, hex: string): ToolOutcome => {
+  const info = validateFirmwareHex(target, hex);
+  if (info.errors.length > 0) return fail(`HEX 校验失败：${info.errors.slice(0, 4).join('；')}`);
+  let crc = 0;
+  for (let i = 0; i < hex.length; i += 1) crc = (crc + hex.charCodeAt(i)) >>> 0;
+  useSimStore.getState().reset();
+  useCircuitStore.getState().setFirmware({ name, hex, size: info.size, crc32: crc });
+  useSimStore.getState().logLine(`AI 烧录固件：${name}（${info.size} B）`, 'ok');
+  return ok(
+    `已烧录 ${name}（${target === 'stm32' ? 'STM32' : '51'}）：${info.size} B，地址 ${formatHexAddress(info.minAddress)}–${formatHexAddress(info.maxAddress)}，校验和 0x${crc.toString(16).toUpperCase()}；仿真已复位，MCU 已加载新固件。`,
+  );
+};
+
+const compileFirmwareTool = (args: Record<string, unknown>): ToolOutcome => {
+  const doc = useCircuitStore.getState().doc;
+  const targetRaw = str(args.target).trim().toLowerCase();
+  const target = (targetRaw || doc.domain) as McuTarget;
+  if (target !== 'mcs51' && target !== 'stm32') {
+    return fail('target 只能是 mcs51 或 stm32，且当前工程需处于 51 / STM32 工作台。');
+  }
+  if (doc.domain !== target) {
+    return fail(`当前工程域是 ${domainMeta(doc.domain).label}（${doc.domain}），请先切换到 ${target === 'stm32' ? 'STM32' : '51'} 工作台域，再生成该固件。`);
+  }
+  const source = str(args.source);
+  if (!source.trim()) return fail('缺少汇编源码 source。');
+  const name = str(args.name).trim() || (target === 'stm32' ? 'ai_firmware32.hex' : 'ai_firmware51.hex');
+  const flash = args.flash === undefined ? true : bool(args.flash);
+  if (flash === null) return fail('flash 必须是布尔值。');
+
+  let hex = '';
+  let literalCount = 0;
+  try {
+    if (target === 'mcs51') {
+      const assembled = assemble51(source);
+      if (assembled.image.length === 0) return fail('汇编结果为空，请检查源码是否只包含注释。');
+      if (assembled.image.length > 0x10000) return fail(`51 代码 ${assembled.image.length} B 超过 64 KB 代码空间。`);
+      hex = toIntelHex(0, assembled.image);
+    } else {
+      const assembled = assemble32(source);
+      literalCount = assembled.literals;
+      hex = toIntelHex(assembled.baseAddress, assembled.image);
+    }
+  } catch (error) {
+    return fail(`汇编失败：${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  const info = validateFirmwareHex(target, hex);
+  if (info.errors.length > 0) return fail(`HEX 校验失败：${info.errors.slice(0, 4).join('；')}`);
+  lastCompiled = { target, name, hex };
+  const summary = `已汇编 ${target === 'stm32' ? 'STM32（Thumb-1）' : '8051'} 源码 → ${name}：${info.size} B，地址 ${formatHexAddress(info.minAddress)}–${formatHexAddress(info.maxAddress)}，HEX 校验通过${literalCount > 0 ? `（文字池 ${literalCount} 项）` : ''}。`;
+  if (!flash) {
+    return ok(`${summary}\n尚未烧录；可调用 flash_firmware（不传参数即烧录本次编译结果）写入芯片。`);
+  }
+  const flashed = flashFirmwareHex(target, name, hex);
+  if (!flashed.ok) return flashed;
+  return ok(`${summary}\n${flashed.text}\n可用 sim_control(start) / serial_test 运行并测试固件。`);
+};
+
+const flashFirmwareTool = (args: Record<string, unknown>): ToolOutcome => {
+  const target = mcuDomainOf();
+  if (!target) return fail('当前工程不是 51 或 STM32 工作台域，无法烧录固件。');
+  const explicitHex = str(args.hex).trim();
+  const sampleRaw = str(args.sample).trim().toLowerCase();
+  const nameArg = str(args.name).trim();
+  if (explicitHex) {
+    if (!explicitHex.startsWith(':')) return fail('hex 必须是 Intel HEX 文本（每行以 : 开头）。');
+    return flashFirmwareHex(target, nameArg || 'ai_firmware.hex', explicitHex.endsWith('\n') ? explicitHex : `${explicitHex}\n`);
+  }
+  if (sampleRaw) {
+    const key = sampleRaw.endsWith('.hex') ? sampleRaw : `${sampleRaw}.hex`;
+    const sample = SAMPLE_FIRMWARES[target][key];
+    if (!sample) {
+      return fail(`找不到示例固件「${sampleRaw}」。可用：${Object.keys(SAMPLE_FIRMWARES[target]).join('、')}；也可用 compile_firmware 生成。`);
+    }
+    return flashFirmwareHex(target, key, sample.hex);
+  }
+  if (lastCompiled && lastCompiled.target === target) {
+    return flashFirmwareHex(target, nameArg || lastCompiled.name, lastCompiled.hex);
+  }
+  return fail(`未提供 hex / sample，也没有最近编译的 ${target} 固件。请先调用 compile_firmware，或传 sample（${Object.keys(SAMPLE_FIRMWARES[target]).join('、')}）。`);
+};
+
+const encodeSerialPayload = (
+  data: string,
+  encoding: string,
+  lineEnding: string,
+): { bytes: number[] } | { error: string } => {
+  if (!['text', 'hex'].includes(encoding)) return { error: 'encoding 只能是 text 或 hex。' };
+  if (!['none', 'lf', 'crlf'].includes(lineEnding)) return { error: 'line_ending 只能是 none / lf / crlf。' };
+  const bytes: number[] = [];
+  if (encoding === 'hex') {
+    const clean = data.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, '');
+    if (clean.length === 0) return { error: 'hex 数据为空。' };
+    if (clean.length % 2 !== 0) return { error: 'hex 数据长度必须为偶数个十六进制字符。' };
+    for (let i = 0; i < clean.length; i += 2) bytes.push(Number.parseInt(clean.slice(i, i + 2), 16));
+  } else {
+    for (let i = 0; i < data.length; i += 1) bytes.push(data.charCodeAt(i) & 0xff);
+  }
+  if (lineEnding === 'lf') bytes.push(10);
+  else if (lineEnding === 'crlf') bytes.push(13, 10);
+  return { bytes };
+};
+
+const waitForMcuReady = async (timeoutMs: number) => {
+  const deadline = Date.now() + timeoutMs;
+  let status = activeMcuStatus();
+  while (Date.now() < deadline && status.present && !status.ready) {
+    await sleep(100);
+    status = activeMcuStatus();
+  }
+  return activeMcuStatus();
+};
+
+const previewBytes = (bytes: number[]): string => {
+  const text = bytes.map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : `.`)).join('');
+  return text.length > 24 ? `${text.slice(0, 24)}…` : text;
+};
+
+const serialStatusText = (): string => {
+  const doc = useCircuitStore.getState().doc;
+  const sim = useSimStore.getState();
+  const status = activeMcuStatus();
+  if (!status.present) {
+    return `工程域：${domainMeta(doc.domain).label}（${doc.domain}）；当前没有可用的 51 / STM32 内核（请确认画布上放置了 MCU51 或 STM32，并处于 51 / STM32 工作台）。`;
+  }
+  return [
+    `工程域：${domainMeta(doc.domain).label}（${doc.domain}）`,
+    `内核：${status.kind === 'stm32' ? 'STM32F103 WASM' : 'MCS-51'} · ${status.ready ? '就绪' : '加载中'}`,
+    `串口：${status.kind === 'stm32' ? 'USART1' : 'UART'} · 9600 8N1 · 接收缓存 ${sim.serial.length} 字符 · RX 待读 ${status.rxPending} B`,
+    `固件：${doc.firmware ? `${doc.firmware.name}（${doc.firmware.size} B）` : '未烧录（需先 compile_firmware 或 flash_firmware）'}`,
+    `仿真：${sim.running ? 'RUNNING' : 'PAUSED'} · t=${sim.time.toFixed(3)}s · 事件=${sim.events}`,
+  ].join('\n');
+};
+
+const serialControlTool = async (args: Record<string, unknown>): Promise<ToolOutcome> => {
+  const action = str(args.action).trim().toLowerCase() || 'status';
+  const sim = useSimStore.getState();
+  if (action === 'open') {
+    const ui = useUiStore.getState();
+    ui.setDockTab('serial');
+    ui.togglePanel('dock', false);
+    return ok(`已打开底坞「串口终端」面板（9600 8N1）。\n${serialStatusText()}`);
+  }
+  if (action === 'clear') {
+    sim.clearSerial();
+    return ok('已清空串口接收缓存。');
+  }
+  if (action === 'reset') {
+    sim.reset();
+    useSimStore.getState().logLine('AI 复位仿真（串口缓存已清空）', 'info');
+    return ok('已复位仿真并清空串口缓存，MCU 回到固件入口。');
+  }
+  if (action === 'status') return ok(serialStatusText());
+  return fail('action 只能是 open / clear / reset / status。');
+};
+
+const serialSendTool = async (args: Record<string, unknown>): Promise<ToolOutcome> => {
+  if (!mcuDomainOf()) return fail('当前工程不是 51 / STM32 工作台域，没有可用的串口 MCU。');
+  const data = str(args.data);
+  if (data.length === 0) return fail('缺少要发送的 data。');
+  const encoding = str(args.encoding).trim().toLowerCase() || 'text';
+  const lineEnding = str(args.line_ending).trim().toLowerCase() || 'none';
+  const payload = encodeSerialPayload(data, encoding, lineEnding);
+  if ('error' in payload) return fail(payload.error);
+  const status = await waitForMcuReady(1500);
+  if (!status.present) return fail('找不到可用的 51 / STM32 内核，请确认画布上有 MCU51 或 STM32 器件。');
+  if (!status.ready) return fail(status.kind === 'stm32' ? 'STM32 WASM 内核尚未就绪，请先启动仿真并等待加载完成。' : 'MCU 内核尚未就绪。');
+  if (!sendSerialToMcu(String.fromCharCode(...payload.bytes))) return fail('串口发送失败：MCU 内核不可用。');
+  const sim = useSimStore.getState();
+  sim.logLine(`AI 串口发送 ${payload.bytes.length} B → ${previewBytes(payload.bytes)}`, 'info');
+  const after = activeMcuStatus();
+  return ok(
+    `已发送 ${payload.bytes.length} 字节到 ${status.kind === 'stm32' ? 'USART1' : 'UART'}（9600 8N1）：${previewBytes(payload.bytes)}${sim.running ? '' : '。仿真当前暂停，字节已进入接收队列，启动仿真后固件才会处理'}。RX 待读 ${after.rxPending} B，可用 serial_read 等待并读取回显。`,
+  );
+};
+
+const serialReadTool = async (args: Record<string, unknown>): Promise<ToolOutcome> => {
+  const waitRaw = num(args.wait_ms);
+  const waitMs = clamp(Math.round(waitRaw ?? 0), 0, 5000);
+  if (waitMs > 0) await sleep(waitMs);
+  const sim = useSimStore.getState();
+  const doc = useCircuitStore.getState().doc;
+  const full = sim.serial;
+  const tailLimit = clamp(Math.round(num(args.tail) ?? 2000), 100, 8000);
+  const shown = full.length > tailLimit ? full.slice(-tailLimit) : full;
+  const clear = args.clear === true;
+  if (clear) sim.clearSerial();
+  const status = activeMcuStatus();
+  const lines = [
+    `串口接收缓存：${full.length} 字符${full.length > shown.length ? `（显示最后 ${shown.length} 字符）` : ''}`,
+    `内容：${shown ? JSON.stringify(shown) : '（空）'}`,
+    `仿真：${sim.running ? 'RUNNING' : 'PAUSED'} · t=${sim.time.toFixed(3)}s · 固件：${doc.firmware?.name ?? '未烧录'}`,
+    `MCU：${status.present ? `${status.kind === 'stm32' ? 'STM32' : '51'} ${status.ready ? '就绪' : '加载中'}` : '无'} · RX 待读 ${status.rxPending} B`,
+  ];
+  if (clear) lines.push('已清空串口接收缓存。');
+  return ok(lines.join('\n'));
+};
+
+const serialTestTool = async (args: Record<string, unknown>): Promise<ToolOutcome> => {
+  const target = mcuDomainOf();
+  if (!target) return fail('当前工程不是 51 / STM32 工作台域，无法测试串口。');
+  const doc = useCircuitStore.getState().doc;
+  if (!doc.firmware) {
+    return fail('尚未烧录固件。请先调用 compile_firmware 生成并烧录，或 flash_firmware 烧录示例 HEX，再运行串口测试。');
+  }
+  const sendRaw = args.send === undefined ? '' : str(args.send);
+  const hasSend = sendRaw.length > 0;
+  const encoding = str(args.encoding).trim().toLowerCase() || 'text';
+  const lineEnding = str(args.line_ending).trim().toLowerCase() || 'none';
+  let payloadBytes: number[] = [];
+  if (hasSend) {
+    const payload = encodeSerialPayload(sendRaw, encoding, lineEnding);
+    if ('error' in payload) return fail(payload.error);
+    payloadBytes = payload.bytes;
+  }
+  const expect = str(args.expect);
+  const timeoutMs = clamp(Math.round(num(args.timeout_ms) ?? 1500), 100, 10000);
+  const reset = args.reset === true;
+  const clear = args.clear === undefined ? true : bool(args.clear) !== false;
+  const preDelayArg = num(args.pre_delay_ms);
+  const preDelay = clamp(Math.round(preDelayArg ?? (reset ? 250 : 120)), 0, 3000);
+
+  const sim = useSimStore.getState();
+  if (clear) sim.clearSerial();
+  if (reset) {
+    sim.reset();
+    useSimStore.getState().logLine('AI 复位仿真以进行串口测试', 'info');
+  }
+  if (!useSimStore.getState().running) {
+    useSimStore.getState().setRunning(true);
+    useSimStore.getState().logLine('AI 启动仿真进行串口测试', 'ok');
+  }
+
+  const startedAt = Date.now();
+  const ready = await waitForMcuReady(Math.min(2500, Math.max(800, timeoutMs)));
+  if (!ready.present) return fail('找不到可用的 51 / STM32 内核，请确认画布上有 MCU51 或 STM32。');
+  if (!ready.ready) return fail(ready.kind === 'stm32' ? 'STM32 WASM 内核加载超时，请稍后重试。' : 'MCU 内核尚未就绪。');
+  if (preDelay > 0) await sleep(preDelay);
+
+  if (hasSend) {
+    const sendDeadline = Date.now() + Math.min(1500, timeoutMs);
+    let sent = false;
+    while (Date.now() <= sendDeadline) {
+      if (sendSerialToMcu(String.fromCharCode(...payloadBytes))) {
+        sent = true;
+        break;
+      }
+      await sleep(80);
+    }
+    if (!sent) return fail('串口发送失败：MCU 内核未就绪或串口接收关闭（51 固件需置位 SCON.REN）。');
+    useSimStore.getState().logLine(`AI 串口测试发送 ${payloadBytes.length} B → ${previewBytes(payloadBytes)}`, 'info');
+  }
+
+  const passes = (text: string): boolean => (expect ? text.includes(expect) : text.length > 0);
+  let captured = useSimStore.getState().serial;
+  if (!passes(captured)) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await sleep(80);
+      captured = useSimStore.getState().serial;
+      if (passes(captured)) break;
+    }
+  }
+  const passed = passes(captured);
+  const elapsed = Date.now() - startedAt;
+  const after = activeMcuStatus();
+  const simNow = useSimStore.getState();
+  const shown = captured.length > 1500 ? captured.slice(-1500) : captured;
+  const lines = [
+    `${passed ? '串口测试通过' : '串口测试未通过（等待超时）'}：耗时 ${elapsed} ms。`,
+    `发送：${hasSend ? JSON.stringify(sendRaw) + (lineEnding === 'none' ? '' : ` + ${lineEnding.toUpperCase()}`) : '无'}；期望：${expect ? JSON.stringify(expect) : '任意串口输出'}。`,
+    `捕获输出（${captured.length} 字符）：${shown ? JSON.stringify(shown) : '（空）'}`,
+    `仿真：${simNow.running ? 'RUNNING' : 'PAUSED'} · t=${simNow.time.toFixed(3)}s · 固件：${doc.firmware.name} · RX 待读 ${after.rxPending} B`,
+  ];
+  if (!passed) {
+    lines.push('排查建议：确认固件已烧录且仿真在运行；51 需设置 SCON=0x50、TMOD=0x20、TH1=0xFD、TR1=1 并在收发后清 TI/RI；STM32 需使能 RCC APB2 的 USART1EN 与 GPIOA 并配置 BRR=0x341（9600@8MHz）。');
+  }
+  return passed ? ok(lines.join('\n')) : fail(lines.join('\n'));
+};
+
 export const AI_TOOLS: ToolDefinition[] = [
   { type: 'function', function: { name: 'get_circuit', description: '读取当前工程器件、网络、悬空引脚、检查结果与仿真状态。修改前必须先调用。', parameters: { type: 'object', properties: { detail: { type: 'string', enum: ['brief', 'full'] } } } } },
   { type: 'function', function: { name: 'list_parts', description: '列出当前仿真域可用器件型号、引脚与参数名。', parameters: { type: 'object', properties: { query: { type: 'string' } } } } },
@@ -420,6 +750,93 @@ export const AI_TOOLS: ToolDefinition[] = [
   { type: 'function', function: { name: 'sim_read', description: '读取当前仿真快照。', parameters: { type: 'object', properties: {} } } },
   { type: 'function', function: { name: 'sim_wait', description: '等待仿真推进后读取快照。', parameters: { type: 'object', properties: { ms: { type: 'number' } } } } },
   { type: 'function', function: { name: 'capture_circuit', description: '截取当前完整电路图并自动加入对话，用于检查布局美观、器件重叠与标签遮挡。支持图像理解的模型（如 deepseek-flash）可据此调整位置。', parameters: { type: 'object', properties: {} } } },
+  {
+    type: 'function',
+    function: {
+      name: 'compile_firmware',
+      description: '把汇编源码汇编成 Intel HEX 并烧录到当前 51 / STM32 工程的 MCU（默认 flash=true，烧录后复位仿真）。51 汇编支持 MOV/ANL/ORL/SETB/CLR/JMP 等常用指令与 .ORG/.DB；SFR 用 P1/SCON/SBUF/TMOD/TH1/TL1/IE 等名称。STM32 使用 Thumb-1 子集：从 .org 0x08000000 开始，前两个字为 `.word 0x20005000` 与 `.word reset + 1`；支持 ldr rX, =常量/标签、ldr/str/ldrb/strb/ldrh/strh、movs/adds/subs/ands/orrs/eors/bics/mvns/muls/tst/cmp、lsls/lsrs/asrs、b/beq/bne/bl、bx lr、push/pop、adr、nop 与 .org/.align/.word/.byte/.ascii/.asciz/.space；16 位编码限低寄存器 r0–r7，常量自动放文字池。',
+      parameters: {
+        type: 'object',
+        properties: {
+          target: { type: 'string', enum: ['mcs51', 'stm32'] },
+          source: { type: 'string' },
+          name: { type: 'string' },
+          flash: { type: 'boolean' },
+        },
+        required: ['source'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'flash_firmware',
+      description: '把 Intel HEX 或内置示例烧录到当前 51 / STM32 工程的 MCU 并复位仿真。参数 hex 为 Intel HEX 文本；sample 可用示例：51 为 blink51.hex/timer51.hex/uart51.hex/keypad_lcd51.hex，STM32 为 blink_stm32.hex/uart_stm32.hex；都不传时烧录最近一次 compile_firmware 的结果。',
+      parameters: {
+        type: 'object',
+        properties: { hex: { type: 'string' }, sample: { type: 'string' }, name: { type: 'string' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'serial_control',
+      description: '控制串口终端与仿真状态：open 打开底坞串口面板，clear 清空接收缓存，reset 复位仿真并清空串口，status 查看内核/固件/串口/仿真状态。',
+      parameters: {
+        type: 'object',
+        properties: { action: { type: 'string', enum: ['open', 'clear', 'reset', 'status'] } },
+        required: ['action'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'serial_send',
+      description: '向 MCU 的串口（51 UART / STM32 USART1，固定 9600 8N1）发送数据。data 为文本或 hex 字节串；encoding 默认 text，可选 hex；line_ending 可选 none/lf/crlf。发送后可用 serial_read 读取回显。',
+      parameters: {
+        type: 'object',
+        properties: {
+          data: { type: 'string' },
+          encoding: { type: 'string', enum: ['text', 'hex'] },
+          line_ending: { type: 'string', enum: ['none', 'lf', 'crlf'] },
+        },
+        required: ['data'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'serial_read',
+      description: '读取串口接收缓存并报告 MCU/仿真状态；可先等待 wait_ms 毫秒，或传 clear=true 读取后清空。',
+      parameters: {
+        type: 'object',
+        properties: { wait_ms: { type: 'number' }, clear: { type: 'boolean' }, tail: { type: 'number' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'serial_test',
+      description: '自动完成串口测试：启动或复位仿真、等待 MCU 就绪、发送数据并轮询接收缓存，检查是否出现 expect 文本（未传 expect 时以收到任意输出为通过）。适合验证 UART 回显、启动打印、波特率/固件修改效果。',
+      parameters: {
+        type: 'object',
+        properties: {
+          send: { type: 'string' },
+          encoding: { type: 'string', enum: ['text', 'hex'] },
+          line_ending: { type: 'string', enum: ['none', 'lf', 'crlf'] },
+          expect: { type: 'string' },
+          timeout_ms: { type: 'number' },
+          reset: { type: 'boolean' },
+          clear: { type: 'boolean' },
+          pre_delay_ms: { type: 'number' },
+        },
+      },
+    },
+  },
 ];
 
 export async function executeAiTool(name: string, args: Record<string, unknown>): Promise<ToolOutcome> {
@@ -440,6 +857,12 @@ export async function executeAiTool(name: string, args: Record<string, unknown>)
     case 'sim_read': return ok(simSnapshot());
     case 'sim_wait': return simWait(args);
     case 'capture_circuit': return captureCircuit();
+    case 'compile_firmware': return compileFirmwareTool(args);
+    case 'flash_firmware': return flashFirmwareTool(args);
+    case 'serial_control': return serialControlTool(args);
+    case 'serial_send': return serialSendTool(args);
+    case 'serial_read': return serialReadTool(args);
+    case 'serial_test': return serialTestTool(args);
     default: return fail(`未知工具「${name}」。`);
   }
 }

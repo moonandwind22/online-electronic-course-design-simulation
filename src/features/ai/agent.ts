@@ -70,6 +70,11 @@ const describeCall = (name: string, args: Record<string, unknown>): string => {
     case 'sim_control': return text('action');
     case 'sim_wait': return `${typeof args.ms === 'number' ? args.ms : 1000} ms`;
     case 'list_parts': return text('query');
+    case 'compile_firmware': return [text('target'), text('name')].filter(Boolean).join(' ');
+    case 'flash_firmware': return [text('sample'), text('name')].filter(Boolean).join(' ') || (text('hex') ? 'HEX' : '');
+    case 'serial_control': return text('action');
+    case 'serial_send': return text('data').slice(0, 18);
+    case 'serial_test': return text('expect') ? `期望 ${text('expect').slice(0, 18)}` : text('send').slice(0, 18);
     default: return '';
   }
 };

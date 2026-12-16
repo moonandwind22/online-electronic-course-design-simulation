@@ -272,6 +272,7 @@ export const useAiStore = create<AiState>()((set, get) => {
         toolRuns: [],
       };
       applyMessages([...get().messages, userMessage, assistantMessage], nextTitle);
+      set({ sending: true });
 
       controller = new AbortController();
       const signal = controller.signal;

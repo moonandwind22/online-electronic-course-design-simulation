@@ -411,7 +411,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 <div className="ai-empty">
                   <div className="ai-empty-badge"><Sparkles className="icon" /></div>
                   <h3>让 AI 直接设计与验证</h3>
-                  <p>已内置电路设计提示词与 16 个操作工具：读取网表、放置器件、自动布线、运行检查、仿真和截图。配置任意 OpenAI 兼容模型后即可开始。</p>
+                  <p>已内置电路设计提示词与 22 个操作工具：读取网表、放置器件、自动布线、运行检查、仿真、截图，以及 51/STM32 固件汇编烧录与串口调试测试。配置任意 OpenAI 兼容模型后即可开始。</p>
                   <div className="ai-quick">
                     {QUICK_PROMPTS.map((prompt) => (
                       <button key={prompt} className="ai-quick-btn" onClick={() => submit(prompt)}>{prompt}</button>

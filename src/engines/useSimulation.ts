@@ -42,6 +42,8 @@ export function useSimulation(): void {
               c.type === 'SWITCH' ||
               c.type === 'LOGIC_SWITCH' ||
               c.type === 'BUTTON' ||
+              c.type === 'BUTTON_NC' ||
+              c.type === 'DIP_SWITCH' ||
               c.type === 'MATRIX_KEYPAD',
           )
           .map((c) => [c.id, c.state]),

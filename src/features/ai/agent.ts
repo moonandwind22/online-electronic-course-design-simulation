@@ -1,5 +1,5 @@
 import type { AiConfig } from './config';
-import { supportsThinking } from './config';
+import { clampToolCallLimit, supportsThinking } from './config';
 import type { ApiMessage } from './client';
 import { chatCompletionStream } from './client';
 import { AI_TOOLS, AI_TOOL_LABELS, executeAiTool } from './tools';
@@ -40,8 +40,6 @@ export interface RunAgentOptions {
   onImage?: (dataUrl: string) => void;
 }
 
-const MAX_TOOL_ROUNDS = 48;
-const MAX_TOOL_CALLS = 200;
 const MAX_REPEATED_ROUNDS = 3;
 
 const historyLimitFor = (contextTokens: number): number => {
@@ -63,7 +61,12 @@ const describeCall = (name: string, args: Record<string, unknown>): string => {
     case 'connect_pins': return `${text('from')} → ${text('to')}`;
     case 'disconnect_net': return text('net');
     case 'set_param': return [text('ref'), text('key')].filter(Boolean).join('.');
-    case 'set_switch':
+    case 'set_switch': {
+      const bits = typeof args.bits === 'string' ? args.bits : Array.isArray(args.bits) ? 'bits' : '';
+      const bit = typeof args.bit === 'number' ? `bit${args.bit}` : '';
+      return [text('ref'), bit, bits].filter(Boolean).join(' ');
+    }
+    case 'press_key': return `${text('ref')} · ${text('key')}${args.pressed === false ? ' 松开' : ' 按下'}`;
     case 'delete_component':
     case 'move_component':
     case 'rotate_component': return text('ref');
@@ -86,6 +89,8 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const thinkingSupported = supportsThinking(options.config);
   const thinkingEnabled = thinkingSupported && options.config.thinking === 'enabled';
   const historyLimit = historyLimitFor(options.config.contextTokens);
+  const maxToolCalls = clampToolCallLimit(options.config.toolCallLimit);
+  const maxToolRounds = maxToolCalls;
 
   const history = options.history
     .filter((m) => !thinkingEnabled || m.role === 'user' || Boolean(m.reasoning))
@@ -107,7 +112,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       : options.userText;
 
   const messages: ApiMessage[] = [
-    { role: 'system', content: buildSystemPrompt(doc, netlist, checks, options.config.contextTokens) },
+    { role: 'system', content: buildSystemPrompt(doc, netlist, checks, options.config.contextTokens, maxToolCalls) },
     ...history.map<ApiMessage>((m) => ({
       role: m.role,
       content: m.content,
@@ -124,9 +129,9 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const combinedReasoning = (live: string): string =>
     [...reasoningParts, live].filter((part) => part.trim()).join('\n\n');
 
-  for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+  for (let round = 0; round < maxToolRounds; round += 1) {
     if (options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (totalCalls >= MAX_TOOL_CALLS) break;
+    if (totalCalls >= maxToolCalls) break;
 
     let liveContent = '';
     let liveReasoning = '';
@@ -185,6 +190,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     const roundImages: string[] = [];
     for (const call of toolCalls) {
       if (options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      if (totalCalls >= maxToolCalls) break;
       totalCalls += 1;
       let args: Record<string, unknown> = {};
       if (call.function.arguments) {
@@ -223,7 +229,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   }
 
   return {
-    content: `AI 本轮工具调用达到上限（${MAX_TOOL_ROUNDS} 轮 / ${MAX_TOOL_CALLS} 次），已保留当前进度。点击「继续执行」或发送「继续」即可接着完成。`,
+    content: `AI 本轮工具调用达到上限（已设置 ${maxToolCalls} 次，本轮已执行 ${totalCalls} 次），已保留当前进度。点击「继续执行」或发送「继续」即可接着完成，也可在「模型设置」中调高“本轮工具调用上限”。`,
     reasoning: reasoningParts.join('\n\n'),
     canContinue: true,
   };

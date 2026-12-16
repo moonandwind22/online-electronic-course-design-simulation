@@ -1,4 +1,4 @@
-import type { CheckIssue, CircuitDoc, LogicLevel, NetlistResult, SimSnapshot } from '../../model/types';
+import type { CheckIssue, CircuitDoc, Component, LogicLevel, NetlistResult, SimSnapshot } from '../../model/types';
 import type { PartDef } from '../../parts/types';
 import { domainMeta } from '../../model/domains';
 import { pinRefsToText } from '../../lib/netlist';
@@ -17,6 +17,37 @@ const refPin = (doc: CircuitDoc, getPart: (t: string) => PartDef | undefined, co
   return `${comp?.label ?? componentId}.${pinText(doc, getPart, componentId, pinId)}`;
 };
 
+export const KEYPAD_LABELS = ['1', '2', '3', 'A', '4', '5', '6', 'B', '7', '8', '9', 'C', '*', '0', '#', 'D'];
+
+/** 交互器件（按键、开关、拨码、矩阵键盘等）的当前状态摘要。 */
+export const interactiveSummary = (comp: Component): string | null => {
+  switch (comp.type) {
+    case 'BUTTON':
+      return comp.state?.pressed ? '按下' : '松开';
+    case 'BUTTON_NC':
+      return comp.state?.pressed ? '按下（断开）' : '松开（闭合）';
+    case 'SWITCH':
+    case 'LOGIC_SWITCH':
+      return comp.state?.closed ? '闭合（1）' : '断开（0）';
+    case 'DIP_SWITCH': {
+      const bits = Array.isArray(comp.state?.bits) ? (comp.state.bits as boolean[]) : [];
+      return `拨码 ${Array.from({ length: 8 }, (_, i) => (bits[i] ? '1' : '0')).join('')}`;
+    }
+    case 'SWITCH_SPDT':
+      return Number(comp.params.position ?? 0) >= 1 ? 'COM–C' : 'COM–B';
+    case 'MATRIX_KEYPAD': {
+      const keys = Array.isArray(comp.state?.keys) ? (comp.state.keys as number[]) : [];
+      const labels = keys
+        .filter((k) => Number.isInteger(k) && k >= 0 && k < KEYPAD_LABELS.length)
+        .sort((a, b) => a - b)
+        .map((k) => KEYPAD_LABELS[k]);
+      return labels.length > 0 ? `按下 ${labels.join(' ')}` : '无按键';
+    }
+    default:
+      return null;
+  }
+};
+
 export const describeComponentState = (
   doc: CircuitDoc,
   pinLevels: Record<string, LogicLevel>,
@@ -24,6 +55,8 @@ export const describeComponentState = (
 ): string | null => {
   const comp = doc.components.find((c) => c.id === compId);
   if (!comp) return null;
+  const interactive = interactiveSummary(comp);
+  if (interactive) return `${comp.label} ${interactive}`;
   const lv = (pin: string) => pinLevels[`${compId}:${pin}`];
   if (comp.type === '74LS161') {
     const bit = (pin: string) => (lv(pin) === 1 ? 1 : 0);

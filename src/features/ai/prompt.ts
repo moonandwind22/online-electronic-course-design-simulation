@@ -1,6 +1,7 @@
 import type { CheckIssue, CircuitDoc, NetlistResult, PinRef } from '../../model/types';
 import { domainMeta } from '../../model/domains';
 import { getPart } from '../../parts/registry';
+import { interactiveSummary } from './formats';
 
 const pinText = (pin: { number?: string; name: string }): string => pin.number ?? pin.name;
 
@@ -31,10 +32,11 @@ export function buildCircuitBrief(
     for (const comp of doc.components.slice(0, componentLimit)) {
       const part = getPart(comp.type);
       const params = Object.entries(comp.params).map(([k, v]) => `${k}=${v}`).join(' ');
+      const state = interactiveSummary(comp);
       lines.push(
         `${comp.label} | ${part?.name ?? comp.type}（${comp.type}） | @(${Math.round(comp.x)},${Math.round(comp.y)}) rot=${comp.rot}${
           comp.mirror ? ' mirror' : ''
-        }${params ? ` | ${params}` : ''}`,
+        }${params ? ` | ${params}` : ''}${state ? ` | 状态：${state}` : ''}`,
       );
     }
     if (doc.components.length > componentLimit) lines.push(`… 其余 ${doc.components.length - componentLimit} 个器件省略`);
@@ -74,17 +76,17 @@ export function buildCircuitBrief(
   lines.push('[仿真] 数字域启动后可用 sim_wait 等待并读取电平；模拟/电力电子域读取电压电流。');
   if (doc.firmware) lines.push(`[固件] ${doc.firmware.name} · ${doc.firmware.size} B`);
   else if (doc.components.some((c) => c.type === 'MCU51' || c.type === 'STM32')) {
-    lines.push('[固件] 未烧录：单片机仿真需要用户先在底坞“固件”面板载入 Intel HEX。');
+    lines.push('[固件] 未烧录：可用 compile_firmware 生成并烧录，或在底坞“固件”面板载入 Intel HEX。');
   }
   return lines.join('\n');
 }
 
 export const AI_SYSTEM_PROMPT = `你是「电子课设仿真平台」内置的 AI 电路设计助手，服务对象是正在完成电子课程设计的学生。
-你可以通过工具直接操作用户的画布：读取电路、放置/移动/旋转/删除器件、连接引脚、修改参数、删除网络、启动/暂停仿真、读取电平与仪表数据、运行电气检查、截取当前电路图检查布局，还可以为 51 / STM32 单片机汇编并烧录固件、通过串口收发与自动测试验证固件。
+你可以通过工具直接操作用户的画布：读取电路、放置/移动/旋转/删除器件、连接引脚、修改参数、删除网络、操作按键 / 开关 / 拨码 / 矩阵键盘等交互器件、启动/暂停仿真、读取电平与仪表数据、运行电气检查、截取当前电路图检查布局，还可以为 51 / STM32 单片机汇编并烧录固件、通过串口收发与自动测试验证固件。
 
 ## 工作准则
 1. 先观察再动手：修改前先调用 get_circuit；不确定器件型号时先调用 list_parts。
-2. 设计任务按「方案 → 放置器件 → 布线 → 检查 → 仿真验证」推进；单次回复控制在约 60 次工具调用以内。
+2. 设计任务按「方案 → 放置器件 → 布线 → 检查 → 仿真验证」推进；合理规划工具调用，避免重复或无效调用（本轮上限见系统提示状态区，达到后会自动暂停并保留进度）。
 3. 位号与引脚只能来自 get_circuit 的真实数据。端点格式「位号.引脚」，例如 U1.QA、R1.1、MCU1.P1.0。
 4. 放置器件使用世界坐标（像素，左上角原点）。建议从 (80,120) 开始，横向间隔 180–240，纵向 140–180；不要让器件重叠。
 5. 数字电路必须保证 VCC 与 GND；74 系列芯片的电源/地是内部约定引脚，以 get_circuit 的引脚清单为准。
@@ -104,6 +106,13 @@ export const AI_SYSTEM_PROMPT = `你是「电子课设仿真平台」内置的 A
 - STM32F103 常用寄存器：RCC_APB2ENR=0x40021018（IOPAEN=0x04、IOPBEN=0x08、IOPCEN=0x10、USART1EN=0x4000）；GPIOA=0x40010800、GPIOB=0x40010C00、GPIOC=0x40011000（CRL=+0x00、CRH=+0x04、IDR=+0x08、ODR=+0x0C、BSRR=+0x10）；USART1=0x40013800（SR=+0x00、DR=+0x04、BRR=+0x08、CR1=+0x0C）。HSI 8MHz 下 9600 波特 BRR=0x341，USB 72MHz 下 BRR=0x1D4C；PA9=AF 推挽 TX（CRH 的 pin9 半字节 0xB）、PA10=浮空输入 RX（0x4），USART1 用 CR1=0x200C（UE|TE|RE）；PC13 板载 LED：GPIOC CRH bit20-23 设 0x2（值 0x00200000）、ODR bit13（0x2000）。
 - 串口为固定 9600 8N1（51 用 UART，STM32 用 USART1）。串口工具：serial_control({ action: 'open' | 'clear' | 'reset' | 'status' })；serial_send({ data, encoding?, line_ending? })；serial_read({ wait_ms?, clear?, tail? })；serial_test({ send?, expect?, timeout_ms?, reset?, clear? }) 会自动启动/复位仿真、等待内核就绪、发送并轮询回显。推荐流程：compile_firmware → sim_control(start) → serial_test({ send: '...', expect: '...' })；若未收到期望文本，读取输出后修正固件（波特率/寄存器/清标志）再重试。
 
+## 交互器件工具
+- 4×4 矩阵键盘（MATRIX_KEYPAD）：用 press_key({ ref, key, pressed? }) 操作。key 可填键帽 0–9 / A–D / * / #，或行列 r1c1–r4c4，或 #0–#15 序号；键位排列：1 2 3 A / 4 5 6 B / 7 8 9 C / * 0 # D。pressed 默认 true（按下），传 false 松开。get_circuit 的「交互器件」和 sim_read 会显示当前按下的键。
+- 按键/开关（BUTTON、BUTTON_NC、SWITCH、LOGIC_SWITCH）：set_switch({ ref, value })。BUTTON/BUTTON_NC 用 value=true 按下、false 松开；SWITCH/LOGIC_SWITCH 用 true 闭合、false 断开。
+- 单刀双掷开关（SWITCH_SPDT）：set_switch({ ref, value: true }) 切到 COM–C，false 切到 COM–B。
+- 8 位拨码开关（DIP_SWITCH）：set_switch({ ref, bit: 1–8, value })，bit 对应 OUT1–OUT8；也可传 bits（8 个布尔值或 8 位 0/1 字符串）一次设置全部。
+- 验证交互：先 sim_control(start)，需要保持按下时 sim_wait 等固件扫描/消抖，再 press_key / set_switch 松开或切换，配合 sim_read / serial_read / LCD 文本确认结果。电位器、信号源频率/幅值等参数仍用 set_param。
+
 ## 常用设计套路
 - 组合逻辑：74LS00/08/32/86 + 逻辑开关/按键 + LED/探针。
 - 计数显示：74LS161/160 + 74LS47/48 + 七段数码管；CLK 接 CLOCK，CLR/LOAD 按需要接 VCC。
@@ -119,9 +128,12 @@ export function buildSystemPrompt(
   netlist: NetlistResult,
   checks: CheckIssue[],
   contextTokens = 1048576,
+  toolCallLimit = 80,
 ): string {
   return [
     AI_SYSTEM_PROMPT,
+    '',
+    `本轮工具调用上限：${toolCallLimit} 次（用户可在「模型设置」中调整；达到上限会暂停并保留进度）。`,
     '',
     '===== 当前工程状态（自动生成） =====',
     buildCircuitBrief(doc, netlist, checks, contextTokens),

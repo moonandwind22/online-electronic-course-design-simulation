@@ -11,7 +11,7 @@ import { domainMeta } from '../../model/domains';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore } from '../../store/useSimStore';
 import { useUiStore } from '../../store/useUiStore';
-import { describeComponentState } from './formats';
+import { describeComponentState, interactiveSummary, KEYPAD_LABELS } from './formats';
 import { assemble51 } from '../mcu/asm51';
 import { assemble32 } from '../mcu/asm32';
 import { toIntelHex } from '../mcu/hexWriter';
@@ -44,7 +44,8 @@ export const AI_TOOL_LABELS: Record<string, string> = {
   connect_pins: '连接引脚',
   disconnect_net: '删除网络导线',
   set_param: '修改参数',
-  set_switch: '切换开关',
+  set_switch: '切换开关/按键',
+  press_key: '按矩阵键盘键',
   run_checks: '电气检查',
   sim_control: '控制仿真',
   sim_read: '读取仿真',
@@ -74,6 +75,19 @@ const circuit = () => {
 };
 
 const pinLabel = (pin: PinDef): string => `${pin.number ?? pin.name}(${pin.name})`;
+
+const interactiveHint = (comp: Component): string => {
+  switch (comp.type) {
+    case 'MATRIX_KEYPAD':
+      return 'press_key(ref, key, pressed) 操作；键位 1 2 3 A / 4 5 6 B / 7 8 9 C / * 0 # D，也可用 r行c列 或 #序号';
+    case 'DIP_SWITCH':
+      return 'set_switch(ref, bit 1-8, value) 或 bits 8 位布尔数组/0-1 字符串';
+    case 'SWITCH_SPDT':
+      return 'set_switch(ref, value)：true=COM–C，false=COM–B';
+    default:
+      return 'set_switch(ref, value)';
+  }
+};
 
 const refText = (doc: CircuitDoc, ref: PinRef): string => {
   const comp = doc.components.find((c) => c.id === ref.componentId);
@@ -146,10 +160,18 @@ const circuitText = (detail: 'brief' | 'full'): string => {
     for (const comp of doc.components.slice(0, 80)) {
       const part = getPart(comp.type);
       const params = Object.entries(comp.params).map(([k, v]) => `${k}=${v}`).join(' ');
-      lines.push(`${comp.label} | ${comp.type} | ${part?.name ?? ''} | @(${Math.round(comp.x)},${Math.round(comp.y)}) rot=${comp.rot}${comp.mirror ? ' mirror' : ''}${params ? ` | ${params}` : ''}`);
+      const state = interactiveSummary(comp);
+      lines.push(`${comp.label} | ${comp.type} | ${part?.name ?? ''} | @(${Math.round(comp.x)},${Math.round(comp.y)}) rot=${comp.rot}${comp.mirror ? ' mirror' : ''}${params ? ` | ${params}` : ''}${state ? ` | 状态：${state}` : ''}`);
       if (detail === 'full' && part) lines.push(`  引脚：${part.pins.map(pinLabel).join('、')}`);
     }
   }
+  const interactive = doc.components
+    .map((comp) => {
+      const state = interactiveSummary(comp);
+      return state ? `${comp.label}（${comp.type}）：${state}｜${interactiveHint(comp)}` : '';
+    })
+    .filter(Boolean);
+  if (interactive.length > 0) lines.push('', '[交互器件]', ...interactive);
   lines.push('', '[网络]');
   if (netlist.nets.length === 0) lines.push('（暂无网络）');
   else {
@@ -343,18 +365,104 @@ const setParam = (args: Record<string, unknown>): ToolOutcome => {
   return ok(`已把 ${comp.label}.${key} 设为 ${String(args.value ?? '')}。`);
 };
 
+const parseBool = (raw: unknown): boolean | null => {
+  if (typeof raw === 'boolean') return raw;
+  if (raw === 1 || raw === '1' || raw === 'true' || raw === 'on') return true;
+  if (raw === 0 || raw === '0' || raw === 'false' || raw === 'off') return false;
+  return null;
+};
+
 const setSwitch = (args: Record<string, unknown>): ToolOutcome => {
   const store = useCircuitStore.getState();
   const comp = findComponent(store.doc, str(args.ref));
   if (!comp) return fail(`找不到位号「${str(args.ref)}」。`);
-  if (!['BUTTON', 'BUTTON_NC', 'SWITCH', 'LOGIC_SWITCH'].includes(comp.type)) {
-    return fail(`${comp.label} 不是可交互开关。`);
+
+  if (comp.type === 'DIP_SWITCH') {
+    const current = Array.isArray(comp.state?.bits) ? (comp.state.bits as boolean[]) : [];
+    const bits = Array.from({ length: 8 }, (_, i) => Boolean(current[i]));
+    if (args.bits !== undefined) {
+      let next: boolean[] | null = null;
+      if (Array.isArray(args.bits) && args.bits.length === 8) next = args.bits.map((v) => Boolean(v));
+      else if (typeof args.bits === 'string' && /^[01]{8}$/.test(args.bits.trim())) {
+        next = args.bits.trim().split('').map((c) => c === '1');
+      }
+      if (!next) return fail('bits 需要 8 个布尔值，或 8 位 0/1 字符串（第一位对应 OUT1）。');
+      store.toggleState(comp.id, 'bits', next);
+      return ok(`${comp.label} 拨码已设为 ${next.map((b) => (b ? '1' : '0')).join('')}（OUT1→OUT8）。`);
+    }
+    const bitRaw = typeof args.bit === 'string' ? Number(args.bit) : num(args.bit);
+    if (bitRaw === null || !Number.isInteger(bitRaw) || bitRaw < 1 || bitRaw > 8) {
+      return fail(`DIP_SWITCH 需要 bit（1–8，对应 OUT1–OUT8）或 bits（8 位布尔数组/0-1 字符串）。`);
+    }
+    const value = args.value === undefined ? true : parseBool(args.value);
+    if (value === null) return fail('value 必须是布尔值。');
+    bits[bitRaw - 1] = value;
+    store.toggleState(comp.id, 'bits', bits);
+    return ok(`${comp.label} 第 ${bitRaw} 位（OUT${bitRaw}）已拨到 ${value ? '1' : '0'}；当前 ${bits.map((b) => (b ? '1' : '0')).join('')}。`);
   }
-  const value = args.value === undefined ? true : bool(args.value);
+
+  if (comp.type === 'SWITCH_SPDT') {
+    const value = args.value === undefined ? true : parseBool(args.value);
+    if (value === null) return fail('value 必须是布尔值。true 切到 COM–C，false 切到 COM–B。');
+    store.setParam(comp.id, 'position', value ? 1 : 0);
+    return ok(`${comp.label} 已切换到 COM–${value ? 'C' : 'B'}。`);
+  }
+
+  if (!['BUTTON', 'BUTTON_NC', 'SWITCH', 'LOGIC_SWITCH'].includes(comp.type)) {
+    return fail(`${comp.label}（${comp.type}）不是可交互开关；4×4 矩阵键盘请用 press_key。`);
+  }
+  const value = args.value === undefined ? true : parseBool(args.value);
   if (value === null) return fail('value 必须是布尔值。');
   const key = controlStateKey(comp.type);
   store.toggleState(comp.id, key, value);
-  return ok(`${comp.label} 已${value ? '按下/闭合' : '松开/断开'}。`);
+  return ok(`${comp.label} 已${value ? (comp.type === 'BUTTON' || comp.type === 'BUTTON_NC' ? '按下' : '闭合') : comp.type === 'BUTTON' || comp.type === 'BUTTON_NC' ? '松开' : '断开'}。`);
+};
+
+const resolveKeypadKey = (raw: string): number | null => {
+  const text = raw.trim();
+  if (!text) return null;
+  const upper = text.toUpperCase();
+  const labelIndex = KEYPAD_LABELS.findIndex((label) => label.toUpperCase() === upper);
+  if (labelIndex >= 0) return labelIndex;
+  const rc = /^R([1-4])C([1-4])$/i.exec(text);
+  if (rc) return (Number(rc[1]) - 1) * 4 + (Number(rc[2]) - 1);
+  const hash = /^#(\d{1,2})$/.exec(text);
+  if (hash) {
+    const index = Number(hash[1]);
+    return index >= 0 && index <= 15 ? index : null;
+  }
+  if (/^\d{1,2}$/.test(text)) {
+    const index = Number(text);
+    return index >= 0 && index <= 15 ? index : null;
+  }
+  return null;
+};
+
+const pressKey = (args: Record<string, unknown>): ToolOutcome => {
+  const store = useCircuitStore.getState();
+  const comp = findComponent(store.doc, str(args.ref));
+  if (!comp) return fail(`找不到位号「${str(args.ref)}」。`);
+  if (comp.type !== 'MATRIX_KEYPAD') {
+    return fail(`${comp.label}（${comp.type}）不是 4×4 矩阵键盘；按键 / 开关 / 拨码请用 set_switch。`);
+  }
+  const rawKey = str(args.key);
+  const index = resolveKeypadKey(rawKey);
+  if (index === null) {
+    return fail(`无法识别按键「${rawKey}」。可用键帽 0–9 / A–D / * / #，或 r行c列（如 r1c1），或 #序号（0–15）。`);
+  }
+  const pressed = args.pressed === undefined ? true : bool(args.pressed);
+  if (pressed === null) return fail('pressed 必须是布尔值。');
+  const current = Array.isArray(comp.state?.keys) ? (comp.state.keys as number[]) : [];
+  const next = pressed
+    ? [...new Set([...current, index])].sort((a, b) => a - b)
+    : current.filter((key) => key !== index);
+  store.toggleState(comp.id, 'keys', next);
+  const pressedText = next.length > 0 ? next.map((i) => KEYPAD_LABELS[i] ?? String(i)).join(' ') : '无';
+  return ok(
+    `${comp.label} 按键「${KEYPAD_LABELS[index]}」已${pressed ? '按下' : '松开'}；当前按下的键：${pressedText}。${
+      pressed ? '松开请再次调用 press_key 并传 pressed=false。' : ''
+    }`,
+  );
 };
 
 const runChecksTool = (): ToolOutcome => ok(checksText(circuit().checks));
@@ -744,7 +852,39 @@ export const AI_TOOLS: ToolDefinition[] = [
   { type: 'function', function: { name: 'connect_pins', description: '连接两个引脚，端点格式「位号.引脚」，如 U1.QA。', parameters: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' }, net_label: { type: 'string' } }, required: ['from', 'to'] } } },
   { type: 'function', function: { name: 'disconnect_net', description: '删除某个网络上的全部导线。', parameters: { type: 'object', properties: { net: { type: 'string' } }, required: ['net'] } } },
   { type: 'function', function: { name: 'set_param', description: '修改器件参数，数字也以字符串传入。', parameters: { type: 'object', properties: { ref: { type: 'string' }, key: { type: 'string' }, value: { type: 'string' } }, required: ['ref', 'key', 'value'] } } },
-  { type: 'function', function: { name: 'set_switch', description: '按下/松开按键或闭合/断开开关。', parameters: { type: 'object', properties: { ref: { type: 'string' }, value: { type: 'boolean' } }, required: ['ref', 'value'] } } },
+  {
+    type: 'function',
+    function: {
+      name: 'set_switch',
+      description: '操作可交互开关：BUTTON/BUTTON_NC 按下或松开；SWITCH/LOGIC_SWITCH 闭合或断开；SWITCH_SPDT 切换 COM–B（value=false）或 COM–C（value=true）；DIP_SWITCH 用 bit（1–8，对应 OUT1–OUT8）加 value 拨动某一位，或传 bits（8 个布尔值/8 位 0-1 字符串）一次设置全部。',
+      parameters: {
+        type: 'object',
+        properties: {
+          ref: { type: 'string' },
+          value: { type: 'boolean' },
+          bit: { type: 'number' },
+          bits: { type: 'array', items: { type: 'boolean' } },
+        },
+        required: ['ref'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'press_key',
+      description: '按下或松开 4×4 矩阵键盘（MATRIX_KEYPAD）上的按键。ref 为键盘位号；key 可填键帽 0–9 / A–D / * / #，或行列 r1c1–r4c4，或 #0–#15 序号；pressed 默认 true（按下），传 false 松开。键位排列：1 2 3 A / 4 5 6 B / 7 8 9 C / * 0 # D。',
+      parameters: {
+        type: 'object',
+        properties: {
+          ref: { type: 'string' },
+          key: { type: 'string' },
+          pressed: { type: 'boolean' },
+        },
+        required: ['ref', 'key'],
+      },
+    },
+  },
   { type: 'function', function: { name: 'run_checks', description: '运行电气检查。', parameters: { type: 'object', properties: {} } } },
   { type: 'function', function: { name: 'sim_control', description: '控制仿真 start/pause/reset。', parameters: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'pause', 'reset'] } }, required: ['action'] } } },
   { type: 'function', function: { name: 'sim_read', description: '读取当前仿真快照。', parameters: { type: 'object', properties: {} } } },
@@ -852,6 +992,7 @@ export async function executeAiTool(name: string, args: Record<string, unknown>)
     case 'disconnect_net': return disconnectNet(args);
     case 'set_param': return setParam(args);
     case 'set_switch': return setSwitch(args);
+    case 'press_key': return pressKey(args);
     case 'run_checks': return runChecksTool();
     case 'sim_control': return simControl(args);
     case 'sim_read': return ok(simSnapshot());

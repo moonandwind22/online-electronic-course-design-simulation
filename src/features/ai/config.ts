@@ -13,6 +13,8 @@ export interface AiConfig {
   maxTokens: number;
   thinking: ThinkingMode;
   reasoningEffort: ReasoningEffort;
+  /** 单轮用户消息内最多允许 AI 调用的工具次数上限。 */
+  toolCallLimit: number;
 }
 
 export interface ProviderPreset {
@@ -45,6 +47,24 @@ export const TEMPERATURE_PRESETS = [
   { value: 1.3, label: '1.3 · 通用对话 / 翻译' },
   { value: 1.5, label: '1.5 · 创意写作' },
 ] as const;
+
+export const TOOL_CALL_LIMITS = { min: 5, max: 500, default: 80 } as const;
+
+export const TOOL_CALL_LIMIT_PRESETS = [
+  { value: 20, label: '20 次 · 简单问答 / 单点修改' },
+  { value: 80, label: '80 次 · 常规设计（推荐）' },
+  { value: 160, label: '160 次 · 复杂多模块 / 固件联调' },
+  { value: 300, label: '300 次 · 大型布线 / 批量操作' },
+] as const;
+
+export const TOOL_CALL_LIMIT_HINT =
+  '推荐 80 次：常规电路设计、布线与仿真验证；简单问答/单点修改 20 次；复杂多模块或固件+串口联调 160 次；大型批量调整 300 次。达到上限会暂停并保留进度，可点「继续执行」或调高上限。';
+
+export const clampToolCallLimit = (value: unknown): number => {
+  const numeric = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
+  if (!Number.isFinite(numeric)) return TOOL_CALL_LIMITS.default;
+  return Math.min(TOOL_CALL_LIMITS.max, Math.max(TOOL_CALL_LIMITS.min, Math.round(numeric)));
+};
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
@@ -129,6 +149,7 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   maxTokens: 8192,
   thinking: 'enabled',
   reasoningEffort: 'high',
+  toolCallLimit: TOOL_CALL_LIMITS.default,
 };
 
 const CONFIG_KEY = 'ecs.ai.config.v1';
@@ -182,6 +203,7 @@ const sanitize = (raw: Partial<AiConfig> | null): AiConfig => {
       raw.reasoningEffort === 'low' || raw.reasoningEffort === 'max'
         ? raw.reasoningEffort
         : 'high',
+    toolCallLimit: clampToolCallLimit(raw.toolCallLimit),
   };
 };
 

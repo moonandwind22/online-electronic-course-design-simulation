@@ -317,18 +317,22 @@ export default function App() {
         <div className="topbar-actions">
           <select
             className="speed-select example-select"
-            value={examplesForDomain(doc.domain).some((e) => e.id === doc.id) ? doc.id : ''}
+            value={examplesForDomain(doc.domain).some((e) => e.id === doc.id) ? doc.id : '__blank__'}
             onChange={(e) => {
               const id = e.target.value;
-              if (!id) return;
               useSimStore.getState().setRunning(false);
+              if (id === '__blank__') {
+                createBlank(doc.domain);
+                showToast(`已新建空白画布（${domainMeta(doc.domain).label}）`, 'ok');
+                return;
+              }
               const entry = examplesForDomain(doc.domain).find((x) => x.id === id);
               if (loadExampleDoc(id)) showToast(`已载入示例：${entry?.label ?? id}`, 'ok');
             }}
-            aria-label="示例工程"
-            title="载入示例工程"
+            aria-label="示例工程与空白画布"
+            title="切换示例工程或新建空白画布"
           >
-            <option value="">示例</option>
+            <option value="__blank__">空白画布</option>
             {examplesForDomain(doc.domain).map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.label}

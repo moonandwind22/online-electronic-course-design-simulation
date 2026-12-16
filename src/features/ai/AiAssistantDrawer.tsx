@@ -36,6 +36,9 @@ import {
   PROVIDER_PRESETS,
   REASONING_EFFORTS,
   TEMPERATURE_PRESETS,
+  TOOL_CALL_LIMITS,
+  TOOL_CALL_LIMIT_HINT,
+  TOOL_CALL_LIMIT_PRESETS,
   contextWindowLabel,
   isAiConfigured,
   modelSuggestions,
@@ -43,6 +46,7 @@ import {
   supportsThinking,
   type AiConfig,
 } from './config';
+import { AI_TOOLS } from './tools';
 import { testAiConnection, type ConnectionTestResult } from './client';
 
 interface Props {
@@ -138,6 +142,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   );
   const activeConversation = conversations.find((conv) => conv.id === activeConversationId);
   const temperaturePreset = TEMPERATURE_PRESETS.find((p) => p.value === draft.temperature)?.value ?? 'custom';
+  const toolLimitPreset = TOOL_CALL_LIMIT_PRESETS.find((p) => p.value === draft.toolCallLimit)?.value ?? 'custom';
 
   const netlistText = useMemo(
     () =>
@@ -411,7 +416,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 <div className="ai-empty">
                   <div className="ai-empty-badge"><Sparkles className="icon" /></div>
                   <h3>让 AI 直接设计与验证</h3>
-                  <p>已内置电路设计提示词与 22 个操作工具：读取网表、放置器件、自动布线、运行检查、仿真、截图，以及 51/STM32 固件汇编烧录与串口调试测试。配置任意 OpenAI 兼容模型后即可开始。</p>
+                  <p>已内置电路设计提示词与 {AI_TOOLS.length} 个操作工具：读取网表、放置器件、自动布线、运行检查、仿真、截图、矩阵键盘/按键/开关/拨码等交互器件，以及 51/STM32 固件汇编烧录与串口调试测试。配置任意 OpenAI 兼容模型后即可开始。</p>
                   <div className="ai-quick">
                     {QUICK_PROMPTS.map((prompt) => (
                       <button key={prompt} className="ai-quick-btn" onClick={() => submit(prompt)}>{prompt}</button>
@@ -661,6 +666,34 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 </span>
               </div>
 
+              <div className="ai-field">
+                <label htmlFor="ai-tool-limit">本轮工具调用上限（次）</label>
+                <div className="ai-key-row">
+                  <input
+                    id="ai-tool-limit"
+                    type="number"
+                    min={TOOL_CALL_LIMITS.min}
+                    max={TOOL_CALL_LIMITS.max}
+                    step={5}
+                    value={draft.toolCallLimit}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, toolCallLimit: Number(e.target.value) || 0 }))}
+                  />
+                  <select
+                    value={String(toolLimitPreset)}
+                    onChange={(e) => {
+                      if (e.target.value === 'custom') return;
+                      setDraft((prev) => ({ ...prev, toolCallLimit: Number(e.target.value) }));
+                    }}
+                  >
+                    {toolLimitPreset === 'custom' && <option value="custom">自定义</option>}
+                    {TOOL_CALL_LIMIT_PRESETS.map((item) => (
+                      <option key={item.value} value={item.value}>{item.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <span className="ai-field-hint">{TOOL_CALL_LIMIT_HINT}</span>
+              </div>
+
               <div className="ai-form-actions">
                 <button className="btn btn--primary btn--sm" onClick={saveDraft}><CheckCircle2 className="icon" /> 保存配置</button>
                 <button className="btn btn--ghost btn--sm" onClick={runTest} disabled={testing}><Activity className="icon" /> {testing ? '测试中…' : '测试连接'}</button>
@@ -677,7 +710,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
 
         <footer className="ai-foot">
           <span className="ai-foot-text"><Sparkles className="icon" />{footerText}</span>
-          <span className="ai-meta">{config.model || '未选择模型'} · {contextWindowLabel(config.contextTokens)}{configThinking ? ` · 思考 ${config.reasoningEffort}` : ''}</span>
+          <span className="ai-meta">{config.model || '未选择模型'} · {contextWindowLabel(config.contextTokens)}{configThinking ? ` · 思考 ${config.reasoningEffort}` : ''} · 工具上限 {config.toolCallLimit} 次</span>
         </footer>
       </aside>
     </>

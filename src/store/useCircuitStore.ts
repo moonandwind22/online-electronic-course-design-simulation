@@ -78,6 +78,7 @@ interface CircuitState {
   addWire: (from: PinRef, to: PinRef, points: Point[], netLabel?: string) => void;
   addDanglingWire: (from: PinRef, points: Point[]) => void;
   addNetLabelStub: (from: PinRef, points: Point[], netLabel: string) => string | null;
+  addNetLabelStubs: (entries: Array<{ from: PinRef; points: Point[]; netLabel: string }>) => string[];
   addWireToWire: (from: PinRef, targetWireId: string, points: Point[], netLabel?: string) => void;
   updateWirePoints: (id: string, points: Point[]) => void;
   patchWire: (id: string, patch: Partial<Pick<Wire, 'points' | 'from' | 'to' | 'join' | 'netLabel'>>) => void;
@@ -561,20 +562,32 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
     scheduleSave(next);
   },
 
-  addNetLabelStub: (from, points, netLabel) => {
+  addNetLabelStubs: (entries) => {
     const { doc } = get();
-    if (points.length < 2) return null;
-    const wire: Wire = { id: uid('wire'), points, from, netLabel };
-    const next = { ...doc, wires: [...doc.wires, wire], updatedAt: Date.now() };
+    const wires: Wire[] = entries
+      .filter((entry) => entry.points.length >= 2 && entry.netLabel.trim())
+      .map((entry) => ({
+        id: uid('wire'),
+        points: entry.points,
+        from: entry.from,
+        netLabel: entry.netLabel,
+      }));
+    if (wires.length === 0) return [];
+    const next = { ...doc, wires: [...doc.wires, ...wires], updatedAt: Date.now() };
     set({
       doc: next,
       past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
       future: [],
-      selection: { components: [], wires: [wire.id] },
+      selection: { components: [], wires: wires.map((wire) => wire.id) },
       textSelection: null,
     });
     scheduleSave(next);
-    return wire.id;
+    return wires.map((wire) => wire.id);
+  },
+
+  addNetLabelStub: (from, points, netLabel) => {
+    const ids = get().addNetLabelStubs([{ from, points, netLabel }]);
+    return ids[0] ?? null;
   },
 
   addWireToWire: (from, targetWireId, points, netLabel) => {

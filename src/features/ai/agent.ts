@@ -58,7 +58,17 @@ const describeCall = (name: string, args: Record<string, unknown>): string => {
   const text = (key: string): string => (typeof args[key] === 'string' ? (args[key] as string) : '');
   switch (name) {
     case 'place_component': return [text('type'), text('ref')].filter(Boolean).join(' ');
-    case 'connect_pins': return `${text('from')} → ${text('to')}`;
+    case 'connect_pins': {
+      const label = text('net_label');
+      return `${text('from')} → ${text('to')}${label ? ` [${label}]` : ''}${text('mode') === 'wire' ? ' · 导线' : ''}`;
+    }
+    case 'add_net_label': {
+      const label = text('label');
+      const pins = Array.isArray(args.pins)
+        ? args.pins.filter((item): item is string => typeof item === 'string').join(', ')
+        : text('pin');
+      return [label ? `标签 ${label}` : '自动命名', pins].filter(Boolean).join(' · ');
+    }
     case 'disconnect_net': return text('net');
     case 'set_param': return [text('ref'), text('key')].filter(Boolean).join('.');
     case 'set_switch': {

@@ -1,4 +1,4 @@
-import type { CheckIssue, CircuitDoc, Component, PinRef, Rotation } from '../../model/types';
+import type { CheckIssue, CircuitDoc, Component, PinRef, Point, Rotation } from '../../model/types';
 import type { PartDef, PinDef } from '../../parts/types';
 import type { PinWorld } from '../../lib/geometry';
 import type { ToolDefinition } from './client';
@@ -42,6 +42,7 @@ export const AI_TOOL_LABELS: Record<string, string> = {
   delete_component: '删除器件',
   clear_circuit: '清空画布',
   connect_pins: '连接引脚',
+  add_net_label: '添加网络标签',
   disconnect_net: '删除网络导线',
   set_param: '修改参数',
   set_switch: '切换开关/按键',
@@ -113,7 +114,8 @@ const findPin = (part: PartDef, query: string): PinDef | undefined => {
   );
 };
 
-type Endpoint = { comp: Component; part: PartDef; pin: PinDef; world: PinWorld } | { error: string };
+type EndpointOk = { comp: Component; part: PartDef; pin: PinDef; world: PinWorld };
+type Endpoint = EndpointOk | { error: string };
 
 const endpoint = (doc: CircuitDoc, text: string): Endpoint => {
   const raw = text.trim();
@@ -128,6 +130,116 @@ const endpoint = (doc: CircuitDoc, text: string): Endpoint => {
     return { comp, part, pin, world };
   }
   return { error: `找不到器件「${raw.split('.')[0]}」。当前位号：${doc.components.map((c) => c.label).join('、') || '空画布'}` };
+};
+
+const POWER_NET_LABELS = new Set(['VCC', 'VDD', '5V', '3V3', '3.3V', 'GND', 'VSS']);
+
+const isPowerLabel = (label: string): boolean => POWER_NET_LABELS.has(label.trim().toUpperCase());
+
+const normalizeNetLabel = (raw: string): string => raw.trim().replace(/\s+/g, '_').slice(0, 32);
+
+const netLabelStubPoints = (world: PinWorld, label: string): Point[] => {
+  const dir =
+    world.dir === 'left'
+      ? { x: -1, y: 0 }
+      : world.dir === 'right'
+        ? { x: 1, y: 0 }
+        : world.dir === 'up'
+          ? { x: 0, y: -1 }
+          : { x: 0, y: 1 };
+  const span = Math.max(34, Math.ceil((label.length * 4.2 + 12) / 2) * 2);
+  return [
+    { x: world.x, y: world.y },
+    { x: world.x + dir.x * span, y: world.y + dir.y * span },
+  ];
+};
+
+const nextNetLabel = (doc: CircuitDoc): string => {
+  const used = new Set<string>();
+  for (const wire of doc.wires) if (wire.netLabel) used.add(wire.netLabel);
+  let index = 1;
+  while (used.has(`NET${index}`)) index += 1;
+  return `NET${index}`;
+};
+
+const uniqueSignalLabel = (doc: CircuitDoc, base: string): string => {
+  const used = new Set<string>();
+  for (const wire of doc.wires) if (wire.netLabel) used.add(wire.netLabel);
+  for (const net of buildNetlist(doc, getPart).nets) used.add(net.name);
+  const clean = base.replace(/[^A-Za-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '') || 'NET';
+  const root = clean.slice(0, 28);
+  let candidate = root;
+  let suffix = 2;
+  while (used.has(candidate)) {
+    candidate = `${root}_${suffix}`;
+    suffix += 1;
+  }
+  return candidate;
+};
+
+const endpointNet = (netlist: ReturnType<typeof circuit>['netlist'], ep: { comp: Component; pin: PinDef }) =>
+  netlist.nets.find((net) => net.id === netlist.pinNet.get(`${ep.comp.id}:${ep.pin.id}`));
+
+const endpointIsPower = (netlist: ReturnType<typeof circuit>['netlist'], ep: { comp: Component; pin: PinDef }): boolean => {
+  if (isPowerLabel(ep.pin.name)) return true;
+  return Boolean(endpointNet(netlist, ep)?.isPower);
+};
+
+const endpointRef = (ep: { comp: Component; pin: PinDef }): string => `${ep.comp.label}.${ep.pin.number ?? ep.pin.name}`;
+
+interface LabelApplyResult {
+  created: string[];
+  renamed: string[];
+  kept: string[];
+  notes: string[];
+}
+
+const applyNetLabels = (endpoints: EndpointOk[], label: string): LabelApplyResult => {
+  const store = useCircuitStore.getState();
+  const { doc, netlist } = circuit();
+  const result: LabelApplyResult = { created: [], renamed: [], kept: [], notes: [] };
+  const pending: Array<{ from: PinRef; points: Point[]; netLabel: string }> = [];
+  const patches: Array<{ id: string; label: string; points: Point[] }> = [];
+
+  for (const ep of endpoints) {
+    const pinRef: PinRef = { componentId: ep.comp.id, pinId: ep.pin.id };
+    const ref = endpointRef(ep);
+    const pinNet = endpointNet(netlist, ep);
+    const ownStub = doc.wires.find(
+      (wire) =>
+        wire.from?.componentId === pinRef.componentId &&
+        wire.from?.pinId === pinRef.pinId &&
+        !wire.to &&
+        !wire.join &&
+        Boolean(wire.netLabel),
+    );
+    if (ownStub?.netLabel === label) {
+      result.kept.push(`${ref} 已有标签 ${label}`);
+      continue;
+    }
+    if (pinNet?.label === label) {
+      result.kept.push(`${ref} 已属于网络 ${label}`);
+      continue;
+    }
+    if (ownStub) {
+      const stubNetId = netlist.wireNet.get(ownStub.id);
+      const stubNet = stubNetId ? netlist.nets.find((net) => net.id === stubNetId) : undefined;
+      if (!stubNet || stubNet.pins.length <= 1) {
+        patches.push({ id: ownStub.id, label, points: netLabelStubPoints(ep.world, label) });
+        result.renamed.push(`${ref}：${ownStub.netLabel} → ${label}`);
+        continue;
+      }
+      result.notes.push(`${ref} 的原标签 ${ownStub.netLabel} 已连接其它引脚，保留原标签并新增 ${label}`);
+    } else if (pinNet?.label && pinNet.label !== label) {
+      result.notes.push(`${ref} 原网络标签 ${pinNet.label} 会与 ${label} 合并`);
+    }
+    pending.push({ from: pinRef, points: netLabelStubPoints(ep.world, label), netLabel: label });
+    result.created.push(`${ref} ← ${label}`);
+  }
+
+  for (const patch of patches) store.patchWire(patch.id, { netLabel: patch.label, points: patch.points });
+  if (pending.length > 0) store.addNetLabelStubs(pending);
+  return result;
 };
 
 const checksText = (checks: CheckIssue[]): string => {
@@ -176,8 +288,20 @@ const circuitText = (detail: 'brief' | 'full'): string => {
   if (netlist.nets.length === 0) lines.push('（暂无网络）');
   else {
     for (const net of netlist.nets.slice(0, 80)) {
-      lines.push(`NET ${net.name}${net.isPower ? '（电源）' : ''}：${net.pins.map((p) => refText(doc, p)).join(', ')}`);
+      lines.push(`NET ${net.name}${net.isPower ? '（电源）' : net.label ? '（网络标签）' : ''}：${net.pins.map((p) => refText(doc, p)).join(', ')}`);
     }
+  }
+  const netLabels = doc.wires
+    .filter((wire) => wire.netLabel && (wire.from || wire.to))
+    .map((wire) => {
+      const pin = wire.from ?? wire.to;
+      const comp = pin ? doc.components.find((c) => c.id === pin.componentId) : undefined;
+      const part = comp ? getPart(comp.type) : undefined;
+      const pinDef = part?.pins.find((p) => p.id === pin?.pinId);
+      return `${wire.netLabel} ← ${comp?.label ?? '未知'}.${pinDef ? pinDef.number ?? pinDef.name : pin?.pinId ?? '?'}`;
+    });
+  if (netLabels.length > 0) {
+    lines.push('', '[网络标签]', `${netLabels.slice(0, 48).join('、')}${netLabels.length > 48 ? ` 等 ${netLabels.length} 个` : ''}`);
   }
   lines.push('', '[悬空引脚]', netlist.unconnected.length === 0 ? '无' : `${netlist.unconnected.length} 个：${netlist.unconnected.slice(0, 24).map((p) => refText(doc, p)).join('、')}`);
   lines.push('', '[检查]', checksText(checks));
@@ -312,24 +436,111 @@ const connectPins = (args: Record<string, unknown>): ToolOutcome => {
   const to = endpoint(doc, toText);
   if ('error' in to) return fail(to.error);
   if (from.comp.id === to.comp.id && from.pin.id === to.pin.id) return fail('两端不能是同一个引脚。');
-  const fromNet = netlist.pinNet.get(`${from.comp.id}:${from.pin.id}`);
-  const toNet = netlist.pinNet.get(`${to.comp.id}:${to.pin.id}`);
-  if (fromNet && fromNet === toNet) return ok(`${fromText} 与 ${toText} 已同属网络 ${netlist.nets.find((n) => n.id === fromNet)?.name ?? fromNet}。`);
-  const points = orthoRouteDirected(
-    { x: from.world.x, y: from.world.y },
-    { x: to.world.x, y: to.world.y },
-    from.world.dir,
-    to.world.dir,
-  );
-  store.addWire(
-    { componentId: from.comp.id, pinId: from.pin.id },
-    { componentId: to.comp.id, pinId: to.pin.id },
-    points,
-    str(args.net_label).trim() || undefined,
-  );
+  const fromNetId = netlist.pinNet.get(`${from.comp.id}:${from.pin.id}`);
+  const toNetId = netlist.pinNet.get(`${to.comp.id}:${to.pin.id}`);
+  if (fromNetId && fromNetId === toNetId) {
+    return ok(`${fromText} 与 ${toText} 已同属网络 ${netlist.nets.find((n) => n.id === fromNetId)?.name ?? fromNetId}。`);
+  }
+  const fromNet = fromNetId ? netlist.nets.find((n) => n.id === fromNetId) : undefined;
+  const toNet = toNetId ? netlist.nets.find((n) => n.id === toNetId) : undefined;
+
+  const modeRaw = str(args.mode).trim().toLowerCase();
+  if (modeRaw && modeRaw !== 'label' && modeRaw !== 'wire') {
+    return fail('mode 只能是 label（默认，网络标签连接）或 wire（直接导线）。');
+  }
+  const explicitLabel = normalizeNetLabel(str(args.net_label));
+  if (explicitLabel && isPowerLabel(explicitLabel)) {
+    return fail(`网络标签「${explicitLabel}」与电源网络重名，不能用作信号标签；连接 VCC/GND/3V3 请直接用导线。`);
+  }
+
+  const powerConnection = endpointIsPower(netlist, from) || endpointIsPower(netlist, to);
+  const mode = powerConnection ? 'wire' : modeRaw === 'wire' ? 'wire' : 'label';
+
+  if (mode === 'wire') {
+    if (powerConnection && explicitLabel) {
+      return fail('连接电源网络不需要也不能附加信号网络标签，请去掉 net_label 后重试。');
+    }
+    const points = orthoRouteDirected(
+      { x: from.world.x, y: from.world.y },
+      { x: to.world.x, y: to.world.y },
+      from.world.dir,
+      to.world.dir,
+    );
+    store.addWire(
+      { componentId: from.comp.id, pinId: from.pin.id },
+      { componentId: to.comp.id, pinId: to.pin.id },
+      points,
+      explicitLabel || undefined,
+    );
+    const after = circuit();
+    const net = after.netlist.nets.find((n) => n.id === after.netlist.pinNet.get(`${from.comp.id}:${from.pin.id}`));
+    return ok(
+      `已用导线连接 ${endpointRef(from)} ↔ ${endpointRef(to)}${net ? `，网络 ${net.name}` : ''}。${
+        powerConnection ? '（检测到电源网络，自动使用直接导线）' : ''
+      }`,
+    );
+  }
+
+  let label = explicitLabel;
+  if (!label) label = fromNet?.label ?? toNet?.label ?? uniqueSignalLabel(doc, `${from.comp.label}_${from.pin.name}`);
+  if (isPowerLabel(label)) {
+    return fail(`网络标签「${label}」与电源网络重名，不能用作信号标签；请指定其它 net_label。`);
+  }
+
+  const applied = applyNetLabels([from, to], label);
   const after = circuit();
-  const net = after.netlist.nets.find((n) => n.id === after.netlist.pinNet.get(`${from.comp.id}:${from.pin.id}`));
-  return ok(`已连接 ${from.comp.label}.${from.pin.number ?? from.pin.name} → ${to.comp.label}.${to.pin.number ?? to.pin.name}${net ? `，网络 ${net.name}` : ''}。`);
+  const finalNetId = after.netlist.pinNet.get(`${from.comp.id}:${from.pin.id}`);
+  const finalNet = finalNetId ? after.netlist.nets.find((n) => n.id === finalNetId) : undefined;
+  const parts = [`已用网络标签 ${label} 连接 ${endpointRef(from)} ↔ ${endpointRef(to)}（默认网络标签连接，无需绘制长导线）。`];
+  if (finalNet) {
+    parts.push(`网络 ${finalNet.name}：${finalNet.pins.map((p) => refText(after.doc, p)).join('、')}。`);
+  }
+  if (applied.created.length > 0) parts.push(`新建标签引出线：${applied.created.join('、')}。`);
+  if (applied.renamed.length > 0) parts.push(`重命名标签：${applied.renamed.join('、')}。`);
+  if (applied.kept.length > 0) parts.push(`复用已有标签：${applied.kept.join('、')}。`);
+  if (applied.notes.length > 0) parts.push(`注意：${applied.notes.join('；')}。`);
+  return ok(parts.join(' '));
+};
+
+const addNetLabelTool = (args: Record<string, unknown>): ToolOutcome => {
+  const { doc, netlist } = circuit();
+  const rawPins: string[] = [];
+  if (args.pin !== undefined) rawPins.push(str(args.pin));
+  if (Array.isArray(args.pins)) {
+    for (const item of args.pins) if (typeof item === 'string') rawPins.push(item);
+  }
+  const texts = [...new Set(rawPins.map((text) => text.trim()).filter(Boolean))];
+  if (texts.length === 0) return fail('需要 pin（格式「位号.引脚」）或 pins 数组。');
+  const endpoints: EndpointOk[] = [];
+  for (const text of texts) {
+    const ep = endpoint(doc, text);
+    if ('error' in ep) return fail(ep.error);
+    if (endpointIsPower(netlist, ep)) {
+      return fail(`${text} 属于电源网络（${ep.pin.name}），不能添加信号网络标签；连接电源请用 connect_pins 直接接到 VCC/GND。`);
+    }
+    endpoints.push(ep);
+  }
+  let label = normalizeNetLabel(str(args.label));
+  const auto = !label;
+  if (!label) label = nextNetLabel(doc);
+  if (isPowerLabel(label)) {
+    return fail(`网络标签「${label}」与电源网络重名，请改用其它名称（例如 VCC_CTRL、PWR_EN）或直接用导线连接电源。`);
+  }
+
+  const applied = applyNetLabels(endpoints, label);
+  const after = circuit();
+  const first = endpoints[0];
+  const finalNetId = after.netlist.pinNet.get(`${first.comp.id}:${first.pin.id}`);
+  const finalNet = finalNetId ? after.netlist.nets.find((n) => n.id === finalNetId) : undefined;
+  const parts = [`已为 ${texts.join('、')} ${auto ? `自动添加/更新网络标签 ${label}` : `添加/更新网络标签 ${label}`}。`];
+  if (finalNet) {
+    parts.push(`网络 ${finalNet.name}：${finalNet.pins.map((p) => refText(after.doc, p)).join('、')}。`);
+  }
+  if (applied.created.length > 0) parts.push(`新建标签引出线：${applied.created.join('、')}。`);
+  if (applied.renamed.length > 0) parts.push(`重命名标签：${applied.renamed.join('、')}。`);
+  if (applied.kept.length > 0) parts.push(`已存在：${applied.kept.join('、')}。`);
+  if (applied.notes.length > 0) parts.push(`注意：${applied.notes.join('；')}。`);
+  return ok(parts.join(' '));
 };
 
 const disconnectNet = (args: Record<string, unknown>): ToolOutcome => {
@@ -849,7 +1060,38 @@ export const AI_TOOLS: ToolDefinition[] = [
   { type: 'function', function: { name: 'rotate_component', description: '旋转器件到指定角度。', parameters: { type: 'object', properties: { ref: { type: 'string' }, rot: { type: 'number', enum: [0, 90, 180, 270] } }, required: ['ref', 'rot'] } } },
   { type: 'function', function: { name: 'delete_component', description: '删除器件及其相连导线。', parameters: { type: 'object', properties: { ref: { type: 'string' } }, required: ['ref'] } } },
   { type: 'function', function: { name: 'clear_circuit', description: '清空画布（可撤销）。仅在用户要求从零设计时使用。', parameters: { type: 'object', properties: {} } } },
-  { type: 'function', function: { name: 'connect_pins', description: '连接两个引脚，端点格式「位号.引脚」，如 U1.QA。', parameters: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' }, net_label: { type: 'string' } }, required: ['from', 'to'] } } },
+  {
+    type: 'function',
+    function: {
+      name: 'connect_pins',
+      description: '连接两个引脚，端点格式「位号.引脚」，如 U1.QA。默认 mode="label"：用同名网络标签连接——给两端引脚添加或复用带标签的短引出线，同名标签在网表中自动合并为同一网络，不画长导线；建议传入语义清晰的 net_label（如 CLK、D0、LED_A），省略时自动复用已有标签或生成名称。只有局部短连线、用户明确要求物理导线时才传 mode="wire" 直接绘制导线；连接 VCC/GND/3V3 等电源引脚会自动改用直接导线，且不能传 net_label。',
+      parameters: {
+        type: 'object',
+        properties: {
+          from: { type: 'string' },
+          to: { type: 'string' },
+          net_label: { type: 'string' },
+          mode: { type: 'string', enum: ['label', 'wire'] },
+        },
+        required: ['from', 'to'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_net_label',
+      description: '为引脚添加或更新网络标签（生成带标签的短引出线），同名标签在网表中自动合并为同一网络。pin 为「位号.引脚」；可用 pins 数组一次给多个引脚添加同一个标签；label 为网络名（省略时自动生成 NETn）；若引脚已有自己的标签引出线且只连接自身则直接改名，否则新增一条标签引出线以合并网络。电源引脚（VCC/GND/3V3）不能添加信号标签。',
+      parameters: {
+        type: 'object',
+        properties: {
+          pin: { type: 'string' },
+          pins: { type: 'array', items: { type: 'string' } },
+          label: { type: 'string' },
+        },
+      },
+    },
+  },
   { type: 'function', function: { name: 'disconnect_net', description: '删除某个网络上的全部导线。', parameters: { type: 'object', properties: { net: { type: 'string' } }, required: ['net'] } } },
   { type: 'function', function: { name: 'set_param', description: '修改器件参数，数字也以字符串传入。', parameters: { type: 'object', properties: { ref: { type: 'string' }, key: { type: 'string' }, value: { type: 'string' } }, required: ['ref', 'key', 'value'] } } },
   {
@@ -989,6 +1231,7 @@ export async function executeAiTool(name: string, args: Record<string, unknown>)
     case 'delete_component': return deleteComponent(args);
     case 'clear_circuit': return clearCircuit();
     case 'connect_pins': return connectPins(args);
+    case 'add_net_label': return addNetLabelTool(args);
     case 'disconnect_net': return disconnectNet(args);
     case 'set_param': return setParam(args);
     case 'set_switch': return setSwitch(args);

@@ -620,6 +620,11 @@ svg {
   white-space: nowrap;
 }
 
+.hub-brand-copy .hub-tagline {
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
 .hub-nav {
   display: flex;
   align-items: center;
@@ -3488,7 +3493,65 @@ svg {
       white-space: nowrap;
     }
     .parts-empty { padding: 32px 0; text-align: center; font-size: 12px; color: var(--golden-muted-foreground); }
+
+    /* ---------- 示例选择弹窗 ---------- */
+    .examples-dialog { width: min(860px, 100%); }
+    .examples-body { padding: 6px 24px 22px; }
+    .examples-intro {
+      margin: 12px 0 2px;
+      font-size: 11.5px;
+      line-height: 1.8;
+      color: var(--golden-muted-foreground);
+    }
+    .example-group { padding-top: 14px; }
+    .example-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .example-group-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .example-group-count {
+      font-family: var(--golden-font-mono);
+      font-size: 10px;
+      color: var(--golden-muted-foreground);
+    }
+    .example-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .example-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--golden-border);
+      border-radius: 10px;
+      background: var(--golden-card);
+      transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+    }
+    .example-card:hover {
+      border-color: var(--golden-chart-5);
+      background: var(--golden-muted);
+      transform: translateY(-1px);
+    }
+    .example-card-name { font-size: 12px; font-weight: 500; color: var(--golden-foreground); }
+    .example-card-arrow { display: inline-flex; color: var(--golden-muted-foreground); }
+    .example-card-arrow .icon { width: 14px; height: 14px; }
+    .example-card:hover .example-card-arrow { color: var(--golden-chart-5); }
+
     @media (max-width: 720px) {
+      .example-grid { grid-template-columns: minmax(0, 1fr); }
+      .examples-body { padding-left: 18px; padding-right: 18px; }
       .parts-row { grid-template-columns: minmax(0, 1fr) auto; }
       .parts-domains { display: none; }
       .help-head { padding: 18px 18px 12px; }
@@ -3537,7 +3600,7 @@ svg {
         </span>
         <span class="hub-brand-copy">
           <span class="brand-word">电子课程设计仿真工作台</span>
-          <span class="gt-label">ELECTRONIC COURSE DESIGN SIMULATION WORKBENCH</span>
+          <span class="gt-label hub-tagline">Vibe Circuit simulation</span>
         </span>
       </a>
 
@@ -3569,10 +3632,10 @@ svg {
             数电、模电、电力电子、51 与 STM32，在同一张工作台上完成连线、仿真、固件烧录与 AI 排查。打开浏览器就能开始，不用安装任何软件。
           </p>
           <div class="hero-actions">
-            <a class="btn btn--primary" href="./?domain=digital">
-              从数电开始
+            <button class="btn btn--primary" type="button" id="open-examples" aria-haspopup="dialog">
+              从示例开始
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-            </a>
+            </button>
             <a class="btn" href="#templates">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
               浏览全部模板
@@ -4170,7 +4233,7 @@ svg {
       <div class="help-body" data-help-panel="faq">
 <details class="faq-item" open>
           <summary>怎么开始做第一个电路？</summary>
-          <p>首页点击“从数电开始”或任意一个仿真域卡片进入工作台；也可以在“模板库”里挑一个示例工程，先看懂结构，再改造成自己的课设。</p>
+          <p>首页点击“从示例开始”选择任意示例，或点击仿真域卡片进入工作台；也可以在“模板库”里挑一个示例工程，先看懂结构，再改造成自己的课设。</p>
         </details>
         <details class="faq-item">
           <summary>工程保存在哪里？会丢吗？</summary>
@@ -4281,6 +4344,24 @@ svg {
         <div class="parts-filters" id="parts-filters" role="group" aria-label="器件分类"></div>
       </div>
       <div class="help-body parts-body" id="parts-list"></div>
+    </div>
+  </div>
+
+  <div class="help-overlay" id="examples" hidden>
+    <div class="help-dialog examples-dialog" role="dialog" aria-modal="true" aria-labelledby="examples-title">
+      <div class="help-head">
+        <div class="help-head-copy">
+          <span class="gt-label">EXAMPLES</span>
+          <h2 class="help-title" id="examples-title">从示例开始</h2>
+        </div>
+        <button class="icon-btn" type="button" id="close-examples" aria-label="关闭示例">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="help-body examples-body">
+        <p class="examples-intro">选择一个示例直接进入工作台，电路、器件参数与固件都会自动载入。</p>
+        <div id="examples-list"></div>
+      </div>
     </div>
   </div>
 
@@ -4439,8 +4520,96 @@ svg {
       }
       var helpOverlay = document.getElementById('help');
       var partsOverlay = document.getElementById('parts');
+      var examplesOverlay = document.getElementById('examples');
       var helpTitle = document.getElementById('help-title');
       var HELP_TITLES = { faq: '常见问题', guide: '使用说明' };
+
+      var EXAMPLE_GROUPS = [
+        {
+          id: 'digital',
+          label: '数字电路',
+          short: '数电',
+          examples: [
+            ['demo-digital', '74LS161 十进制计数器'],
+            ['demo-music-box', '555 八音琴（八键八度）'],
+            ['demo-digital-gates', '74LS00 基本门电路'],
+            ['demo-digital-138', '74LS138 译码器驱动 LED'],
+            ['demo-digital-traffic', '74LS74 + 74LS160 交通灯'],
+            ['demo-digital-quiz', '74LS148 + 74LS373 抢答器'],
+          ],
+        },
+        {
+          id: 'analog',
+          label: '模拟电路',
+          short: '模电',
+          examples: [
+            ['demo-analog', 'RC 低通阶跃响应'],
+            ['demo-analog-ce', '共射放大电路工作点'],
+            ['demo-analog-opamp', '运放同相放大 ×5'],
+            ['demo-analog-bridge', '桥式整流 + 电容滤波'],
+            ['demo-analog-ne555', 'NE555 多谐振荡'],
+          ],
+        },
+        {
+          id: 'power',
+          label: '电力电子',
+          short: '电力电子',
+          examples: [
+            ['demo-power', 'Buck 12V → 5V'],
+            ['demo-power-halfwave', '单相半波整流'],
+            ['demo-power-bridge', '单相桥式整流 + 电容滤波'],
+            ['demo-power-boost', 'Boost 5V → 9.5V'],
+            ['demo-power-buckboost', 'Buck-Boost 5V → −10V'],
+            ['demo-power-three-phase', '三相桥式整流'],
+            ['demo-power-inverter', '单相全桥逆变'],
+          ],
+        },
+        {
+          id: 'mcs51',
+          label: '51 单片机',
+          short: '51',
+          examples: [
+            ['demo-mcs51', '51 单片机 P1.0 流水灯'],
+            ['demo-mcs51-timer', '51 定时器中断计数'],
+            ['demo-mcs51-uart', '51 UART 收发回显'],
+            ['demo-mcs51-lcd-keypad', '51 LCD1602 + 矩阵键盘'],
+          ],
+        },
+        {
+          id: 'stm32',
+          label: 'STM32',
+          short: 'STM32',
+          examples: [
+            ['demo-stm32', 'STM32 PC13 板载 LED'],
+            ['demo-stm32-uart', 'STM32 USART1 收发回显'],
+          ],
+        },
+      ];
+
+      var EXAMPLE_ARROW =
+        '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
+
+      function renderExamples() {
+        var host = document.getElementById('examples-list');
+        if (!host) return;
+        host.innerHTML = EXAMPLE_GROUPS.map(function (group) {
+          var cards = group.examples.map(function (item) {
+            var href = './?domain=' + encodeURIComponent(group.id) + '&example=' + encodeURIComponent(item[0]);
+            return '<a class="example-card" href="' + href + '">' +
+              '<span class="example-card-name">' + escapeHtml(item[1]) + '</span>' +
+              '<span class="example-card-arrow" aria-hidden="true">' + EXAMPLE_ARROW + '</span>' +
+            '</a>';
+          }).join('');
+          return '<div class="example-group">' +
+            '<div class="example-group-head">' +
+              '<span class="example-group-title"><span class="chip chip--muted">' + escapeHtml(group.short) + '</span>' + escapeHtml(group.label) + '</span>' +
+              '<span class="example-group-count">' + group.examples.length + ' 个示例</span>' +
+            '</div>' +
+            '<div class="example-grid">' + cards + '</div>' +
+          '</div>';
+        }).join('');
+      }
+      renderExamples();
 
       function setHelpTab(tab) {
         var name = HELP_TITLES[tab] ? tab : 'faq';
@@ -4456,7 +4625,7 @@ svg {
       }
 
       function closeDialogs() {
-        [helpOverlay, partsOverlay].forEach(function (el) {
+        [helpOverlay, partsOverlay, examplesOverlay].forEach(function (el) {
           if (el) el.hidden = true;
         });
         document.body.classList.remove('is-help-open');
@@ -4475,17 +4644,21 @@ svg {
       var openHelp = document.getElementById('open-help');
       var openGuide = document.getElementById('open-guide');
       var openParts = document.getElementById('open-parts');
+      var openExamples = document.getElementById('open-examples');
       if (openHelp) openHelp.addEventListener('click', function (event) { event.preventDefault(); openDialog(helpOverlay, 'faq'); });
       if (openGuide) openGuide.addEventListener('click', function (event) { event.preventDefault(); openDialog(helpOverlay, 'guide'); });
       if (openParts) openParts.addEventListener('click', function (event) { event.preventDefault(); openDialog(partsOverlay); });
+      if (openExamples) openExamples.addEventListener('click', function (event) { event.preventDefault(); openDialog(examplesOverlay); });
       Array.prototype.forEach.call(document.querySelectorAll('.help-tab'), function (el) {
         el.addEventListener('click', function () { setHelpTab(el.getAttribute('data-help-tab')); });
       });
       var closeHelp = document.getElementById('close-help');
       var closeParts = document.getElementById('close-parts');
+      var closeExamples = document.getElementById('close-examples');
       if (closeHelp) closeHelp.addEventListener('click', closeDialogs);
       if (closeParts) closeParts.addEventListener('click', closeDialogs);
-      [helpOverlay, partsOverlay].forEach(function (el) {
+      if (closeExamples) closeExamples.addEventListener('click', closeDialogs);
+      [helpOverlay, partsOverlay, examplesOverlay].forEach(function (el) {
         if (!el) return;
         el.addEventListener('click', function (event) {
           if (event.target === el) closeDialogs();

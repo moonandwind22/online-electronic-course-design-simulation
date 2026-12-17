@@ -1574,6 +1574,13 @@ svg {
   height: 15px;
 }
 
+.tool-letter {
+  font-family: var(--golden-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .tool-sep {
   width: 1px;
   height: 17px;

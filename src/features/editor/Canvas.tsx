@@ -79,6 +79,7 @@ export function Canvas({ netlist }: CanvasProps) {
   const beginHistory = useCircuitStore((s) => s.beginHistory);
   const addWire = useCircuitStore((s) => s.addWire);
   const addDanglingWire = useCircuitStore((s) => s.addDanglingWire);
+  const addNetLabelStub = useCircuitStore((s) => s.addNetLabelStub);
   const addWireToWire = useCircuitStore((s) => s.addWireToWire);
   const updateWirePoints = useCircuitStore((s) => s.updateWirePoints);
   const patchWire = useCircuitStore((s) => s.patchWire);
@@ -392,6 +393,27 @@ export function Canvas({ netlist }: CanvasProps) {
     if (!part) return;
     const world = pinWorld(comp, part, pinId);
     if (!world) return;
+    if (tool === 'netlabel') {
+      const label = nextNetLabel();
+      const dir =
+        world.dir === 'left'
+          ? { x: -1, y: 0 }
+          : world.dir === 'right'
+            ? { x: 1, y: 0 }
+            : world.dir === 'up'
+              ? { x: 0, y: -1 }
+              : { x: 0, y: 1 };
+      const span = Math.max(34, Math.ceil((label.length * 4.2 + 12) / 2) * 2);
+      const start = { x: world.x, y: world.y };
+      const end = { x: start.x + dir.x * span, y: start.y + dir.y * span };
+      const wireId = addNetLabelStub({ componentId: comp.id, pinId }, [start, end], label);
+      if (!wireId) return;
+      const mid = polylineMidpoint([start, end]);
+      setTool('select');
+      openWireLabelEditor(wireId, mid.x, mid.y - 4, label);
+      showToast('已新建网络标签，输入名称后回车', 'ok');
+      return;
+    }
     if (!wireStart) {
       const start = { x: world.x, y: world.y };
       setWireStart({ componentId: comp.id, pinId, point: start, ...createWireRoute(start), dir: world.dir });
@@ -446,9 +468,9 @@ export function Canvas({ netlist }: CanvasProps) {
     showToast(`已连接 ${wireStart.componentId} → ${comp.label}.${pinId}`, 'ok');
   };
 
-  const openWireLabelEditor = (wire: Wire, x: number, y: number) => {
+  const openWireLabelEditor = (wireId: string, x: number, y: number, draft: string) => {
     wireLabelCancelRef.current = false;
-    setWireLabelEdit({ wireId: wire.id, x, y, draft: wire.netLabel ?? '' });
+    setWireLabelEdit({ wireId, x, y, draft });
   };
 
   const commitWireLabelEditor = () => {
@@ -459,10 +481,25 @@ export function Canvas({ netlist }: CanvasProps) {
     setWireLabelEdit(null);
   };
 
+  const nextNetLabel = (): string => {
+    const used = new Set<string>();
+    for (const wire of doc.wires) if (wire.netLabel) used.add(wire.netLabel);
+    let index = 1;
+    while (used.has(`NET${index}`)) index += 1;
+    return `NET${index}`;
+  };
+
   const handleWirePointerDown = (e: ReactPointerEvent, wire: Wire) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     const point = toDoc(e.clientX, e.clientY);
+
+    if (!wireStart && tool === 'netlabel') {
+      const mid = polylineMidpoint(wire.points);
+      setTool('select');
+      openWireLabelEditor(wire.id, mid.x, mid.y - 4, wire.netLabel ?? '');
+      return;
+    }
 
     if (!wireStart && tool === 'wire') {
       const first = wire.points[0];
@@ -582,6 +619,10 @@ export function Canvas({ netlist }: CanvasProps) {
       return;
     }
     if (e.button !== 0) return;
+    if (tool === 'netlabel') {
+      showToast('点击引脚或已有导线添加网络标签', 'info');
+      return;
+    }
     if (wireStart) {
       const point = toDoc(e.clientX, e.clientY);
       if (wireStart.componentId && wireStart.pinId) {
@@ -798,7 +839,12 @@ export function Canvas({ netlist }: CanvasProps) {
     }
   };
 
-  const cursorStyle = dragRef.current?.mode === 'pan' ? 'grabbing' : tool === 'wire' ? 'crosshair' : 'default';
+  const cursorStyle =
+    dragRef.current?.mode === 'pan'
+      ? 'grabbing'
+      : tool === 'wire' || tool === 'netlabel'
+        ? 'crosshair'
+        : 'default';
 
   const selectedOne = selection.components.length === 1 ? doc.components.find((c) => c.id === selection.components[0]) : null;
   const selectedPart = selectedOne ? partMap.get(selectedOne.id) : null;
@@ -876,7 +922,7 @@ export function Canvas({ netlist }: CanvasProps) {
                     onDoubleClick={(e) => {
                       if (wireStart) return;
                       e.stopPropagation();
-                      openWireLabelEditor(wire, labelX, labelY);
+                      openWireLabelEditor(wire.id, labelX, labelY, wire.netLabel ?? '');
                     }}
                     onPointerEnter={() => {
                       if (connectable) setHoverWireId(wire.id);
@@ -912,11 +958,16 @@ export function Canvas({ netlist }: CanvasProps) {
                       textAnchor="middle"
                       onPointerDown={(e) => {
                         e.stopPropagation();
+                        if (tool === 'netlabel') {
+                          setTool('select');
+                          openWireLabelEditor(wire.id, labelX, labelY, wire.netLabel ?? '');
+                          return;
+                        }
                         selectWire(wire.id);
                       }}
                       onDoubleClick={(e) => {
                         e.stopPropagation();
-                        openWireLabelEditor(wire, labelX, labelY);
+                        openWireLabelEditor(wire.id, labelX, labelY, wire.netLabel ?? '');
                       }}
                     >
                       {wire.netLabel}
@@ -939,6 +990,7 @@ export function Canvas({ netlist }: CanvasProps) {
                     autoFocus
                     value={wireLabelEdit.draft}
                     placeholder="导线名称"
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) =>
                       setWireLabelEdit((edit) => (edit ? { ...edit, draft: e.target.value } : edit))
                     }
@@ -1003,6 +1055,16 @@ export function Canvas({ netlist }: CanvasProps) {
         <button className={`tool-btn ${tool === 'wire' ? 'is-active' : ''}`} onClick={() => setTool('wire')} title="连线 (点击引脚)">
           <GitBranch className="icon" />
         </button>
+        <button
+          className={`tool-btn ${tool === 'netlabel' ? 'is-active' : ''}`}
+          onClick={() => setTool(tool === 'netlabel' ? 'select' : 'netlabel')}
+          title="新建网络标签（点击引脚或已有导线）"
+          aria-label="新建网络标签"
+        >
+          <span className="tool-letter" aria-hidden="true">
+            N
+          </span>
+        </button>
         <span className="tool-sep" />
         <button className="tool-btn" onClick={rotateActiveSelection} title="旋转选中 (R)">
           <RotateCw className="icon" />
@@ -1044,7 +1106,9 @@ export function Canvas({ netlist }: CanvasProps) {
       </div>
 
       <div className="canvas-hint">
-        {wireStart
+        {tool === 'netlabel'
+          ? '点击引脚或已有导线添加网络标签，Esc 取消'
+          : wireStart
           ? '点击引脚或导线完成连线，Esc 取消'
           : `从左侧拖入器件 · 点击引脚连线 · 空格旋转 · 中键拖拽平移 · 滚轮缩放${
               doc.components.some((c) => c.type === 'BUTTON' || c.type === 'SWITCH' || c.type === 'LOGIC_SWITCH')

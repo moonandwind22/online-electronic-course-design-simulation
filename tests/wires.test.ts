@@ -253,6 +253,41 @@ describe('导线交互与网表', () => {
     expect(polylineIntersectsRect([{ x: 0, y: 0 }, { x: 40, y: 0 }], rect)).toBe(false);
   });
 
+  it('store 新建网络标签：从引脚生成带标签引出线并按同名标签合并网络', () => {
+    useCircuitStore.getState().createBlank('digital');
+    const id1 = useCircuitStore.getState().addComponent('RESISTOR', 100, 100);
+    const id2 = useCircuitStore.getState().addComponent('RESISTOR', 300, 100);
+    expect(id1 && id2).toBeTruthy();
+    const comp1 = useCircuitStore.getState().doc.components.find((c) => c.id === id1)!;
+    const comp2 = useCircuitStore.getState().doc.components.find((c) => c.id === id2)!;
+    const pin1 = pinWorld(comp1, getPart(comp1.type)!, '1')!;
+    const pin2 = pinWorld(comp2, getPart(comp2.type)!, '1')!;
+    const w1 = useCircuitStore.getState().addNetLabelStub(
+      { componentId: id1!, pinId: '1' },
+      [pin1, { x: pin1.x - 34, y: pin1.y }],
+      'NET1',
+    );
+    const w2 = useCircuitStore.getState().addNetLabelStub(
+      { componentId: id2!, pinId: '1' },
+      [pin2, { x: pin2.x - 34, y: pin2.y }],
+      'NET1',
+    );
+    expect(w1 && w2).toBeTruthy();
+    const wire = useCircuitStore.getState().doc.wires.find((w) => w.id === w1)!;
+    expect(wire.netLabel).toBe('NET1');
+    expect(wire.from).toEqual({ componentId: id1, pinId: '1' });
+
+    const merged = buildNetlist(useCircuitStore.getState().doc, getPart);
+    expect(merged.pinNet.get(`${id1}:1`)).toBe(merged.pinNet.get(`${id2}:1`));
+
+    useCircuitStore.getState().patchWire(w1!, { netLabel: 'RENAMED' });
+    const split = buildNetlist(useCircuitStore.getState().doc, getPart);
+    expect(split.pinNet.get(`${id1}:1`)).not.toBe(split.pinNet.get(`${id2}:1`));
+
+    useCircuitStore.getState().undo();
+    expect(useCircuitStore.getState().doc.wires.find((w) => w.id === w1)?.netLabel).toBe('NET1');
+  });
+
   it('拖动导线中段只平移该线段，引脚端点保持不动', () => {
     const doc = buildAnalogExample();
     const wire = doc.wires.find((w) => w.points.length === 4);

@@ -19,65 +19,59 @@ import {
 } from './firmware';
 
 export function buildDigitalExample(): CircuitDoc {
+  const clk = comp('CLK1', 'CLOCK', 100, 300, 'CLK1', { freq: 1 });
+  const u1 = comp('U1', '74LS161', 300, 160, 'U1');
+  const u2 = comp('U2', '74LS47', 620, 160, 'U2');
+  const ds1 = comp('DS1', 'SEVENSEG', 920, 140, 'DS1', { common: 'anode' });
+  const q1 = comp('Q1', 'NAND2', 330, 470, 'Q1');
+  const pwr1 = comp('PWR1', 'VCC', 958, 420, 'VCC');
+  const pwr2 = comp('PWR2', 'GND', 190, 460, 'GND');
+  const links: LinkSpec[] = [
+    stub(clk, 'OUT', 'CLK'),
+    stub(clk, 'GND', 'GND'),
+    stub(u1, 'CLK', 'CLK'),
+    stub(u1, 'QA', 'BCD_A'),
+    stub(u1, 'QB', 'BCD_B'),
+    stub(u1, 'QC', 'BCD_C'),
+    stub(u1, 'QD', 'BCD_D'),
+    stub(u1, 'CLR', 'CLR'),
+    stub(u1, 'ENP', 'VCC'),
+    stub(u1, 'ENT', 'VCC'),
+    stub(u1, 'A', 'GND'),
+    stub(u1, 'B', 'GND'),
+    stub(u1, 'C', 'GND'),
+    stub(u1, 'D', 'GND'),
+    stub(u1, 'VCC', 'VCC'),
+    stub(u1, 'GND', 'GND'),
+    stub(u2, 'A', 'BCD_A'),
+    stub(u2, 'B', 'BCD_B'),
+    stub(u2, 'C', 'BCD_C'),
+    stub(u2, 'D', 'BCD_D'),
+    stub(u2, 'LT', 'VCC'),
+    stub(u2, 'BI', 'VCC'),
+    stub(u2, 'RBI', 'VCC'),
+    stub(u2, 'VCC', 'VCC'),
+    stub(u2, 'GND', 'GND'),
+    stub(q1, 'A', 'BCD_B'),
+    stub(q1, 'B', 'BCD_D'),
+    stub(q1, 'Y', 'CLR'),
+    stub(pwr1, '1', 'VCC'),
+    stub(pwr2, '1', 'GND'),
+  ];
+  for (const seg of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
+    const label = `S${seg.toUpperCase()}`;
+    links.push(stub(u2, seg, label));
+    links.push(stub(ds1, seg, label));
+  }
+  links.push(stub(ds1, 'com', 'VCC'));
+
   return createDoc(
     'demo-digital',
     'digital',
     '74LS161 十进制计数器',
     '74LS161 同步计数，74LS47 译码，NAND 反馈实现 0–9 循环。运行后数码管每秒递增一次。',
-    [
-      comp('CLK1', 'CLOCK', 100, 300, 'CLK1', { freq: 1 }),
-      comp('U1', '74LS161', 300, 160, 'U1'),
-      comp('U2', '74LS47', 620, 160, 'U2'),
-      comp('DS1', 'SEVENSEG', 920, 140, 'DS1', { common: 'anode' }),
-      comp('Q1', 'NAND2', 330, 470, 'Q1'),
-      comp('PWR1', 'VCC', 958, 380, 'VCC'),
-      comp('PWR2', 'GND', 128, 390, 'GND'),
-    ],
-    [
-      { from: ['CLK1', 'OUT'], to: ['U1', 'CLK'], lane: 240, netLabel: 'CLK' },
-      { from: ['U1', 'QA'], to: ['U2', 'A'], lane: 540, netLabel: 'BCD_A' },
-      { from: ['U1', 'QB'], to: ['U2', 'B'], lane: 560, netLabel: 'BCD_B' },
-      { from: ['U1', 'QC'], to: ['U2', 'C'], lane: 580, netLabel: 'BCD_C' },
-      { from: ['U1', 'QD'], to: ['U2', 'D'], lane: 600, netLabel: 'BCD_D' },
-      { from: ['U2', 'a'], to: ['DS1', 'a'], lane: 800 },
-      { from: ['U2', 'b'], to: ['DS1', 'b'], lane: 812 },
-      { from: ['U2', 'c'], to: ['DS1', 'c'], lane: 824 },
-      { from: ['U2', 'd'], to: ['DS1', 'd'], lane: 836 },
-      { from: ['U2', 'e'], to: ['DS1', 'e'], lane: 848 },
-      { from: ['U2', 'f'], to: ['DS1', 'f'], lane: 860 },
-      { from: ['U2', 'g'], to: ['DS1', 'g'], lane: 872 },
-      {
-        from: ['Q1', 'Y'],
-        to: ['U1', 'CLR'],
-        points: [
-          { x: 406, y: 498 },
-          { x: 250, y: 498 },
-          { x: 250, y: 170 },
-          { x: 300, y: 170 },
-          { x: 300, y: 200 },
-        ],
-        netLabel: 'CLR',
-      },
-      { from: ['U1', 'QB'], to: ['Q1', 'A'], lane: 500, netLabel: 'QA_QB' },
-      { from: ['U1', 'QD'], to: ['Q1', 'B'], lane: 520, netLabel: 'QD_NAND' },
-      {
-        from: ['DS1', 'com'],
-        to: ['PWR1', '1'],
-        points: [
-          { x: 980, y: 354 },
-          { x: 980, y: 420 },
-        ],
-      },
-      {
-        from: ['CLK1', 'GND'],
-        to: ['PWR2', '1'],
-        points: [
-          { x: 100, y: 332 },
-          { x: 100, y: 390 },
-          { x: 150, y: 390 },
-        ],
-      },
-    ],
+    [clk, u1, u2, ds1, q1, pwr1, pwr2],
+    links,
     { x: 30, y: 30, zoom: 0.82 },
   );
 }
@@ -90,14 +84,16 @@ const DIR_OFFSET: Record<PinDir, Point> = {
 };
 
 /** 从引脚引出一小段带网络标签的悬空线；同名标签在网表中合并成同一个网络。 */
-function stub(target: Component, pinId: string, netLabel: string, length = 34): LinkSpec {
+function stub(target: Component, pinId: string, netLabel: string, length?: number): LinkSpec {
   const part = getPart(target.type);
   const world = part ? pinWorld(target, part, pinId) : null;
   const from = world ?? { x: target.x, y: target.y, dir: 'right' as PinDir };
   const dir = DIR_OFFSET[from.dir];
+  // 标签显示在导线中点，按字符数自动加长引出线，避免长标签压到器件本体。
+  const span = length ?? Math.max(34, Math.ceil((netLabel.length * 4.2 + 12) / 2) * 2);
   return {
     from: [target.id, pinId],
-    toPoint: { x: from.x + dir.x * length, y: from.y + dir.y * length },
+    toPoint: { x: from.x + dir.x * span, y: from.y + dir.y * span },
     netLabel,
   };
 }
@@ -108,9 +104,9 @@ function stub(target: Component, pinId: string, netLabel: string, length = 34): 
  * 按住某个按键发声，松开静音；一次按一个键。
  */
 export function buildDigitalMusicBoxExample(): CircuitDoc {
-  const pwr1 = comp('PWR1', 'VCC', 40, 34, 'VCC');
-  const pwr2 = comp('PWR2', 'VCC', 40, 170, 'VCC');
-  const gnd1 = comp('GND1', 'GND', 40, 470, 'GND');
+  const pwr1 = comp('PWR1', 'VCC', 20, 34, 'VCC');
+  const pwr2 = comp('PWR2', 'VCC', 20, 170, 'VCC');
+  const gnd1 = comp('GND1', 'GND', 20, 470, 'GND');
   const gnd2 = comp('GND2', 'GND', 712, 260, 'GND');
   const gnd3 = comp('GND3', 'GND', 450, 40, 'GND');
 
@@ -121,30 +117,40 @@ export function buildDigitalMusicBoxExample(): CircuitDoc {
 
   const u2 = comp('U2', '74LS393', 520, 90, 'U2');
   const u3 = comp('U3', '74LS125', 800, 60, 'U3');
-  const u4 = comp('U4', '74LS125', 800, 300, 'U4');
-  const bz1 = comp('BZ1', 'PASSIVE_BUZZER', 1080, 300, 'BZ1');
+  const u4 = comp('U4', '74LS125', 800, 320, 'U4');
+  const bz1 = comp('BZ1', 'PASSIVE_BUZZER', 1080, 320, 'BZ1');
   const keys = Array.from({ length: 8 }, (_, i) =>
-    comp(`K${i + 1}`, 'BUTTON', 620, 340 + i * 44, `K${i + 1}`),
+    comp(`K${i + 1}`, 'BUTTON', 620, 340 + i * 52, `K${i + 1}`),
   );
 
   const links: LinkSpec[] = [
     // 555 无稳态：VCC—R1—DIS—R2—THR/TRIG—C1—GND，f ≈ 1.44/((R1+2R2)C) ≈ 4.8 kHz
-    { from: ['R1', '1'], to: ['PWR1', '1'], netLabel: 'VCC' },
-    { from: ['R1', '2'], to: ['U1', 'DIS'], points: [{ x: 404, y: 74 }, { x: 430, y: 74 }, { x: 430, y: 184 }, { x: 270, y: 184 }] },
-    { from: ['R2', '1'], to: ['U1', 'DIS'], points: [{ x: 320, y: 134 }, { x: 298, y: 134 }, { x: 298, y: 184 }, { x: 270, y: 184 }] },
-    { from: ['R2', '2'], to: ['U1', 'THR'], points: [{ x: 404, y: 134 }, { x: 446, y: 134 }, { x: 446, y: 208 }, { x: 270, y: 208 }] },
-    { from: ['U1', 'TRIG'], to: ['U1', 'THR'], points: [{ x: 120, y: 184 }, { x: 96, y: 184 }, { x: 96, y: 262 }, { x: 300, y: 262 }, { x: 300, y: 208 }, { x: 270, y: 208 }] },
-    { from: ['C1', '1'], to: ['U1', 'THR'], points: [{ x: 320, y: 290 }, { x: 300, y: 290 }, { x: 300, y: 208 }, { x: 270, y: 208 }] },
-    { from: ['C1', '2'], to: ['GND1', '1'], points: [{ x: 404, y: 290 }, { x: 470, y: 290 }, { x: 470, y: 470 }, { x: 62, y: 470 }] },
-    { from: ['U1', 'RESET'], to: ['PWR2', '1'], points: [{ x: 120, y: 232 }, { x: 90, y: 232 }, { x: 90, y: 210 }, { x: 62, y: 210 }] },
-    // 分频器清零
-    { from: ['U2', '1CLR'], to: ['GND3', '1'], points: [{ x: 520, y: 154 }, { x: 496, y: 154 }, { x: 496, y: 40 }, { x: 472, y: 40 }] },
-    { from: ['U2', '2CLR'], to: ['GND2', '1'], points: [{ x: 670, y: 178 }, { x: 692, y: 178 }, { x: 692, y: 260 }, { x: 734, y: 260 }] },
+    stub(pwr1, '1', 'VCC'),
+    stub(pwr2, '1', 'VCC'),
+    stub(gnd1, '1', 'GND'),
+    stub(gnd2, '1', 'GND'),
+    stub(gnd3, '1', 'GND'),
+    stub(u1, 'VCC', 'VCC'),
+    stub(u1, 'GND', 'GND'),
+    stub(u1, 'RESET', 'VCC'),
+    stub(u1, 'DIS', 'DIS'),
+    stub(u1, 'THR', 'THR'),
+    stub(u1, 'TRIG', 'THR'),
+    stub(r1, '1', 'VCC'),
+    stub(r1, '2', 'DIS'),
+    stub(r2, '1', 'DIS'),
+    stub(r2, '2', 'THR'),
+    stub(c1, '1', 'THR'),
+    stub(c1, '2', 'GND'),
 
     // 主时钟：555 OUT → 393 1CLK，同时作为最高音（K1）的输入
     stub(u1, 'OUT', 'CLK_MAIN'),
     stub(u2, '1CLK', 'CLK_MAIN'),
     stub(u3, '1A', 'CLK_MAIN'),
+    stub(u2, 'VCC', 'VCC'),
+    stub(u2, 'GND', 'GND'),
+    stub(u2, '1CLR', 'GND'),
+    stub(u2, '2CLR', 'GND'),
     // 分频抽头：1QD 同时作为 U4 的 K5 音源与第二级时钟
     stub(u2, '1QA', 'TAP_2'),
     stub(u2, '1QB', 'TAP_3'),
@@ -161,6 +167,10 @@ export function buildDigitalMusicBoxExample(): CircuitDoc {
     stub(u4, '4A', 'TAP_6'),
     stub(u4, '2A', 'TAP_7'),
     stub(u4, '3A', 'TAP_8'),
+    stub(u3, 'VCC', 'VCC'),
+    stub(u3, 'GND', 'GND'),
+    stub(u4, 'VCC', 'VCC'),
+    stub(u4, 'GND', 'GND'),
 
     // 八路按键 → 三态使能（低有效）
     stub(keys[0], 'OUT', 'KEY1'),
@@ -179,6 +189,7 @@ export function buildDigitalMusicBoxExample(): CircuitDoc {
     stub(u4, '4OE', 'KEY6'),
     stub(u4, '2OE', 'KEY7'),
     stub(u4, '3OE', 'KEY8'),
+    ...keys.map((key) => stub(key, 'GND', 'GND')),
 
     // 八路三态输出并接成 TONE，驱动无源蜂鸣器
     stub(u3, '1Y', 'TONE'),
@@ -190,6 +201,7 @@ export function buildDigitalMusicBoxExample(): CircuitDoc {
     stub(u4, '3Y', 'TONE'),
     stub(u4, '4Y', 'TONE'),
     stub(bz1, 'IN', 'TONE'),
+    stub(bz1, 'GND', 'GND'),
   ];
 
   return createDoc(
@@ -199,7 +211,7 @@ export function buildDigitalMusicBoxExample(): CircuitDoc {
     'NE555 多谐振荡器约 4.8 kHz 主音，74LS393 两级分频得到 8 个八度音（4.8 kHz → 37.5 Hz）。K1–K8 为八个按键：运行后按键盘数字键 1–8 发声（也可双击按键切换），松开即静音，一次只发一个音。R1=R2=1kΩ，C1=0.1µF。',
     [pwr1, pwr2, gnd1, gnd2, gnd3, u1, r1, r2, c1, u2, u3, u4, bz1, ...keys],
     links,
-    { x: 20, y: 20, zoom: 0.6 },
+    { x: 20, y: 20, zoom: 0.58 },
   );
 }
 
@@ -287,9 +299,9 @@ export function buildDigital138Example(): CircuitDoc {
 
 export function buildDigitalTrafficExample(): CircuitDoc {
   const clk = comp('CLK1', 'CLOCK', 100, 300, 'CLK1', { freq: 1 });
-  const u1 = comp('U1', '74LS74', 300, 260, 'U1');
-  const u2 = comp('U2', '74LS160', 500, 260, 'U2');
-  const u3 = comp('U3', '74LS00', 500, 520, 'U3');
+  const u1 = comp('U1', '74LS74', 280, 260, 'U1');
+  const u2 = comp('U2', '74LS160', 520, 260, 'U2');
+  const u3 = comp('U3', '74LS00', 520, 540, 'U3');
   const u4 = comp('U4', '74LS138', 760, 260, 'U4');
   const vcc = comp('VCC1', 'VCC', 280, 100, 'VCC1');
   const gnd = comp('GND1', 'GND', 940, 620, 'GND1');
@@ -343,8 +355,8 @@ export function buildDigitalTrafficExample(): CircuitDoc {
     ['R2', 'LY', 'Y', 'amber'],
     ['R3', 'LG', 'G', 'green'],
   ].forEach(([rid, mid, yn, color], i) => {
-    const r = comp(rid, 'RESISTOR', 980, 140 + i * 80, rid, { resistance: 330 });
-    const led = comp(`LED${i + 1}`, 'LED', 1120, 140 + i * 80, `LED${i + 1}`, { color });
+    const r = comp(rid, 'RESISTOR', 1000, 140 + i * 80, rid, { resistance: 330 });
+    const led = comp(`LED${i + 1}`, 'LED', 1180, 140 + i * 80, `LED${i + 1}`, { color });
     components.push(r, led);
     links.push(stub(r, '1', 'VCC'));
     links.push(stub(r, '2', mid));
@@ -370,13 +382,13 @@ export function buildDigitalQuizExample(): CircuitDoc {
   );
   const u1 = comp('U1', '74LS148', 380, 240, 'U1');
   const u2 = comp('U2', '74LS373', 620, 220, 'U2');
-  const u3 = comp('U3', '74LS04', 820, 220, 'U3');
-  const u4 = comp('U4', '74LS47', 1020, 220, 'U4');
-  const seg = comp('DS1', 'SEVENSEG', 1260, 200, 'DS1', { common: 'anode' });
+  const u3 = comp('U3', '74LS04', 860, 220, 'U3');
+  const u4 = comp('U4', '74LS47', 1100, 220, 'U4');
+  const seg = comp('DS1', 'SEVENSEG', 1340, 200, 'DS1', { common: 'anode' });
   const r5 = comp('R5', 'RESISTOR', 620, 520, 'R5', { resistance: 330 });
   const led = comp('LED1', 'LED', 800, 520, 'LED1', { color: 'green' });
   const vcc = comp('VCC1', 'VCC', 360, 80, 'VCC1');
-  const gnd = comp('GND1', 'GND', 1000, 600, 'GND1');
+  const gnd = comp('GND1', 'GND', 1080, 620, 'GND1');
   const components = [...buttons, u1, u2, u3, u4, seg, r5, led, vcc, gnd];
   const links: LinkSpec[] = [
     stub(vcc, '1', 'VCC'),
@@ -434,7 +446,10 @@ export function buildDigitalQuizExample(): CircuitDoc {
     stub(led, 'A', 'GS_L'),
     stub(led, 'K', 'GS'),
   ];
-  buttons.forEach((button, i) => links.push(stub(button, 'OUT', `I${i + 1}`)));
+  buttons.forEach((button, i) => {
+    links.push(stub(button, 'OUT', `I${i + 1}`));
+    links.push(stub(button, 'GND', 'GND'));
+  });
   for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
     links.push(stub(u4, name, `S${name.toUpperCase()}`));
     links.push(stub(seg, name, `S${name.toUpperCase()}`));
@@ -447,7 +462,7 @@ export function buildDigitalQuizExample(): CircuitDoc {
     '四路按键（低有效）接入 74LS148 的 I1–I4，优先编码结果经 74LS373 缓冲、74LS04 反相后送入 74LS47，数码管显示最先按下的选手编号 1–4；GS 同时点亮绿色抢答指示灯。',
     components,
     links,
-    { x: 20, y: 20, zoom: 0.62 },
+    { x: 20, y: 20, zoom: 0.55 },
   );
 }
 
@@ -652,37 +667,45 @@ export function buildAnalogNe555Example(): CircuitDoc {
 }
 
 export function buildPowerExample(): CircuitDoc {
+  const v1 = comp('V1', 'VSRC', 80, 220, 'V1', { voltage: 12 });
+  const q1 = comp('Q1', 'PMOS_POWER', 300, 200, 'Q1');
+  const d1 = comp('D1', 'FAST_DIODE', 340, 420, 'D1', { vf: 0.5 });
+  const l1 = comp('L1', 'INDUCTOR', 520, 240, 'L1', { inductance: 220, dcr: 0.05 });
+  const c1 = comp('C1', 'ELECTROLYTIC', 680, 340, 'C1', { capacitance: 470, esr: 0.05 });
+  const r1 = comp('R1', 'RESISTOR', 860, 340, 'R1', { resistance: 10 });
+  const pwm1 = comp('PWM1', 'PWM_SRC', 120, 420, 'PWM1', { v1: 12, v2: 0, period: 50, duty: 44, delay: 0 });
+  const gnd1 = comp('GND1', 'GND', 58, 340, 'GND1');
+  const gnd2 = comp('GND2', 'GND', 340, 520, 'GND2');
+  const gnd3 = comp('GND3', 'GND', 700, 480, 'GND3');
+  const gnd4 = comp('GND4', 'GND', 880, 480, 'GND4');
+  const links: LinkSpec[] = [
+    stub(v1, 'pos', 'VIN'),
+    stub(v1, 'neg', 'GND'),
+    stub(q1, 'S', 'VIN'),
+    stub(q1, 'D', 'SW'),
+    stub(q1, 'G', 'GATE'),
+    stub(d1, 'K', 'SW'),
+    stub(d1, 'A', 'GND'),
+    stub(l1, '1', 'SW'),
+    stub(l1, '2', 'VOUT'),
+    stub(c1, '1', 'VOUT'),
+    stub(c1, '2', 'GND'),
+    stub(r1, '1', 'VOUT'),
+    stub(r1, '2', 'GND'),
+    stub(pwm1, 'pos', 'GATE'),
+    stub(pwm1, 'neg', 'GND'),
+    stub(gnd1, '1', 'GND'),
+    stub(gnd2, '1', 'GND'),
+    stub(gnd3, '1', 'GND'),
+    stub(gnd4, '1', 'GND'),
+  ];
   const doc = createDoc(
     'demo-power',
     'power',
     'Buck 12V → 5V',
     'P-MOSFET 高边斩波 + 快恢复二极管续流 + 220 µH 电感 + 470 µF 电容，PWM 20 kHz、占空比 44%（计入二极管压降），输出约 5 V。示波器 CH1=VOUT，CH2=开关节点。',
-    [
-      comp('V1', 'VSRC', 80, 220, 'V1', { voltage: 12 }),
-      comp('Q1', 'PMOS_POWER', 300, 200, 'Q1'),
-      comp('D1', 'FAST_DIODE', 340, 400, 'D1', { vf: 0.5 }),
-      comp('L1', 'INDUCTOR', 520, 240, 'L1', { inductance: 220, dcr: 0.05 }),
-      comp('C1', 'ELECTROLYTIC', 660, 340, 'C1', { capacitance: 470, esr: 0.05 }),
-      comp('R1', 'RESISTOR', 780, 320, 'R1', { resistance: 10 }),
-      comp('PWM1', 'PWM_SRC', 120, 420, 'PWM1', { v1: 12, v2: 0, period: 50, duty: 44, delay: 0 }),
-      comp('GND1', 'GND', 58, 340, 'GND1'),
-      comp('GND2', 'GND', 340, 480, 'GND2'),
-      comp('GND3', 'GND', 724, 440, 'GND3'),
-      comp('GND4', 'GND', 844, 440, 'GND4'),
-    ],
-    [
-      { from: ['V1', 'pos'], to: ['Q1', 'S'], lane: 240 },
-      { from: ['Q1', 'D'], to: ['D1', 'K'], lane: 330 },
-      { from: ['Q1', 'D'], to: ['L1', '1'], lane: 400, netLabel: 'SW' },
-      { from: ['D1', 'A'], to: ['GND2', '1'], points: [{ x: 340, y: 420 }, { x: 340, y: 480 }, { x: 362, y: 480 }] },
-      { from: ['L1', '2'], to: ['C1', '1'], lane: 620, netLabel: 'VOUT' },
-      { from: ['L1', '2'], to: ['R1', '1'], lane: 640 },
-      { from: ['C1', '2'], to: ['GND3', '1'], points: [{ x: 744, y: 360 }, { x: 746, y: 440 }] },
-      { from: ['R1', '2'], to: ['GND4', '1'], points: [{ x: 864, y: 334 }, { x: 866, y: 440 }] },
-      { from: ['V1', 'neg'], to: ['GND1', '1'], points: [{ x: 80, y: 246 }, { x: 80, y: 340 }] },
-      { from: ['PWM1', 'pos'], to: ['Q1', 'G'], lane: 220 },
-      { from: ['PWM1', 'neg'], to: ['GND1', '1'], points: [{ x: 120, y: 470 }, { x: 80, y: 470 }, { x: 80, y: 340 }] },
-    ],
+    [v1, q1, d1, l1, c1, r1, pwm1, gnd1, gnd2, gnd3, gnd4],
+    links,
     { x: 20, y: 30, zoom: 0.8 },
   );
   doc.sim = { step: 2e-6, window: 4e-3, frameSteps: 1000 };
@@ -690,24 +713,28 @@ export function buildPowerExample(): CircuitDoc {
 }
 
 export function buildPowerHalfWaveExample(): CircuitDoc {
+  const ac = comp('AC1', 'AC_SRC', 120, 240, 'AC1', { amplitude: 12, frequency: 50, offset: 0 });
+  const d1 = comp('D1', 'FAST_DIODE', 360, 240, 'D1', { vf: 0.7 });
+  const r1 = comp('R1', 'RESISTOR', 560, 240, 'R1', { resistance: 100 });
+  const gnd1 = comp('GND1', 'GND', 600, 360, 'GND1');
+  const gnd2 = comp('GND2', 'GND', 80, 340, 'GND2');
+  const links: LinkSpec[] = [
+    stub(ac, 'pos', 'VIN'),
+    stub(ac, 'neg', 'GND'),
+    stub(d1, 'A', 'VIN'),
+    stub(d1, 'K', 'VOUT'),
+    stub(r1, '1', 'VOUT'),
+    stub(r1, '2', 'GND'),
+    stub(gnd1, '1', 'GND'),
+    stub(gnd2, '1', 'GND'),
+  ];
   const doc = createDoc(
     'demo-power-halfwave',
     'power',
     '单相半波整流',
     '12 V / 50 Hz 交流源经快恢复二极管给 100 Ω 负载供电，输出为半个正弦波，Vavg ≈ Vpk/π。示波器 CH1=VOUT，CH2=VIN。',
-    [
-      comp('AC1', 'AC_SRC', 120, 240, 'AC1', { amplitude: 12, frequency: 50, offset: 0 }),
-      comp('D1', 'FAST_DIODE', 360, 240, 'D1', { vf: 0.7 }),
-      comp('R1', 'RESISTOR', 560, 240, 'R1', { resistance: 100 }),
-      comp('GND1', 'GND', 538, 320, 'GND1'),
-      comp('GND2', 'GND', 98, 340, 'GND2'),
-    ],
-    [
-      { from: ['AC1', 'pos'], to: ['D1', 'A'], lane: 300, netLabel: 'VIN' },
-      { from: ['D1', 'K'], to: ['R1', '1'], lane: 520, netLabel: 'VOUT' },
-      { from: ['R1', '2'], to: ['GND1', '1'], points: [{ x: 644, y: 254 }, { x: 560, y: 320 }] },
-      { from: ['AC1', 'neg'], to: ['GND2', '1'], points: [{ x: 120, y: 290 }, { x: 120, y: 340 }] },
-    ],
+    [ac, d1, r1, gnd1, gnd2],
+    links,
     { x: 30, y: 40, zoom: 0.9 },
   );
   doc.sim = { step: 2e-5, window: 4e-2, frameSteps: 500 };
@@ -722,7 +749,7 @@ export function buildPowerBridgeExample(): CircuitDoc {
     comp('D3', 'FAST_DIODE', 300, 540, 'D3', { vf: 0.7 }),
     comp('D4', 'FAST_DIODE', 300, 680, 'D4', { vf: 0.7 }),
     comp('C1', 'ELECTROLYTIC', 620, 280, 'C1', { capacitance: 470, esr: 0.1 }),
-    comp('R1', 'RESISTOR', 760, 280, 'R1', { resistance: 100 }),
+    comp('R1', 'RESISTOR', 840, 280, 'R1', { resistance: 100 }),
     comp('GND1', 'GND', 900, 420, 'GND1'),
   ];
   const byId = new Map(components.map((c) => [c.id, c]));
@@ -761,37 +788,45 @@ export function buildPowerBridgeExample(): CircuitDoc {
 }
 
 export function buildPowerBoostExample(): CircuitDoc {
+  const v1 = comp('V1', 'VSRC', 80, 240, 'V1', { voltage: 5 });
+  const l1 = comp('L1', 'INDUCTOR', 260, 240, 'L1', { inductance: 220, dcr: 0.05 });
+  const q1 = comp('Q1', 'NMOS_POWER', 420, 300, 'Q1');
+  const d1 = comp('D1', 'FAST_DIODE', 560, 240, 'D1', { vf: 0.5 });
+  const c1 = comp('C1', 'ELECTROLYTIC', 700, 340, 'C1', { capacitance: 470, esr: 0.05 });
+  const r1 = comp('R1', 'RESISTOR', 880, 340, 'R1', { resistance: 50 });
+  const pwm1 = comp('PWM1', 'PWM_SRC', 240, 440, 'PWM1', { v1: 0, v2: 10, period: 50, duty: 50, delay: 0 });
+  const gnd1 = comp('GND1', 'GND', 58, 360, 'GND1');
+  const gnd2 = comp('GND2', 'GND', 440, 470, 'GND2');
+  const gnd3 = comp('GND3', 'GND', 720, 480, 'GND3');
+  const gnd4 = comp('GND4', 'GND', 900, 480, 'GND4');
+  const links: LinkSpec[] = [
+    stub(v1, 'pos', 'VIN'),
+    stub(v1, 'neg', 'GND'),
+    stub(l1, '1', 'VIN'),
+    stub(l1, '2', 'SW'),
+    stub(q1, 'D', 'SW'),
+    stub(q1, 'G', 'GATE'),
+    stub(q1, 'S', 'GND'),
+    stub(d1, 'A', 'SW'),
+    stub(d1, 'K', 'VOUT'),
+    stub(c1, '1', 'VOUT'),
+    stub(c1, '2', 'GND'),
+    stub(r1, '1', 'VOUT'),
+    stub(r1, '2', 'GND'),
+    stub(pwm1, 'pos', 'GATE'),
+    stub(pwm1, 'neg', 'GND'),
+    stub(gnd1, '1', 'GND'),
+    stub(gnd2, '1', 'GND'),
+    stub(gnd3, '1', 'GND'),
+    stub(gnd4, '1', 'GND'),
+  ];
   const doc = createDoc(
     'demo-power-boost',
     'power',
     'Boost 5V → 9.5V',
     '5 V 输入经 220 µH 电感升压，低边 N-MOSFET 20 kHz / 50% 斩波，二极管给 470 µF 电容与 50 Ω 负载充电，输出约 9.5 V。',
-    [
-      comp('V1', 'VSRC', 80, 240, 'V1', { voltage: 5 }),
-      comp('L1', 'INDUCTOR', 260, 240, 'L1', { inductance: 220, dcr: 0.05 }),
-      comp('Q1', 'NMOS_POWER', 420, 300, 'Q1'),
-      comp('D1', 'FAST_DIODE', 520, 240, 'D1', { vf: 0.5 }),
-      comp('C1', 'ELECTROLYTIC', 660, 320, 'C1', { capacitance: 470, esr: 0.05 }),
-      comp('R1', 'RESISTOR', 780, 300, 'R1', { resistance: 50 }),
-      comp('PWM1', 'PWM_SRC', 240, 440, 'PWM1', { v1: 0, v2: 10, period: 50, duty: 50, delay: 0 }),
-      comp('GND1', 'GND', 58, 360, 'GND1'),
-      comp('GND2', 'GND', 420, 420, 'GND2'),
-      comp('GND3', 'GND', 724, 420, 'GND3'),
-      comp('GND4', 'GND', 844, 420, 'GND4'),
-    ],
-    [
-      { from: ['V1', 'pos'], to: ['L1', '1'], lane: 180 },
-      { from: ['L1', '2'], to: ['Q1', 'D'], lane: 380, netLabel: 'SW' },
-      { from: ['L1', '2'], to: ['D1', 'A'], lane: 400 },
-      { from: ['Q1', 'S'], to: ['GND2', '1'], points: [{ x: 462, y: 372 }, { x: 442, y: 420 }] },
-      { from: ['D1', 'K'], to: ['C1', '1'], lane: 620, netLabel: 'VOUT' },
-      { from: ['D1', 'K'], to: ['R1', '1'], lane: 700 },
-      { from: ['C1', '2'], to: ['GND3', '1'], points: [{ x: 744, y: 340 }, { x: 746, y: 420 }] },
-      { from: ['R1', '2'], to: ['GND4', '1'], points: [{ x: 864, y: 314 }, { x: 866, y: 420 }] },
-      { from: ['V1', 'neg'], to: ['GND1', '1'], points: [{ x: 80, y: 266 }, { x: 80, y: 360 }] },
-      { from: ['PWM1', 'pos'], to: ['Q1', 'G'], lane: 320 },
-      { from: ['PWM1', 'neg'], to: ['GND1', '1'], points: [{ x: 240, y: 470 }, { x: 80, y: 470 }, { x: 80, y: 360 }] },
-    ],
+    [v1, l1, q1, d1, c1, r1, pwm1, gnd1, gnd2, gnd3, gnd4],
+    links,
     { x: 20, y: 30, zoom: 0.8 },
   );
   doc.sim = { step: 2e-6, window: 4e-3, frameSteps: 1000 };
@@ -799,37 +834,45 @@ export function buildPowerBoostExample(): CircuitDoc {
 }
 
 export function buildPowerBuckBoostExample(): CircuitDoc {
+  const v1 = comp('V1', 'VSRC', 80, 220, 'V1', { voltage: 5 });
+  const q1 = comp('Q1', 'PMOS_POWER', 300, 180, 'Q1');
+  const d1 = comp('D1', 'FAST_DIODE', 480, 220, 'D1', { vf: 0.5 });
+  const l1 = comp('L1', 'INDUCTOR', 500, 360, 'L1', { inductance: 220, dcr: 0.05 });
+  const c1 = comp('C1', 'ELECTROLYTIC', 700, 340, 'C1', { capacitance: 470, esr: 0.05 });
+  const r1 = comp('R1', 'RESISTOR', 900, 340, 'R1', { resistance: 50 });
+  const pwm1 = comp('PWM1', 'PWM_SRC', 120, 440, 'PWM1', { v1: 5, v2: 0, period: 50, duty: 70, delay: 0 });
+  const gnd1 = comp('GND1', 'GND', 58, 340, 'GND1');
+  const gnd2 = comp('GND2', 'GND', 520, 470, 'GND2');
+  const gnd3 = comp('GND3', 'GND', 720, 480, 'GND3');
+  const gnd4 = comp('GND4', 'GND', 920, 480, 'GND4');
+  const links: LinkSpec[] = [
+    stub(v1, 'pos', 'VIN'),
+    stub(v1, 'neg', 'GND'),
+    stub(q1, 'S', 'VIN'),
+    stub(q1, 'D', 'SW'),
+    stub(q1, 'G', 'GATE'),
+    stub(d1, 'K', 'SW'),
+    stub(d1, 'A', 'VOUT'),
+    stub(l1, '1', 'SW'),
+    stub(l1, '2', 'GND'),
+    stub(c1, '1', 'VOUT'),
+    stub(c1, '2', 'GND'),
+    stub(r1, '1', 'VOUT'),
+    stub(r1, '2', 'GND'),
+    stub(pwm1, 'pos', 'GATE'),
+    stub(pwm1, 'neg', 'GND'),
+    stub(gnd1, '1', 'GND'),
+    stub(gnd2, '1', 'GND'),
+    stub(gnd3, '1', 'GND'),
+    stub(gnd4, '1', 'GND'),
+  ];
   const doc = createDoc(
     'demo-power-buckboost',
     'power',
     'Buck-Boost 5V → −10V',
     '5 V 输入经 P-MOSFET 高边斩波、220 µH 储能电感与续流二极管组成反极性变换器，20 kHz / 70% 占空比，输出约 −10 V。示波器 CH1=VOUT（负压），CH2=开关节点。',
-    [
-      comp('V1', 'VSRC', 80, 220, 'V1', { voltage: 5 }),
-      comp('Q1', 'PMOS_POWER', 300, 180, 'Q1'),
-      comp('L1', 'INDUCTOR', 500, 340, 'L1', { inductance: 220, dcr: 0.05 }),
-      comp('D1', 'FAST_DIODE', 480, 220, 'D1', { vf: 0.5 }),
-      comp('C1', 'ELECTROLYTIC', 700, 320, 'C1', { capacitance: 470, esr: 0.05 }),
-      comp('R1', 'RESISTOR', 820, 320, 'R1', { resistance: 50 }),
-      comp('PWM1', 'PWM_SRC', 120, 420, 'PWM1', { v1: 5, v2: 0, period: 50, duty: 70, delay: 0 }),
-      comp('GND1', 'GND', 58, 340, 'GND1'),
-      comp('GND2', 'GND', 560, 420, 'GND2'),
-      comp('GND3', 'GND', 764, 420, 'GND3'),
-      comp('GND4', 'GND', 884, 420, 'GND4'),
-    ],
-    [
-      { from: ['V1', 'pos'], to: ['Q1', 'S'], lane: 140 },
-      { from: ['Q1', 'D'], to: ['L1', '1'], lane: 380, netLabel: 'SW' },
-      { from: ['Q1', 'D'], to: ['D1', 'K'], lane: 420 },
-      { from: ['L1', '2'], to: ['GND2', '1'], points: [{ x: 584, y: 360 }, { x: 582, y: 420 }] },
-      { from: ['D1', 'A'], to: ['C1', '1'], lane: 640, netLabel: 'VOUT' },
-      { from: ['D1', 'A'], to: ['R1', '1'], lane: 700 },
-      { from: ['C1', '2'], to: ['GND3', '1'], points: [{ x: 784, y: 340 }, { x: 782, y: 420 }] },
-      { from: ['R1', '2'], to: ['GND4', '1'], points: [{ x: 904, y: 334 }, { x: 902, y: 420 }] },
-      { from: ['V1', 'neg'], to: ['GND1', '1'], points: [{ x: 80, y: 246 }, { x: 80, y: 340 }] },
-      { from: ['PWM1', 'pos'], to: ['Q1', 'G'], lane: 260 },
-      { from: ['PWM1', 'neg'], to: ['GND1', '1'], points: [{ x: 120, y: 450 }, { x: 80, y: 450 }, { x: 80, y: 340 }] },
-    ],
+    [v1, q1, d1, l1, c1, r1, pwm1, gnd1, gnd2, gnd3, gnd4],
+    links,
     { x: 20, y: 20, zoom: 0.78 },
   );
   doc.sim = { step: 2e-6, window: 4e-3, frameSteps: 1000 };
@@ -839,14 +882,14 @@ export function buildPowerBuckBoostExample(): CircuitDoc {
 export function buildPowerThreePhaseBridgeExample(): CircuitDoc {
   const components = [
     comp('AC3', 'AC_3PH', 100, 320, 'AC3', { amplitude: 12, frequency: 50 }),
-    comp('D1', 'FAST_DIODE', 300, 80, 'D1', { vf: 0.7 }),
-    comp('D2', 'FAST_DIODE', 300, 220, 'D2', { vf: 0.7 }),
-    comp('D3', 'FAST_DIODE', 300, 360, 'D3', { vf: 0.7 }),
-    comp('D4', 'FAST_DIODE', 300, 500, 'D4', { vf: 0.7 }),
-    comp('D5', 'FAST_DIODE', 300, 640, 'D5', { vf: 0.7 }),
-    comp('D6', 'FAST_DIODE', 300, 780, 'D6', { vf: 0.7 }),
+    comp('D1', 'FAST_DIODE', 320, 80, 'D1', { vf: 0.7 }),
+    comp('D2', 'FAST_DIODE', 320, 220, 'D2', { vf: 0.7 }),
+    comp('D3', 'FAST_DIODE', 320, 360, 'D3', { vf: 0.7 }),
+    comp('D4', 'FAST_DIODE', 320, 500, 'D4', { vf: 0.7 }),
+    comp('D5', 'FAST_DIODE', 320, 640, 'D5', { vf: 0.7 }),
+    comp('D6', 'FAST_DIODE', 320, 780, 'D6', { vf: 0.7 }),
     comp('C1', 'ELECTROLYTIC', 640, 300, 'C1', { capacitance: 470, esr: 0.1 }),
-    comp('R1', 'RESISTOR', 780, 300, 'R1', { resistance: 100 }),
+    comp('R1', 'RESISTOR', 860, 300, 'R1', { resistance: 100 }),
     comp('GND1', 'GND', 900, 460, 'GND1'),
   ];
   const byId = new Map(components.map((c) => [c.id, c]));
@@ -947,29 +990,25 @@ export function buildPowerInverterExample(): CircuitDoc {
 }
 
 export function buildMcs51Example(): CircuitDoc {
+  const mcu = comp('MCU1', 'MCU51', 160, 140, 'MCU1');
+  const r1 = comp('R1', 'RESISTOR', 520, 190, 'R1', { resistance: 470 });
+  const led = comp('LED1', 'LED', 700, 190, 'LED1', { color: 'red' });
+  const gnd = comp('GND1', 'GND', 820, 260, 'GND1');
+  const links: LinkSpec[] = [
+    stub(mcu, 'P1.0', 'P1_0'),
+    stub(r1, '1', 'P1_0'),
+    stub(r1, '2', 'LED_A'),
+    stub(led, 'A', 'LED_A'),
+    stub(led, 'K', 'GND'),
+    stub(gnd, '1', 'GND'),
+  ];
   const doc = createDoc(
     'demo-mcs51',
     'mcs51',
     '51 单片机 P1.0 流水灯',
     'STC89C52RC 最小系统：P1.0 经 470Ω 限流电阻驱动 LED，烧录 blink51.hex 后观察流水灯。',
-    [
-      comp('MCU1', 'MCU51', 160, 140, 'MCU1'),
-      comp('R1', 'RESISTOR', 520, 190, 'R1', { resistance: 470 }),
-      comp('LED1', 'LED', 680, 190, 'LED1', { color: 'red' }),
-      comp('GND1', 'GND', 728, 260, 'GND1'),
-    ],
-    [
-      { from: ['MCU1', 'P1.0'], to: ['R1', '1'], lane: 360, netLabel: 'P1_0' },
-      { from: ['R1', '2'], to: ['LED1', 'A'], lane: 640 },
-      {
-        from: ['LED1', 'K'],
-        to: ['GND1', '1'],
-        points: [
-          { x: 760, y: 210 },
-          { x: 750, y: 260 },
-        ],
-      },
-    ],
+    [mcu, r1, led, gnd],
+    links,
     { x: 70, y: 30, zoom: 0.9 },
   );
   doc.firmware = { name: 'blink51.hex', hex: BLINK51_HEX, size: BLINK51_SIZE };
@@ -979,15 +1018,20 @@ export function buildMcs51Example(): CircuitDoc {
 export function buildMcs51TimerExample(): CircuitDoc {
   const components: Component[] = [comp('MCU1', 'MCU51', 80, 60, 'MCU1')];
   const links: LinkSpec[] = [];
+  const gnd = comp('GND1', 'GND', 780, 280, 'GND1');
   for (let i = 0; i < 4; i += 1) {
-    const y = 100 + i * 72;
-    components.push(comp(`R${i + 1}`, 'RESISTOR', 360, y, `R${i + 1}`, { resistance: 470 }));
-    components.push(comp(`LED${i + 1}`, 'LED', 540, y, `LED${i + 1}`, { color: ['red', 'green', 'amber', 'blue'][i] }));
-    components.push(comp(`GND${i + 1}`, 'GND', 598, y + 72, `GND${i + 1}`));
-    links.push({ from: ['MCU1', `P1.${i}`], to: [`R${i + 1}`, '1'], lane: 230 + i * 12 });
-    links.push({ from: [`R${i + 1}`, '2'], to: [`LED${i + 1}`, 'A'], lane: 480 + i * 10 });
-    links.push({ from: [`LED${i + 1}`, 'K'], to: [`GND${i + 1}`, '1'] });
+    const y = 120 + i * 80;
+    const r = comp(`R${i + 1}`, 'RESISTOR', 440, y, `R${i + 1}`, { resistance: 470 });
+    const led = comp(`LED${i + 1}`, 'LED', 620, y, `LED${i + 1}`, { color: ['red', 'green', 'amber', 'blue'][i] });
+    components.push(r, led);
+    links.push(stub(components[0], `P1.${i}`, `P1_${i}`));
+    links.push(stub(r, '1', `P1_${i}`));
+    links.push(stub(r, '2', `LED_${i + 1}`));
+    links.push(stub(led, 'A', `LED_${i + 1}`));
+    links.push(stub(led, 'K', 'GND'));
   }
+  components.push(gnd);
+  links.push(stub(gnd, '1', 'GND'));
   const doc = createDoc(
     'demo-mcs51-timer',
     'mcs51',
@@ -1003,24 +1047,26 @@ export function buildMcs51TimerExample(): CircuitDoc {
 
 export function buildMcs51UartExample(): CircuitDoc {
   const mcu = comp('MCU1', 'MCU51', 80, 100, 'MCU1');
+  const r1 = comp('R1', 'RESISTOR', 480, 180, 'R1', { resistance: 470 });
+  const led = comp('LED1', 'LED', 680, 180, 'LED1', { color: 'green' });
+  const gnd = comp('GND1', 'GND', 700, 280, 'GND1');
+  const links: LinkSpec[] = [
+    stub(mcu, 'P1.0', 'P1_0'),
+    stub(r1, '1', 'P1_0'),
+    stub(r1, '2', 'LED_A'),
+    stub(led, 'A', 'LED_A'),
+    stub(led, 'K', 'GND'),
+    stub(gnd, '1', 'GND'),
+    stub(mcu, 'TXD', 'TXD'),
+    stub(mcu, 'RXD', 'RXD'),
+  ];
   const doc = createDoc(
     'demo-mcs51-uart',
     'mcs51',
     '51 UART 收发回显',
     '烧录 uart51.hex 后，串口终端先输出“Hello 8051”；在终端输入任意文本，固件在串口中断中逐字节回显。P1.0 LED 表示固件已进入主循环。',
-    [
-      mcu,
-      comp('R1', 'RESISTOR', 480, 180, 'R1', { resistance: 470 }),
-      comp('LED1', 'LED', 620, 180, 'LED1', { color: 'green' }),
-      comp('GND1', 'GND', 678, 250, 'GND1'),
-    ],
-    [
-      { from: ['MCU1', 'P1.0'], to: ['R1', '1'], lane: 320 },
-      { from: ['R1', '2'], to: ['LED1', 'A'], lane: 570 },
-      { from: ['LED1', 'K'], to: ['GND1', '1'] },
-      stub(mcu, 'TXD', 'TXD'),
-      stub(mcu, 'RXD', 'RXD'),
-    ],
+    [mcu, r1, led, gnd],
+    links,
     { x: 30, y: 30, zoom: 0.9 },
   );
   doc.firmware = { name: 'uart51.hex', hex: UART51_HEX, size: UART51_SIZE };
@@ -1079,31 +1125,26 @@ export function buildMcs51LcdKeypadExample(): CircuitDoc {
 
 export function buildStm32Example(): CircuitDoc {
   const mcu = comp('MCU1', 'STM32', 120, 100, 'MCU1');
+  const r1 = comp('R1', 'RESISTOR', 560, 494, 'R1', { resistance: 330 });
+  const led = comp('LED1', 'LED', 760, 494, 'LED1', { color: 'green' });
+  const gnd = comp('GND1', 'GND', 860, 580, 'GND1');
+  const links: LinkSpec[] = [
+    stub(mcu, 'PC13', 'PC13'),
+    stub(r1, '1', 'PC13'),
+    stub(r1, '2', 'LED_A'),
+    stub(led, 'A', 'LED_A'),
+    stub(led, 'K', 'GND'),
+    stub(gnd, '1', 'GND'),
+    stub(mcu, 'PA9', 'USART1_TX'),
+    stub(mcu, 'PA10', 'USART1_RX'),
+  ];
   const doc = createDoc(
     'demo-stm32',
     'stm32',
     'STM32 PC13 板载 LED',
     'STM32F103C8T6 Blue Pill：PC13 经 330Ω 电阻驱动 LED；USART1 位于 PA9/PA10。烧录 blink_stm32.hex 后运行，PC13 板载指示灯与外部 LED 同步闪烁。',
-    [
-      mcu,
-      comp('R1', 'RESISTOR', 560, 494, 'R1', { resistance: 330 }),
-      comp('LED1', 'LED', 700, 494, 'LED1', { color: 'green' }),
-      comp('GND1', 'GND', 768, 564, 'GND1'),
-    ],
-    [
-      { from: ['MCU1', 'PC13'], to: ['R1', '1'], lane: 500, netLabel: 'PC13' },
-      { from: ['R1', '2'], to: ['LED1', 'A'], lane: 680 },
-      {
-        from: ['LED1', 'K'],
-        to: ['GND1', '1'],
-        points: [
-          { x: 780, y: 514 },
-          { x: 790, y: 564 },
-        ],
-      },
-      stub(mcu, 'PA9', 'USART1_TX'),
-      stub(mcu, 'PA10', 'USART1_RX'),
-    ],
+    [mcu, r1, led, gnd],
+    links,
     { x: 40, y: 0, zoom: 0.72 },
   );
   doc.firmware = { name: 'blink_stm32.hex', hex: BLINK_STM32_HEX, size: BLINK_STM32_SIZE };

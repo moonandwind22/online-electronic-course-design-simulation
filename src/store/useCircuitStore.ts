@@ -16,7 +16,7 @@ import {
 import { EXAMPLE_BUILDERS, blankDoc, findExample } from '../examples';
 import { forceWireEndpoints, reanchorWires, syncJoinedWires } from '../lib/wires';
 
-export type Tool = 'select' | 'wire';
+export type Tool = 'select' | 'wire' | 'netlabel';
 
 const HISTORY_LIMIT = 50;
 
@@ -77,6 +77,7 @@ interface CircuitState {
   pasteClipboard: () => number;
   addWire: (from: PinRef, to: PinRef, points: Point[], netLabel?: string) => void;
   addDanglingWire: (from: PinRef, points: Point[]) => void;
+  addNetLabelStub: (from: PinRef, points: Point[], netLabel: string) => string | null;
   addWireToWire: (from: PinRef, targetWireId: string, points: Point[], netLabel?: string) => void;
   updateWirePoints: (id: string, points: Point[]) => void;
   patchWire: (id: string, patch: Partial<Pick<Wire, 'points' | 'from' | 'to' | 'join' | 'netLabel'>>) => void;
@@ -558,6 +559,22 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       textSelection: null,
     });
     scheduleSave(next);
+  },
+
+  addNetLabelStub: (from, points, netLabel) => {
+    const { doc } = get();
+    if (points.length < 2) return null;
+    const wire: Wire = { id: uid('wire'), points, from, netLabel };
+    const next = { ...doc, wires: [...doc.wires, wire], updatedAt: Date.now() };
+    set({
+      doc: next,
+      past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT),
+      future: [],
+      selection: { components: [], wires: [wire.id] },
+      textSelection: null,
+    });
+    scheduleSave(next);
+    return wire.id;
   },
 
   addWireToWire: (from, targetWireId, points, netLabel) => {

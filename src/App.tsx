@@ -23,6 +23,7 @@ import { primeBuzzerAudio } from './features/audio/buzzerAudio';
 import { DOMAINS, domainMeta } from './model/domains';
 import { examplesForDomain } from './examples';
 import { controlIndexFromCode, controlStateKey, controlTargets } from './lib/controlKeys';
+import { loadIndex } from './lib/storage';
 import { buildNetlist } from './lib/netlist';
 import { runChecks } from './lib/checks';
 import { getPart } from './parts/registry';
@@ -43,7 +44,7 @@ const SPEEDS = [0.1, 0.5, 1, 4];
 /** 首页跳转参数只在模块初始化时读取一次，避免 StrictMode 二次执行时丢失 domain。 */
 const BOOT_ROUTE = (() => {
   if (typeof window === 'undefined') {
-    return { domain: undefined, blank: false, example: null, project: null, hasParams: false };
+    return { domain: undefined, blank: false, example: null, project: null, recent: false, hasParams: false };
   }
   const params = new URLSearchParams(window.location.search);
   const requested = params.get('domain');
@@ -52,7 +53,13 @@ const BOOT_ROUTE = (() => {
     blank: params.get('blank') === '1',
     example: params.get('example'),
     project: params.get('project'),
-    hasParams: params.has('domain') || params.has('blank') || params.has('example') || params.has('project'),
+    recent: params.get('recent') === '1',
+    hasParams:
+      params.has('domain') ||
+      params.has('blank') ||
+      params.has('example') ||
+      params.has('project') ||
+      params.has('recent'),
   };
 })();
 
@@ -93,7 +100,7 @@ export default function App() {
   useEffect(() => {
     if (bootLoaded) return;
     bootLoaded = true;
-    const bootProject = BOOT_ROUTE.project
+    let bootProject = BOOT_ROUTE.project
       ? useCircuitStore.getState().openProject(BOOT_ROUTE.project)
       : false;
     if (BOOT_ROUTE.project && !bootProject) {
@@ -103,6 +110,17 @@ export default function App() {
       !bootProject && BOOT_ROUTE.example
         ? useCircuitStore.getState().loadExampleDoc(BOOT_ROUTE.example)
         : false;
+    if (!bootProject && !bootExample && BOOT_ROUTE.recent) {
+      const recent = loadIndex()
+        .filter((meta) => meta && meta.id)
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      for (const meta of recent) {
+        if (useCircuitStore.getState().openProject(meta.id)) {
+          bootProject = true;
+          break;
+        }
+      }
+    }
     if (!bootProject && !bootExample) {
       if (BOOT_ROUTE.blank) createBlank(BOOT_ROUTE.domain ?? 'digital');
       else loadDomain(BOOT_ROUTE.domain ?? 'digital');
@@ -113,6 +131,7 @@ export default function App() {
       url.searchParams.delete('blank');
       url.searchParams.delete('example');
       url.searchParams.delete('project');
+      url.searchParams.delete('recent');
       window.history.replaceState({}, '', url);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

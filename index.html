@@ -3,12 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fbfaf9" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <title>电子课设仿真平台</title>
+    <title>项目工作台 · 电子课程设计仿真工作台</title>
+    <script>
+      (function () {
+        var search = window.location.search || '';
+        var target = /[?&](domain|blank|example|project|recent)=/.test(search) ? './app.html' : './hub.html';
+        window.location.replace(target + search + (window.location.hash || ''));
+      })();
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=./hub.html" /></noscript>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <p><a href="./hub.html">进入电子课程设计仿真工作台</a></p>
   </body>
 </html>

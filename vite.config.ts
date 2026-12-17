@@ -7,6 +7,11 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     target: 'esnext',
+    rollupOptions: {
+      input: {
+        app: 'app.html',
+      },
+    },
   },
   assetsInclude: ['**/*.wasm'],
   optimizeDeps: {

@@ -303,9 +303,11 @@ export function buildDigitalTrafficExample(): CircuitDoc {
   const u2 = comp('U2', '74LS160', 520, 260, 'U2');
   const u3 = comp('U3', '74LS00', 520, 540, 'U3');
   const u4 = comp('U4', '74LS138', 760, 260, 'U4');
+  const u5 = comp('U5', '74LS04', 1040, 260, 'U5');
+  const tl = comp('TL1', 'TRAFFIC_LIGHT', 1320, 300, 'TL1');
   const vcc = comp('VCC1', 'VCC', 280, 100, 'VCC1');
   const gnd = comp('GND1', 'GND', 940, 620, 'GND1');
-  const components = [clk, u1, u2, u3, u4, vcc, gnd];
+  const components = [clk, u1, u2, u3, u4, u5, tl, vcc, gnd];
   const links: LinkSpec[] = [
     stub(clk, 'OUT', 'CLK'),
     stub(clk, 'GND', 'GND'),
@@ -342,36 +344,36 @@ export function buildDigitalTrafficExample(): CircuitDoc {
     stub(u4, 'G1', 'VCC'),
     stub(u4, 'G2A', 'GND'),
     stub(u4, 'G2B', 'GND'),
-    stub(u4, 'Y0', 'R'),
-    stub(u4, 'Y1', 'Y'),
-    stub(u4, 'Y2', 'G'),
+    // 74LS138 输出低有效，经 74LS04 反相后得到高有效的红/黄/绿灯信号
+    stub(u4, 'Y0', 'R_L'),
+    stub(u4, 'Y1', 'Y_L'),
+    stub(u4, 'Y2', 'G_L'),
     stub(u4, 'VCC', 'VCC'),
     stub(u4, 'GND', 'GND'),
+    stub(u5, '1A', 'R_L'),
+    stub(u5, '1Y', 'R'),
+    stub(u5, '2A', 'Y_L'),
+    stub(u5, '2Y', 'Y'),
+    stub(u5, '3A', 'G_L'),
+    stub(u5, '3Y', 'G'),
+    stub(u5, 'VCC', 'VCC'),
+    stub(u5, 'GND', 'GND'),
+    stub(tl, 'R', 'R'),
+    stub(tl, 'Y', 'Y'),
+    stub(tl, 'G', 'G'),
+    stub(tl, 'GND', 'GND'),
     stub(vcc, '1', 'VCC'),
     stub(gnd, '1', 'GND'),
   ];
-  [
-    ['R1', 'LR', 'R', 'red'],
-    ['R2', 'LY', 'Y', 'amber'],
-    ['R3', 'LG', 'G', 'green'],
-  ].forEach(([rid, mid, yn, color], i) => {
-    const r = comp(rid, 'RESISTOR', 1000, 140 + i * 80, rid, { resistance: 330 });
-    const led = comp(`LED${i + 1}`, 'LED', 1180, 140 + i * 80, `LED${i + 1}`, { color });
-    components.push(r, led);
-    links.push(stub(r, '1', 'VCC'));
-    links.push(stub(r, '2', mid));
-    links.push(stub(led, 'A', mid));
-    links.push(stub(led, 'K', yn));
-  });
 
   const doc = createDoc(
     'demo-digital-traffic',
     'digital',
     '74LS74 + 74LS160 交通灯',
-    '1 Hz 时钟经 74LS74 二分频后驱动 74LS160 计数；74LS00 在计数到 3 时异步清零，74LS138 依次选通红、黄、绿三只 LED，形成 6 秒一轮的交通灯循环。',
+    '1 Hz 时钟经 74LS74 二分频后驱动 74LS160 计数；74LS00 在计数到 3 时异步清零，74LS138 依次选中一路输出，经 74LS04 反相后驱动交通灯元器件，形成 6 秒一轮的红、黄、绿循环。',
     components,
     links,
-    { x: 30, y: 20, zoom: 0.68 },
+    { x: 20, y: 20, zoom: 0.55 },
   );
   return doc;
 }

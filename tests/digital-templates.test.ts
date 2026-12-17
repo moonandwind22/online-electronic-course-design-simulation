@@ -34,14 +34,16 @@ describe('数电模板闭环', () => {
     for (const i of [0, 1, 2, 3, 4, 6, 7]) expect(lv[`Y${i}`]).toBe(1);
   });
 
-  it('交通灯模板在 6 秒内依次点亮红黄绿', () => {
-    const engine = new DigitalEngine(buildDigitalTrafficExample());
+  it('交通灯模板使用交通灯元器件并在 6 秒内依次点亮红黄绿', () => {
+    const doc = buildDigitalTrafficExample();
+    expect(doc.components.some((c) => c.type === 'TRAFFIC_LIGHT')).toBe(true);
+    const engine = new DigitalEngine(doc);
     const seen = new Set<string>();
     for (let i = 0; i < 24; i += 1) {
       engine.tick(0.5);
-      const lv = engine.snapshot().netLevels;
+      const pins = engine.snapshot().pinLevels;
       for (const lamp of ['R', 'Y', 'G']) {
-        if (lv[lamp] === 0) seen.add(lamp);
+        if (pins[`TL1:${lamp}`] === 1) seen.add(lamp);
       }
     }
     expect(seen.has('R')).toBe(true);

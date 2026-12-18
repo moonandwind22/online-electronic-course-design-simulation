@@ -286,9 +286,11 @@ const bjtLarge = (type: 'NPN' | 'PNP') => (part: PartDef): string => {
   const len = Math.hypot(dx, dy);
   const ux = dx / len;
   const uy = dy / len;
-  // NPN 箭头靠近 E 端并朝外；PNP 箭头靠近基极并朝内，头部更大以便一眼区分方向。
-  const tip = type === 'NPN' ? [54, 48.5] : [38, 40];
-  const back = [tip[0] - ux * 11, tip[1] - uy * 11];
+  // NPN 箭头靠近 E 端并朝外（背向基极）；PNP 箭头靠近基极、箭尖朝基极。
+  // 关键：PNP 的三角形底边必须远离基极，箭尖才会指向基极。
+  const tip = type === 'NPN' ? [54, 48.5] : [36, 38.5];
+  const dir = type === 'NPN' ? -1 : 1;
+  const back = [tip[0] + dir * ux * 11, tip[1] + dir * uy * 11];
   const side = [-uy * 3.4, ux * 3.4];
   const arrow = `M${X(tip[0])} ${Y(tip[1])}L${X(back[0] + side[0])} ${Y(back[1] + side[1])}L${X(back[0] - side[0])} ${Y(back[1] - side[1])}Z`;
   const body =

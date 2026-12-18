@@ -14579,7 +14579,8 @@
           "x": 0,
           "y": 20,
           "dir": "left",
-          "kind": "power"
+          "kind": "power",
+          "number": "1"
         },
         {
           "id": "GND",
@@ -14587,7 +14588,8 @@
           "x": 48,
           "y": 70,
           "dir": "down",
-          "kind": "power"
+          "kind": "power",
+          "number": "2"
         },
         {
           "id": "OUT",
@@ -14595,7 +14597,8 @@
           "x": 96,
           "y": 20,
           "dir": "right",
-          "kind": "power"
+          "kind": "power",
+          "number": "3"
         }
       ]
     },
@@ -14616,7 +14619,8 @@
           "x": 0,
           "y": 25,
           "dir": "left",
-          "kind": "passive"
+          "kind": "passive",
+          "number": "1"
         },
         {
           "id": "AC2",
@@ -14624,7 +14628,8 @@
           "x": 0,
           "y": 75,
           "dir": "left",
-          "kind": "passive"
+          "kind": "passive",
+          "number": "2"
         },
         {
           "id": "DC+",
@@ -14632,7 +14637,8 @@
           "x": 120,
           "y": 25,
           "dir": "right",
-          "kind": "passive"
+          "kind": "passive",
+          "number": "3"
         },
         {
           "id": "DC-",
@@ -14640,7 +14646,8 @@
           "x": 120,
           "y": 75,
           "dir": "right",
-          "kind": "passive"
+          "kind": "passive",
+          "number": "4"
         }
       ]
     },
@@ -16102,7 +16109,8 @@
           "x": 0,
           "y": 26,
           "dir": "left",
-          "kind": "power"
+          "kind": "power",
+          "number": "3"
         },
         {
           "id": "ADJ",
@@ -16110,7 +16118,8 @@
           "x": 0,
           "y": 60,
           "dir": "left",
-          "kind": "input"
+          "kind": "input",
+          "number": "1"
         },
         {
           "id": "OUT",
@@ -16118,7 +16127,8 @@
           "x": 124,
           "y": 26,
           "dir": "right",
-          "kind": "power"
+          "kind": "power",
+          "number": "2"
         }
       ]
     }

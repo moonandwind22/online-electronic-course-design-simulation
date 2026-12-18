@@ -1133,8 +1133,7 @@ body.is-resizing-rows * {
 
 /* 仿真符号沿用项目 Golden Time 配色 */
 .part-sim,
-.part-symbol--sim,
-.package-preview-sim {
+.part-symbol--sim {
   --eda-ink: var(--golden-foreground);
   --eda-muted: var(--golden-muted-foreground);
   --eda-pin-line: var(--golden-border-strong);
@@ -1153,8 +1152,7 @@ body.is-resizing-rows * {
 }
 
 .part-sim > svg,
-.part-symbol--sim svg,
-.package-preview-sim svg {
+.part-symbol--sim svg {
   color: var(--golden-foreground);
 }
 
@@ -1179,59 +1177,6 @@ body.is-resizing-rows * {
   display: block;
   width: 64px;
   height: 44px;
-}
-
-.package-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.package-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-}
-
-.package-tile figcaption {
-  padding-left: 2px;
-  color: var(--golden-muted-foreground);
-  font-family: var(--golden-font-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.package-preview-thumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 12px;
-  border: 1px solid var(--golden-border);
-  border-radius: 11px;
-  background: var(--golden-card);
-}
-
-.package-preview-thumb svg {
-  width: 168px;
-  height: auto;
-}
-
-.package-preview-scroll {
-  max-height: 380px;
-  padding: 10px;
-  overflow: auto;
-  border: 1px solid var(--golden-border);
-  border-radius: 9px;
-  background: var(--golden-card);
-  scrollbar-width: thin;
-}
-
-.package-preview-scroll svg {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 /* —— 电机转子 / 舵机 —— */

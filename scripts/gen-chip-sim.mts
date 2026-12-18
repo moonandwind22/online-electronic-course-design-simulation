@@ -59,11 +59,16 @@ const makeSvg = (part: PartDef): string => {
       return `<line x1="${pin.x}" y1="${pin.y}" x2="${x2}" y2="${pin.y}" stroke="${PIN_LINE}" stroke-width="1.25"/>`;
     })
     .join('');
+  // 引脚起点较高（如 TO-220、桥堆）时，把型号与副标题移到本体中部，避免压住引脚名。
+  const firstPinY = Math.min(...part.pins.map((pin) => pin.y));
+  const centered = firstPinY < 40;
+  const titleY = centered ? h / 2 - 4 : 24;
+  const modelY = centered ? h / 2 + 6 : 34;
   const body =
     `<rect x="25" y="10" width="${w - 50}" height="${h - 20}" rx="9" fill="${BODY}" stroke="${INK}" stroke-width="1.5" class="chip-body"/>` +
     `<path d="M${w / 2 - 7} 10a7 7 0 0 0 14 0" fill="none" stroke="${INK}" stroke-width="1.3" class="chip-notch"/>` +
-    text(w / 2, 24, part.name, 8.5, INK, 'middle', 700, 'chip-type') +
-    text(w / 2, 34, part.subtitle, 5, MUTED, 'middle', 600, 'chip-model') +
+    text(w / 2, titleY, part.name, centered ? 8 : 8.5, INK, 'middle', 700, 'chip-type') +
+    text(w / 2, modelY, part.subtitle, 4.6, MUTED, 'middle', 600, 'chip-model') +
     leads;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" color="#475569" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title-sim-${slug} desc-sim-${slug}" data-part-type="${esc(part.type)}" data-symbol="${esc(part.symbol)}" data-width="${w}" data-height="${h}">` +
@@ -76,17 +81,45 @@ const makeSvg = (part: PartDef): string => {
 const root = resolve(import.meta.dirname, '..');
 const packSim = resolve(root, 'eda-component-svg-pack/assets/simulation/chips');
 const publicSim = resolve(root, 'public/simulation-assets/chips');
+const partsPath = resolve(root, 'eda-component-svg-pack/simulation/parts.json');
+const manifestPath = resolve(root, 'eda-component-svg-pack/manifest.json');
 
 const chips = PARTS.filter((part) => part.symbol === 'chip');
 const rebuilt: string[] = [];
 for (const part of chips) {
   const file = resolve(packSim, `${part.type.toLowerCase()}.svg`);
   const existing = readFileSync(file, 'utf8');
-  if (existing.includes('class="pin-name"')) continue;
+  const missingPinName = !existing.includes('class="pin-name"');
+  // 引脚编号补齐后也要重绘，避免大封装/符号缺数字标号。
+  const missingNumber = part.pins.some(
+    (pin) => pin.number && !existing.includes(`data-pin="${pin.id}" data-name="`) === false && pin.number && !new RegExp(`id="pin-${pin.id}"[^>]*data-number="${pin.number}"`).test(existing),
+  );
+  if (!missingPinName && !missingNumber) continue;
   writeFileSync(file, makeSvg(part), 'utf8');
   mkdirSync(dirname(resolve(publicSim, `${part.type.toLowerCase()}.svg`)), { recursive: true });
   copyFileSync(file, resolve(publicSim, `${part.type.toLowerCase()}.svg`));
   rebuilt.push(part.type);
 }
+
+// 引脚编号/坐标变更后同步契约（幂等）。
+const contract = JSON.parse(readFileSync(partsPath, 'utf8')) as { parts: Array<Record<string, unknown>> };
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+  simulation_symbols: Array<Record<string, unknown>>;
+};
+for (const part of chips) {
+  const entry = contract.parts.find((item) => item.type === part.type);
+  if (entry) {
+    entry.pins = part.pins;
+    entry.width = part.width;
+    entry.height = part.height;
+  }
+  const symbol = manifest.simulation_symbols.find((item) => item.type === part.type);
+  if (symbol) {
+    symbol.pins = part.pins;
+    symbol.pin_count = part.pins.length;
+  }
+}
+writeFileSync(partsPath, `${JSON.stringify(contract, null, 2)}\n`, 'utf8');
+writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
 console.log(JSON.stringify({ rebuilt }, null, 2));

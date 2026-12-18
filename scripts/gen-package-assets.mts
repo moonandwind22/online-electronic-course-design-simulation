@@ -14,7 +14,6 @@ import {
   BAR_LED_LAYOUT,
   DIP_SWITCH_LAYOUT,
   RELAY_MODULE_LAYOUT,
-  SEGMENT_DP,
   SEGMENT_PATHS,
   SEVENSEG4_LAYOUT,
   SERVO_LAYOUT,
@@ -280,16 +279,26 @@ const blockLargeSvg = (spec: AssetSpec, part: PartDef): string => {
 
 const bjtLarge = (type: 'NPN' | 'PNP') => (part: PartDef): string => {
   const { ox, oy, X, Y } = local(part);
-  const arrow = type === 'NPN' ? `M${X(44)} ${Y(42)}L${X(54)} ${Y(47)}L${X(46)} ${Y(51)}Z` : `M${X(46)} ${Y(38)}L${X(36)} ${Y(33)}L${X(44)} ${Y(29)}Z`;
+  // 箭头沿发射极方向：NPN 指向基极外侧（朝 E），PNP 指向基极（朝 B）。
+  const emitter = { from: [30, 36], to: [58, 50] };
+  const dx = emitter.to[0] - emitter.from[0];
+  const dy = emitter.to[1] - emitter.from[1];
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len;
+  const uy = dy / len;
+  const tip = type === 'NPN' ? [50, 46] : [42, 42];
+  const back = [tip[0] - ux * 8, tip[1] - uy * 8];
+  const side = [-uy * 3.1, ux * 3.1];
+  const arrow = `M${X(tip[0])} ${Y(tip[1])}L${X(back[0] + side[0])} ${Y(back[1] + side[1])}L${X(back[0] - side[0])} ${Y(back[1] - side[1])}Z`;
   const body =
     line(`M${X(30)} ${Y(16)}V${Y(44)}`, INK, 2) +
     line(`M${X(30)} ${Y(24)}L${X(58)} ${Y(10)}`, INK, 1.6) +
     line(`M${X(30)} ${Y(36)}L${X(58)} ${Y(50)}`, INK, 1.6) +
     shape(arrow, INK, INK, 1);
   const pins =
-    appPin(pinOf(part, 'B'), ox, oy, { to: [30, 30] }) +
-    appPin(pinOf(part, 'C'), ox, oy, { to: [58, 10] }) +
-    appPin(pinOf(part, 'E'), ox, oy, { to: [58, 50] });
+    appPin(pinOf(part, 'B'), ox, oy, { to: [30, 30], label: ['B', 4, 26, 'start'] }) +
+    appPin(pinOf(part, 'C'), ox, oy, { to: [58, 10], label: ['C', 80, 6, 'end'] }) +
+    appPin(pinOf(part, 'E'), ox, oy, { to: [58, 50], label: ['E', 80, 46, 'end'] });
   return appLargeSvg(SPECS[`${type.toLowerCase()}-to92`], part, body, pins);
 };
 
@@ -709,12 +718,17 @@ const SPECS: Record<string, AssetSpec> = {
           const x = ox + SEVENSEG4_LAYOUT.windowX(digit) + SEVENSEG4_LAYOUT.offsetX;
           const y = oy + SEVENSEG4_LAYOUT.windowY + SEVENSEG4_LAYOUT.offsetY;
           const paths = Object.values(SEGMENT_PATHS)
-            .map((d) => `<path d="${d}" fill="${SEG_OFF}" stroke="none" opacity="0.45"/>`)
+            .map((d) => `<path d="${d}" fill="${SEG_OFF}" stroke="none" opacity="0.4"/>`)
             .join('');
-          const dp = `<circle cx="${SEGMENT_DP.cx}" cy="${SEGMENT_DP.cy}" r="${SEGMENT_DP.r}" fill="${SEG_OFF}" stroke="none" opacity="0.45"/>`;
-          return `<g transform="translate(${num(x)} ${num(y)}) scale(${SEVENSEG4_LAYOUT.scale})">${paths}${dp}</g>`;
+          return `<g transform="translate(${num(x)} ${num(y)}) scale(${SEVENSEG4_LAYOUT.scale})">${paths}</g>`;
         })
-        .join('');
+        .join('') +
+        [0, 1, 2, 3]
+          .map((digit) => {
+            const { dx, dy, r } = SEVENSEG4_LAYOUT.dp;
+            return `<circle cx="${num(ox + SEVENSEG4_LAYOUT.windowX(digit) + dx)}" cy="${num(oy + SEVENSEG4_LAYOUT.windowY + dy)}" r="${r}" fill="${SEG_OFF}" stroke="none" opacity="0.4"/>`;
+          })
+          .join('');
       const windows = [0, 1, 2, 3]
         .map((digit) =>
           rect(ox + SEVENSEG4_LAYOUT.windowX(digit), oy + SEVENSEG4_LAYOUT.windowY, SEVENSEG4_LAYOUT.windowWidth, SEVENSEG4_LAYOUT.windowHeight, {

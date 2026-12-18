@@ -1292,8 +1292,8 @@ export const PARTS: PartDef[] = [
     width: 104,
     height: 66,
     pins: [
-      pin('pos', '+', 0, 24, 'left', 'passive'),
-      pin('neg', '-', 0, 50, 'left', 'passive'),
+      pin('pos', '+', 52, 0, 'up', 'passive'),
+      pin('neg', '-', 52, 66, 'down', 'passive'),
     ],
     params: [
       numberParam('v1', '起始电平', 'V', 0, 0.1),
@@ -1317,8 +1317,8 @@ export const PARTS: PartDef[] = [
     width: 84,
     height: 64,
     pins: [
-      pin('pos', '+', 0, 24, 'left', 'passive'),
-      pin('neg', '-', 0, 50, 'left', 'passive'),
+      pin('pos', '+', 42, 0, 'up', 'passive'),
+      pin('neg', '-', 42, 64, 'down', 'passive'),
     ],
     params: [
       numberParam('amplitude', '峰值', 'V', 0, 1),

@@ -503,18 +503,25 @@ function renderAssetOverlays(
     }
     case 'SEVENSEG4': {
       const masks = peripheral?.sevenseg4?.digits ?? [0, 0, 0, 0];
-      const { windowX, windowY, scale, offsetX, offsetY } = SEVENSEG4_LAYOUT;
+      const { windowX, windowY, scale, offsetX, offsetY, dp } = SEVENSEG4_LAYOUT;
       return {
         part: [0, 1, 2, 3].map((digit) => {
           const mask = masks[digit] ?? 0;
           return (
-            <g key={digit} transform={`translate(${windowX(digit) + offsetX} ${windowY + offsetY}) scale(${scale})`}>
-              {Object.values(SEGMENT_PATHS).map(
-                (d, index) =>
-                  (mask & (1 << index)) !== 0 && <path key={d} d={d} fill="var(--eda-accent,#F59E0B)" />,
-              )}
+            <g key={digit}>
+              <g transform={`translate(${windowX(digit) + offsetX} ${windowY + offsetY}) scale(${scale})`}>
+                {Object.values(SEGMENT_PATHS).map(
+                  (d, index) =>
+                    (mask & (1 << index)) !== 0 && <path key={d} d={d} fill="var(--eda-accent,#F59E0B)" />,
+                )}
+              </g>
               {(mask & 0x80) !== 0 && (
-                <circle cx={SEGMENT_DP.cx} cy={SEGMENT_DP.cy} r={SEGMENT_DP.r} fill="var(--eda-accent,#F59E0B)" />
+                <circle
+                  cx={windowX(digit) + dp.dx}
+                  cy={windowY + dp.dy}
+                  r={dp.r}
+                  fill="var(--eda-accent,#F59E0B)"
+                />
               )}
             </g>
           );
@@ -1198,12 +1205,12 @@ function renderBody(
     case 'acsource':
       return (
         <>
-          <path d="M0 24 H20 M64 24 H84 M0 50 H20 M64 50 H84" className="passive-lead" />
-          <circle cx={42} cy={37} r={20} className="source-body" />
-          <path d="M26 37 Q31 26 36 37 T46 37 T56 37" className="clock-wave" />
-          <text className="source-sign" x={56} y={20} textAnchor="middle">+</text>
-          <text className="source-sign" x={28} y={32} textAnchor="middle">−</text>
-          <text className="part-value" x={42} y={66} textAnchor="middle">
+          <path d="M42 0 V17 M42 64 V47" className="passive-lead" />
+          <circle cx={42} cy={32} r={15} className="source-body" />
+          <path d="M29 32 Q34 21 39 32 T49 32 T57 32" className="clock-wave" />
+          <text className="source-sign" x={54} y={14} textAnchor="middle">+</text>
+          <text className="source-sign" x={30} y={54} textAnchor="middle">−</text>
+          <text className="part-value" x={42} y={part.height + 12} textAnchor="middle">
             {formatValue(comp.params.amplitude, 'V')} / {formatValue(comp.params.frequency, 'Hz')}
           </text>
         </>
@@ -1250,10 +1257,10 @@ function renderBody(
     case 'pulse':
       return (
         <>
-          <path d="M0 24 H12 M0 50 H12 M92 24 H104 M92 50 H104" className="passive-lead" />
+          <path d="M52 0 V8 M52 66 V58" className="passive-lead" />
           <rect x={12} y={8} width={80} height={50} rx={6} className="clock-body" />
-          <path d="M18 44 H30 V22 H44 V44 H58 V22 H72 V44 H86" className="clock-wave" />
-          <text className="part-value" x={52} y={70} textAnchor="middle">
+          <path d="M20 44 H32 V22 H46 V44 H60 V22 H74 V44 H84" className="clock-wave" />
+          <text className="part-value" x={52} y={part.height + 12} textAnchor="middle">
             {formatValue(comp.params.period, 'µs')} · {formatValue(comp.params.duty, '%')}
           </text>
         </>

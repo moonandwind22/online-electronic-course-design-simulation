@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 60" width="96" height="60" fill="none" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" role="img" aria-labelledby="title-gnd-symbol desc-gnd-symbol" data-component="gnd-symbol">
+  <title id="title-gnd-symbol">GND · 参考地符号</title>
+  <desc id="desc-gnd-symbol">参考地符号，GND，电源符号。统一 EDA 封装风格，可编辑矢量。</desc>
+  <g id="package"><path d="M48 14V30" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2.4" stroke-linecap="round"/><path d="M26 30H70" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2.4" stroke-linecap="round"/><path d="M34 38H62" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2.2" stroke-linecap="round"/><path d="M41 46H55" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2" stroke-linecap="round"/></g><g id="markings"><text x="48" y="58" fill="var(--eda-muted,#94A3B8)" stroke="none" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="6.5" font-weight="600" text-anchor="middle">GND</text></g>
+</svg>

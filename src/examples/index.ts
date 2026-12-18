@@ -944,9 +944,9 @@ export function buildPowerInverterExample(): CircuitDoc {
     comp('Q4', 'NMOS_POWER', 240, 660, 'Q4'),
     comp('R1', 'RESISTOR', 520, 380, 'R1', { resistance: 10 }),
     comp('PWM_PA', 'PWM_SRC', 40, 820, 'PWM_PA', { v1: 12, v2: 0, period: 20000, duty: 50, delay: 0 }),
-    comp('PWM_PB', 'PWM_SRC', 40, 900, 'PWM_PB', { v1: 0, v2: 12, period: 20000, duty: 50, delay: 0 }),
-    comp('PWM_NA', 'PWM_SRC', 40, 980, 'PWM_NA', { v1: 10, v2: 0, period: 20000, duty: 50, delay: 0 }),
-    comp('PWM_NB', 'PWM_SRC', 40, 1060, 'PWM_NB', { v1: 0, v2: 10, period: 20000, duty: 50, delay: 0 }),
+    comp('PWM_PB', 'PWM_SRC', 40, 970, 'PWM_PB', { v1: 0, v2: 12, period: 20000, duty: 50, delay: 0 }),
+    comp('PWM_NA', 'PWM_SRC', 40, 1120, 'PWM_NA', { v1: 10, v2: 0, period: 20000, duty: 50, delay: 0 }),
+    comp('PWM_NB', 'PWM_SRC', 40, 1270, 'PWM_NB', { v1: 0, v2: 10, period: 20000, duty: 50, delay: 0 }),
     comp('GND1', 'GND', 380, 760, 'GND1'),
   ];
   const byId = new Map(base.map((c) => [c.id, c]));

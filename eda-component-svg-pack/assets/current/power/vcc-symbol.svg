@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 60" width="96" height="60" fill="none" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" role="img" aria-labelledby="title-vcc-symbol desc-vcc-symbol" data-component="vcc-symbol">
+  <title id="title-vcc-symbol">VCC · 正电源符号</title>
+  <desc id="desc-vcc-symbol">正电源符号，VCC，电源符号。统一 EDA 封装风格，可编辑矢量。</desc>
+  <g id="package"><path d="M48 46V26" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2.4" stroke-linecap="round"/><path d="M30 26H66" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2.4" stroke-linecap="round"/><path d="M38 17H58" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2" stroke-linecap="round"/></g><g id="markings"><text x="48" y="11" fill="var(--eda-ink,currentColor)" stroke="none" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="8" font-weight="700" text-anchor="middle">VCC</text><text x="48" y="56" fill="var(--eda-muted,#94A3B8)" stroke="none" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="6" font-weight="600" text-anchor="middle">+5V</text></g>
+</svg>

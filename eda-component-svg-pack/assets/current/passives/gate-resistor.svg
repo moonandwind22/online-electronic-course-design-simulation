@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 60" width="96" height="60" fill="none" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" role="img" aria-labelledby="title-gate-resistor desc-gate-resistor" data-component="gate-resistor">
+  <title id="title-gate-resistor">Rg · 栅极电阻</title>
+  <desc id="desc-gate-resistor">栅极电阻，Rg，轴向 · 限流。统一 EDA 封装风格，可编辑矢量。</desc>
+  <g id="leads"><path d="M4 30H26" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2" stroke-linecap="round"/><path d="M70 30H92" fill="none" stroke="var(--eda-ink,currentColor)" stroke-width="2" stroke-linecap="round"/></g><g id="package"><rect x="26" y="20" width="44" height="20" rx="8" fill="var(--eda-diode,#D6B98C)" stroke="var(--eda-ink,currentColor)" stroke-width="2"/><text x="48" y="34" fill="var(--eda-ink,currentColor)" stroke="none" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="9" font-weight="700" text-anchor="middle">Rg</text></g>
+</svg>

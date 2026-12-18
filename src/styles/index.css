@@ -1187,6 +1187,22 @@ body.is-resizing-rows * {
   gap: 8px;
 }
 
+.package-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.package-tile figcaption {
+  padding-left: 2px;
+  color: var(--golden-muted-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .package-preview-thumb {
   display: flex;
   align-items: center;
@@ -1202,29 +1218,12 @@ body.is-resizing-rows * {
   height: auto;
 }
 
-.package-preview-large summary {
-  padding: 6px 9px;
-  border: 1px solid var(--golden-border);
-  border-radius: 9px;
-  background: var(--golden-card);
-  font-size: 10.5px;
-  color: var(--golden-muted-foreground);
-  cursor: pointer;
-}
-
-.package-preview-large[open] summary {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
 .package-preview-scroll {
   max-height: 380px;
   padding: 10px;
   overflow: auto;
   border: 1px solid var(--golden-border);
-  border-top: 0;
-  border-bottom-left-radius: 9px;
-  border-bottom-right-radius: 9px;
+  border-radius: 9px;
   background: var(--golden-card);
   scrollbar-width: thin;
 }

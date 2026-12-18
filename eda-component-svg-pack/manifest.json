@@ -2647,6 +2647,230 @@
       ],
       "detail": "",
       "file": "assets/current/instruments/signal-generator.svg"
+    },
+    {
+      "slug": "probe-logic",
+      "name": "逻辑探针",
+      "model": "Logic Probe",
+      "category": "显示器件",
+      "package": "0 / 1 / 高阻",
+      "kind": "probe",
+      "label": "Logic Probe",
+      "sub": "PROBE",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/displays/probe-logic.svg"
+    },
+    {
+      "slug": "vcc-symbol",
+      "name": "正电源符号",
+      "model": "VCC",
+      "category": "电源与器件",
+      "package": "电源符号",
+      "kind": "power",
+      "label": "VCC",
+      "sub": "VCC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/power/vcc-symbol.svg"
+    },
+    {
+      "slug": "gnd-symbol",
+      "name": "参考地符号",
+      "model": "GND",
+      "category": "电源与器件",
+      "package": "电源符号",
+      "kind": "power",
+      "label": "GND",
+      "sub": "GND",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/power/gnd-symbol.svg"
+    },
+    {
+      "slug": "dc-source",
+      "name": "直流源",
+      "model": "DC Source",
+      "category": "电源与器件",
+      "package": "理想电压源",
+      "kind": "source",
+      "label": "DC Source",
+      "sub": "DC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/power/dc-source.svg"
+    },
+    {
+      "slug": "nmos-power-to220",
+      "name": "N 沟道功率 MOSFET",
+      "model": "N-MOSFET",
+      "category": "分立半导体",
+      "package": "TO-220",
+      "kind": "to220",
+      "label": "N-MOSFET",
+      "sub": "N-CH",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/nmos-power-to220.svg"
+    },
+    {
+      "slug": "pmos-power-to220",
+      "name": "P 沟道功率 MOSFET",
+      "model": "P-MOSFET",
+      "category": "分立半导体",
+      "package": "TO-220",
+      "kind": "to220",
+      "label": "P-MOSFET",
+      "sub": "P-CH",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/pmos-power-to220.svg"
+    },
+    {
+      "slug": "igbt-to247",
+      "name": "绝缘栅双极晶体管",
+      "model": "IGBT",
+      "category": "分立半导体",
+      "package": "TO-247",
+      "kind": "to247",
+      "label": "IGBT",
+      "sub": "IGBT",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/igbt-to247.svg"
+    },
+    {
+      "slug": "scr-to220",
+      "name": "晶闸管",
+      "model": "BT151",
+      "category": "分立半导体",
+      "package": "TO-220",
+      "kind": "to220",
+      "label": "BT151",
+      "sub": "SCR",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/scr-to220.svg"
+    },
+    {
+      "slug": "fast-diode-to220",
+      "name": "快恢复二极管",
+      "model": "Fast Diode",
+      "category": "分立半导体",
+      "package": "TO-220",
+      "kind": "to220",
+      "label": "Fast Diode",
+      "sub": "FRD",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/semiconductors/fast-diode-to220.svg"
+    },
+    {
+      "slug": "pwm-source",
+      "name": "PWM 源",
+      "model": "PWM Source",
+      "category": "仪器与信号",
+      "package": "可调脉冲",
+      "kind": "pwm",
+      "label": "PWM Source",
+      "sub": "PWM",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/instruments/pwm-source.svg"
+    },
+    {
+      "slug": "ac-source",
+      "name": "交流源",
+      "model": "AC Source",
+      "category": "仪器与信号",
+      "package": "正弦波 50 Hz",
+      "kind": "ac",
+      "label": "AC Source",
+      "sub": "AC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/instruments/ac-source.svg"
+    },
+    {
+      "slug": "rl-load",
+      "name": "功率负载",
+      "model": "R-L Load",
+      "category": "无源器件",
+      "package": "R-L 负载",
+      "kind": "load",
+      "label": "R-L Load",
+      "sub": "R-L",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/passives/rl-load.svg"
+    },
+    {
+      "slug": "rc-snubber",
+      "name": "RC 缓冲",
+      "model": "RC Snubber",
+      "category": "无源器件",
+      "package": "吸收网络",
+      "kind": "snubber",
+      "label": "RC Snubber",
+      "sub": "RC",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/passives/rc-snubber.svg"
+    },
+    {
+      "slug": "gate-resistor",
+      "name": "栅极电阻",
+      "model": "Rg",
+      "category": "无源器件",
+      "package": "轴向 · 限流",
+      "kind": "resistor",
+      "label": "Rg",
+      "sub": "Rg",
+      "scope": "current",
+      "sources": [
+        "spa"
+      ],
+      "detail": "",
+      "file": "assets/current/passives/gate-resistor.svg"
     }
   ],
   "schematic_symbol_ids": [
@@ -13066,17 +13290,17 @@
         {
           "id": "pos",
           "name": "+",
-          "x": 0,
-          "y": 24,
-          "dir": "left",
+          "x": 52,
+          "y": 0,
+          "dir": "up",
           "kind": "passive"
         },
         {
           "id": "neg",
           "name": "-",
-          "x": 0,
-          "y": 50,
-          "dir": "left",
+          "x": 52,
+          "y": 66,
+          "dir": "down",
           "kind": "passive"
         }
       ]
@@ -13095,17 +13319,17 @@
         {
           "id": "pos",
           "name": "+",
-          "x": 0,
-          "y": 24,
-          "dir": "left",
+          "x": 42,
+          "y": 0,
+          "dir": "up",
           "kind": "passive"
         },
         {
           "id": "neg",
           "name": "-",
-          "x": 0,
-          "y": 50,
-          "dir": "left",
+          "x": 42,
+          "y": 64,
+          "dir": "down",
           "kind": "passive"
         }
       ]

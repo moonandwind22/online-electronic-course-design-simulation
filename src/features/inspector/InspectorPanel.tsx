@@ -133,38 +133,41 @@ export function InspectorPanel({ netlist, checks }: InspectorProps) {
           <>
             {selectedComp && selectedPart && (
               <>
-                {(selectedAssets || selectedSim) && (
+                {(selectedAssets?.small || selectedSim || selectedAssets?.large) && (
                   <section className="inspect-section">
                     <div className="inspect-label">
                       <span>封装与仿真符号</span>
                       <span className="gt-mono">{selectedPart.type}</span>
                     </div>
                     <div className="package-preview">
-                      {selectedAssets && (
-                        <div
-                          className="package-preview-thumb"
-                          aria-hidden="true"
-                          dangerouslySetInnerHTML={{ __html: selectedAssets.small }}
-                        />
+                      {selectedAssets?.small && (
+                        <figure className="package-tile">
+                          <div
+                            className="package-preview-thumb"
+                            aria-hidden="true"
+                            dangerouslySetInnerHTML={{ __html: selectedAssets.small }}
+                          />
+                          <figcaption>封装</figcaption>
+                        </figure>
                       )}
                       {selectedSim ? (
-                        <details className="package-preview-large">
-                          <summary>仿真符号 · 原理图</summary>
+                        <figure className="package-tile">
                           <div
                             className="package-preview-scroll package-preview-sim"
                             aria-hidden="true"
                             dangerouslySetInnerHTML={{ __html: selectedSim }}
                           />
-                        </details>
+                          <figcaption>仿真符号</figcaption>
+                        </figure>
                       ) : selectedAssets?.large ? (
-                        <details className="package-preview-large">
-                          <summary>大封装 · 原理图</summary>
+                        <figure className="package-tile">
                           <div
                             className="package-preview-scroll"
                             aria-hidden="true"
                             dangerouslySetInnerHTML={{ __html: selectedAssets.large }}
                           />
-                        </details>
+                          <figcaption>大封装</figcaption>
+                        </figure>
                       ) : null}
                     </div>
                   </section>

@@ -51,7 +51,7 @@ export const SERVO_LAYOUT = {
   horn: 35,
 } as const;
 
-/** 4 位数码管：每位显示窗口与 `SEG_PATHS` 的摆放变换。 */
+/** 4 位数码管：每位显示窗口与 `SEG_PATHS` 的摆放变换（段图形与窗口居中对齐）。 */
 export const SEVENSEG4_LAYOUT = {
   windowX: (digit: number) => 30 + digit * 50,
   windowY: 20,
@@ -59,7 +59,9 @@ export const SEVENSEG4_LAYOUT = {
   windowHeight: 110,
   scale: 0.7,
   offsetX: -21,
-  offsetY: 6.4,
+  offsetY: -13.6,
+  /** 小数点：窗口内右下角 */
+  dp: { dx: 36, dy: 100, r: 2.4 },
 } as const;
 
 /** 开关类器件的动触点：支点与两个档位。 */

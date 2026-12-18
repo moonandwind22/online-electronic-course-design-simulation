@@ -26,6 +26,13 @@ interface UiState {
   scopeTrigger: ScopeTrigger;
   scopeTriggerLevel: number;
   scopeCursor: number | null;
+  /** 示波器历史窗口起点（绝对采样下标）；null 表示跟随最新波形。 */
+  scopeHistory: number | null;
+  /** 逻辑分析仪历史窗口起点（绝对采样下标）；null 表示跟随最新波形。 */
+  logicHistory: number | null;
+  /** 万用表当前选择的电压测量网络与电流测量器件。 */
+  dmmNet: string;
+  dmmPart: string;
   canvasSize: { width: number; height: number };
   panelSizes: Record<PanelKey, number>;
   panelCollapsed: Record<PanelKey, boolean>;
@@ -47,6 +54,10 @@ interface UiState {
   setScopeTrigger: (trigger: ScopeTrigger) => void;
   setScopeTriggerLevel: (level: number) => void;
   setScopeCursor: (cursor: number | null) => void;
+  setScopeHistory: (start: number | null) => void;
+  setLogicHistory: (start: number | null) => void;
+  setDmmNet: (net: string) => void;
+  setDmmPart: (part: string) => void;
   setCanvasSize: (size: { width: number; height: number }) => void;
   setPanelSize: (panel: PanelKey, size: number) => void;
   togglePanel: (panel: PanelKey, collapsed?: boolean) => void;
@@ -82,6 +93,10 @@ export const useUiStore = create<UiState>()((set) => ({
   scopeTrigger: 'auto',
   scopeTriggerLevel: 50,
   scopeCursor: null,
+  scopeHistory: null,
+  logicHistory: null,
+  dmmNet: '',
+  dmmPart: '',
   canvasSize: { width: 900, height: 560 },
   panelSizes: { palette: 264, inspector: 316, dock: 236 },
   panelCollapsed: { palette: false, inspector: false, dock: false },
@@ -109,6 +124,10 @@ export const useUiStore = create<UiState>()((set) => ({
   setScopeTrigger: (scopeTrigger) => set({ scopeTrigger }),
   setScopeTriggerLevel: (scopeTriggerLevel) => set({ scopeTriggerLevel }),
   setScopeCursor: (scopeCursor) => set({ scopeCursor }),
+  setScopeHistory: (scopeHistory) => set({ scopeHistory }),
+  setLogicHistory: (logicHistory) => set({ logicHistory }),
+  setDmmNet: (dmmNet) => set({ dmmNet }),
+  setDmmPart: (dmmPart) => set({ dmmPart }),
   setCanvasSize: (canvasSize) => set({ canvasSize }),
 
   setPanelSize: (panel, size) =>

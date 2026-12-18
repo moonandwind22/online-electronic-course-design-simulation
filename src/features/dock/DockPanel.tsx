@@ -21,6 +21,17 @@ import { getPart } from '../../parts/registry';
 import { buildCompactNetlist } from '../ai/formats';
 import { FirmwarePanel } from '../mcu/FirmwarePanel';
 import { hasActiveMcu, sendSerialToMcu } from '../../engines/runtime';
+import {
+  LOGIC_WINDOW,
+  avg,
+  buildScopeView,
+  diff,
+  resolveHistoryStart,
+  signalFreqDuty,
+  vpp,
+  vrms,
+  type ScopeViewData,
+} from '../../lib/scope';
 
 interface DockProps {
   netlist: NetlistResult;
@@ -49,6 +60,7 @@ export function DockPanel({ netlist, checks }: DockProps) {
   const time = useSimStore((s) => s.time);
   const events = useSimStore((s) => s.events);
   const waveforms = useSimStore((s) => s.waveforms);
+  const waveBase = useSimStore((s) => s.waveBase);
   const scope = useSimStore((s) => s.scope);
   const log = useSimStore((s) => s.log);
   const clearLog = useSimStore((s) => s.clearLog);
@@ -65,14 +77,20 @@ export function DockPanel({ netlist, checks }: DockProps) {
   const scopeTrigger = useUiStore((s) => s.scopeTrigger);
   const scopeTriggerLevel = useUiStore((s) => s.scopeTriggerLevel);
   const scopeCursor = useUiStore((s) => s.scopeCursor);
+  const scopeHistory = useUiStore((s) => s.scopeHistory);
+  const logicHistory = useUiStore((s) => s.logicHistory);
+  const dmmNet = useUiStore((s) => s.dmmNet);
+  const dmmPart = useUiStore((s) => s.dmmPart);
   const setScopeTimeZoom = useUiStore((s) => s.setScopeTimeZoom);
   const setScopeAmpZoom = useUiStore((s) => s.setScopeAmpZoom);
   const setScopeTrigger = useUiStore((s) => s.setScopeTrigger);
   const setScopeTriggerLevel = useUiStore((s) => s.setScopeTriggerLevel);
   const setScopeCursor = useUiStore((s) => s.setScopeCursor);
+  const setScopeHistory = useUiStore((s) => s.setScopeHistory);
+  const setLogicHistory = useUiStore((s) => s.setLogicHistory);
+  const setDmmNet = useUiStore((s) => s.setDmmNet);
+  const setDmmPart = useUiStore((s) => s.setDmmPart);
   const [serialDraft, setSerialDraft] = useState('');
-  const [dmmNet, setDmmNet] = useState('');
-  const [dmmPart, setDmmPart] = useState('');
   const mcuReady = hasActiveMcu();
 
   const compact = useMemo(
@@ -88,10 +106,26 @@ export function DockPanel({ netlist, checks }: DockProps) {
   );
 
   const scopeView = useMemo(
-    () => buildScopeView(scope, scopeTimeZoom, scopeTrigger, scopeTriggerLevel),
-    [scope, scopeTimeZoom, scopeTrigger, scopeTriggerLevel],
+    () => buildScopeView(scope, scopeTimeZoom, scopeTrigger, scopeTriggerLevel, scopeHistory),
+    [scope, scopeTimeZoom, scopeTrigger, scopeTriggerLevel, scopeHistory],
   );
-  const scopeFreq = useMemo(() => signalFreqDuty(scope.ch1, scope.timePerSample), [scope.ch1, scope.timePerSample]);
+  const scopeFreq = useMemo(() => signalFreqDuty(scopeView.ch1, scope.timePerSample), [scopeView.ch1, scope.timePerSample]);
+  const scopeHistoryLabel = useMemo(() => {
+    const dt = scope.timePerSample;
+    const start = (scope.base + scopeView.startRel) * dt;
+    const end = (scope.base + scopeView.startRel + scopeView.count) * dt;
+    return `${formatSampleTime(start)}–${formatSampleTime(end)}`;
+  }, [scope.base, scope.timePerSample, scopeView.startRel, scopeView.count]);
+  const waveTotal = useMemo(() => waveforms.reduce((max, w) => Math.max(max, w.samples.length), 0), [waveforms]);
+  const waveHistory = useMemo(
+    () => resolveHistoryStart(waveTotal, waveBase, logicHistory, LOGIC_WINDOW),
+    [waveTotal, waveBase, logicHistory],
+  );
+  const waveHistoryLabel = useMemo(() => {
+    const start = waveBase + waveHistory.startRel + 1;
+    const end = Math.min(waveBase + waveTotal, waveBase + waveHistory.startRel + LOGIC_WINDOW);
+    return `样本 ${start}–${end} / ${waveBase + waveTotal}`;
+  }, [waveBase, waveTotal, waveHistory.startRel]);
   const cursorIndex =
     scopeCursor === null ? null : Math.round(scopeCursor * Math.max(0, scopeView.ch1.length - 1));
   const netReading = meters.nets.find((n) => n.name === dmmNet) ?? meters.nets[0];
@@ -146,8 +180,25 @@ export function DockPanel({ netlist, checks }: DockProps) {
       <div className="dock-body">
         {tab === 'logic' && (
           <>
-            <div className="dock-wave">
-              {waveforms.length > 0 ? <WaveBoard waves={waveforms} /> : <DockEmpty text="运行仿真后，逻辑分析仪会显示各信号波形与实测频率。" />}
+            <div className="dock-wave dock-wave--with-history">
+              <div className="dock-wave-canvas">
+                {waveforms.length > 0 ? (
+                  <WaveBoard waves={waveforms} startRel={waveHistory.startRel} />
+                ) : (
+                  <DockEmpty text="运行仿真后，逻辑分析仪会显示各信号波形与实测频率。" />
+                )}
+              </div>
+              {waveforms.length > 0 && (
+                <HistorySlider
+                  label="逻辑分析仪历史波形"
+                  max={waveHistory.maxStart}
+                  value={waveHistory.startRel}
+                  info={waveHistoryLabel}
+                  onChange={(rel) =>
+                    setLogicHistory(rel >= waveHistory.maxStart ? null : waveBase + rel)
+                  }
+                />
+              )}
             </div>
             <aside className="dock-side">
               <div className="inspect-label">
@@ -202,21 +253,34 @@ export function DockPanel({ netlist, checks }: DockProps) {
 
         {tab === 'scope' && (
           <>
-            <div className="dock-wave">
-              {scope.ch1.length > 0 ? (
-                <ScopeBoard
-                  scope={scope}
-                  view={scopeView}
-                  ampZoom={scopeAmpZoom}
-                  cursor={scopeCursor}
-                  onCursor={setScopeCursor}
-                />
-              ) : (
-                <DockEmpty
-                  text={
-                    doc.domain === 'analog' || doc.domain === 'power'
-                      ? '点击顶栏“运行”，示波器将显示 brownout 求解器输出的 VOUT 曲线。'
-                      : '当前工程属于数字域；切换到模电或电力电子工程可查看模拟波形。'
+            <div className="dock-wave dock-wave--with-history">
+              <div className="dock-wave-canvas">
+                {scope.ch1.length > 0 ? (
+                  <ScopeBoard
+                    scope={scope}
+                    view={scopeView}
+                    ampZoom={scopeAmpZoom}
+                    cursor={scopeCursor}
+                    onCursor={setScopeCursor}
+                  />
+                ) : (
+                  <DockEmpty
+                    text={
+                      doc.domain === 'analog' || doc.domain === 'power'
+                        ? '点击顶栏“运行”，示波器将显示 brownout 求解器输出的 VOUT 曲线。'
+                        : '当前工程属于数字域；切换到模电或电力电子工程可查看模拟波形。'
+                    }
+                  />
+                )}
+              </div>
+              {scope.ch1.length > 0 && (
+                <HistorySlider
+                  label="示波器历史波形"
+                  max={scopeView.maxStart}
+                  value={scopeView.startRel}
+                  info={scopeHistoryLabel}
+                  onChange={(rel) =>
+                    setScopeHistory(rel >= scopeView.maxStart ? null : scope.base + rel)
                   }
                 />
               )}
@@ -235,12 +299,12 @@ export function DockPanel({ netlist, checks }: DockProps) {
               </div>
 
               <div className="inspect-label mt-12"><span>测量</span></div>
-              <div className="param-row"><span className="param-key">Vpp</span><span className="param-val">{vpp(scope.ch1).toFixed(2)} V</span></div>
-              <div className="param-row"><span className="param-key">Vavg</span><span className="param-val">{avg(scope.ch1).toFixed(2)} V</span></div>
-              <div className="param-row"><span className="param-key">Vrms</span><span className="param-val">{vrms(scope.ch1).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">Vpp</span><span className="param-val">{vpp(scopeView.ch1).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">Vavg</span><span className="param-val">{avg(scopeView.ch1).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">Vrms</span><span className="param-val">{vrms(scopeView.ch1).toFixed(2)} V</span></div>
               <div className="param-row"><span className="param-key">频率</span><span className="param-val">{formatHz(scopeFreq.hz)}</span></div>
               <div className="param-row"><span className="param-key">占空比</span><span className="param-val">{scopeFreq.duty.toFixed(1)} %</span></div>
-              <div className="param-row"><span className="param-key">CH1−CH2 Vpp</span><span className="param-val">{vpp(diff(scope.ch1, scope.ch2)).toFixed(2)} V</span></div>
+              <div className="param-row"><span className="param-key">CH1−CH2 Vpp</span><span className="param-val">{vpp(diff(scopeView.ch1, scopeView.ch2)).toFixed(2)} V</span></div>
               <div className="param-row"><span className="param-key">时间窗</span><span className="param-val">{formatWindow(scope)}</span></div>
 
               <div className="inspect-label mt-12"><span>时基</span><span className="gt-mono">{scopeTimeZoom}×</span></div>
@@ -533,9 +597,6 @@ const formatHz = (hz: number): string => {
   if (hz >= 1000) return `${(hz / 1000).toFixed(2)} kHz`;
   return `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
 };
-const avg = (arr: number[]): number => (arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
-const vrms = (arr: number[]): number =>
-  arr.length > 0 ? Math.sqrt(arr.reduce((sum, v) => sum + v * v, 0) / arr.length) : 0;
 const formatCurrent = (amps: number): string => {
   const abs = Math.abs(amps);
   if (abs >= 1) return `${amps.toFixed(3)} A`;
@@ -543,89 +604,53 @@ const formatCurrent = (amps: number): string => {
   if (abs >= 1e-6) return `${(amps * 1e6).toFixed(2)} µA`;
   return `${amps.toExponential(2)} A`;
 };
-const diff = (a: number[], b: number[]): number[] => {
-  const n = Math.min(a.length, b.length);
-  return Array.from({ length: n }, (_, i) => a[i] - b[i]);
+const formatSampleTime = (seconds: number): string => {
+  if (!Number.isFinite(seconds)) return '—';
+  const abs = Math.abs(seconds);
+  if (abs >= 1) return `${seconds.toFixed(2)} s`;
+  if (abs >= 1e-3) return `${(seconds * 1e3).toFixed(2)} ms`;
+  return `${(seconds * 1e6).toFixed(0)} µs`;
 };
 const formatWindow = (scope: ScopeState): string => {
   const seconds = scope.ch1.length * scope.timePerSample;
   if (!Number.isFinite(seconds) || seconds <= 0) return '—';
-  if (seconds >= 1) return `${seconds.toFixed(2)} s`;
-  if (seconds >= 1e-3) return `${(seconds * 1e3).toFixed(2)} ms`;
-  return `${(seconds * 1e6).toFixed(0)} µs`;
-};
-const vpp = (arr: number[]): number => {
-  if (arr.length === 0) return 0;
-  let min = Infinity;
-  let max = -Infinity;
-  for (const v of arr) {
-    if (v < min) min = v;
-    if (v > max) max = v;
-  }
-  return max - min;
+  return formatSampleTime(seconds);
 };
 
-interface ScopeViewData {
-  ch1: number[];
-  ch2: number[];
-}
-
-/** 按时间缩放截取最近一段，并按触发电平对齐边沿。 */
-function buildScopeView(
-  scope: ScopeState,
-  timeZoom: number,
-  trigger: ScopeTrigger,
-  levelPct: number,
-): ScopeViewData {
-  const count = Math.max(40, Math.round(240 / Math.max(1, timeZoom)));
-  const start = Math.max(0, scope.ch1.length - count);
-  let ch1 = scope.ch1.slice(start);
-  let ch2 = scope.ch2.slice(start, start + ch1.length);
-  if (trigger !== 'off' && ch1.length > 2) {
-    const level = (scope.vmax * levelPct) / 100;
-    let hit = -1;
-    for (let i = ch1.length - 1; i > 0; i -= 1) {
-      const prev = ch1[i - 1];
-      const cur = ch1[i];
-      const crossed = trigger === 'falling' ? prev > level && cur <= level : prev < level && cur >= level;
-      if (crossed) {
-        hit = i;
-        break;
-      }
-    }
-    if (hit > 0) {
-      const lead = Math.round(count * 0.15);
-      const begin = Math.max(0, hit - lead);
-      ch1 = ch1.slice(begin);
-      ch2 = ch2.slice(begin);
-    }
-  }
-  return { ch1, ch2 };
-}
-
-/** 过中点上升沿测频率，按高电平样本占比算占空比。 */
-function signalFreqDuty(arr: number[], dt: number): { hz: number; duty: number } {
-  if (arr.length < 4 || dt <= 0) return { hz: 0, duty: 0 };
-  let min = Infinity;
-  let max = -Infinity;
-  for (const v of arr) {
-    if (v < min) min = v;
-    if (v > max) max = v;
-  }
-  if (max - min < 1e-6) return { hz: 0, duty: max > 0 ? 100 : 0 };
-  const level = (min + max) / 2;
-  const rising: number[] = [];
-  let high = 0;
-  for (let i = 0; i < arr.length; i += 1) {
-    if (arr[i] >= level) high += 1;
-    if (i > 0 && arr[i - 1] < level && arr[i] >= level) rising.push(i);
-  }
-  let hz = 0;
-  if (rising.length >= 2) {
-    const period = (rising[rising.length - 1] - rising[0]) / (rising.length - 1);
-    if (period > 0) hz = 1 / (period * dt);
-  }
-  return { hz, duty: (high / arr.length) * 100 };
+function HistorySlider({
+  label,
+  max,
+  value,
+  info,
+  onChange,
+}: {
+  label: string;
+  max: number;
+  value: number;
+  info: string;
+  onChange: (value: number) => void;
+}) {
+  const safeMax = Math.max(0, Math.round(max));
+  const safeValue = safeMax <= 0 ? 0 : Math.min(safeMax, Math.max(0, Math.round(value)));
+  return (
+    <div className="wave-history">
+      <span className="wave-history-end">最早</span>
+      <input
+        type="range"
+        className="wave-history-slider"
+        min={0}
+        max={Math.max(1, safeMax)}
+        step={1}
+        value={safeValue}
+        disabled={safeMax <= 0}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label={label}
+        title="拖动回看历史波形，滑到最右恢复实时跟随"
+      />
+      <span className="wave-history-end">最新</span>
+      <span className="wave-history-info">{info}</span>
+    </div>
+  );
 }
 
 function ScopeBoard({
@@ -696,11 +721,22 @@ function ScopeBoard({
   );
 }
 
-function WaveBoard({ waves }: { waves: Array<{ name: string; samples: number[] }> }) {
+function WaveBoard({
+  waves,
+  startRel,
+}: {
+  waves: Array<{ name: string; samples: number[] }>;
+  startRel: number;
+}) {
   const rows = waves.slice(0, 8);
   const height = 200;
   const width = 640;
   const rowH = height / Math.max(rows.length, 1);
+  const windowSize = LOGIC_WINDOW;
+  const maxLen = rows.reduce((max, row) => Math.max(max, row.samples.length), 0);
+  // 样本不足一屏时仍按原来的方式右对齐；否则按滑块选择的历史窗口截取。
+  const renderStart = maxLen < windowSize ? maxLen - windowSize : startRel;
+  const stepX = width / windowSize;
   return (
     <svg className="scope-svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
       {Array.from({ length: 17 }).map((_, i) => (
@@ -709,14 +745,19 @@ function WaveBoard({ waves }: { waves: Array<{ name: string; samples: number[] }
       {rows.map((row, i) => {
         const base = i * rowH + rowH / 2;
         const amp = rowH * 0.32;
-        const stepX = width / 240;
+        const offsetFromLatest = maxLen - row.samples.length;
+        const localStart = renderStart - offsetFromLatest;
+        const localEnd = localStart + windowSize;
+        const from = Math.max(0, Math.ceil(localStart));
+        const to = Math.min(row.samples.length, Math.ceil(localEnd));
         let d = '';
-        const start = 240 - row.samples.length;
-        row.samples.forEach((s, j) => {
-          const x = (start + j) * stepX;
-          const y = base + (0.5 - s) * 2 * amp;
-          d += j === 0 ? `M${x.toFixed(1)} ${y.toFixed(1)}` : `H${x.toFixed(1)} V${y.toFixed(1)}`;
-        });
+        let first = true;
+        for (let j = from; j < to; j += 1) {
+          const x = (j - localStart) * stepX;
+          const y = base + (0.5 - row.samples[j]) * 2 * amp;
+          d += first ? `M${x.toFixed(1)} ${y.toFixed(1)}` : `H${x.toFixed(1)} V${y.toFixed(1)}`;
+          first = false;
+        }
         return <path key={row.name} d={d} className={`trace-${(i % 4) + 1} trace--thin`} />;
       })}
     </svg>

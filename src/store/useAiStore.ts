@@ -7,7 +7,7 @@ import {
   persistAiConfig,
   type AiConfig,
 } from '../features/ai/config';
-import { runAgent, type AgentToolRun } from '../features/ai/agent';
+import { runAgent, type AgentToolRun, type AgentUsage } from '../features/ai/agent';
 import { AiRequestError, fetchModelList } from '../features/ai/client';
 import { uid } from '../lib/id';
 import { useUiStore } from './useUiStore';
@@ -24,6 +24,7 @@ export interface ChatMessage {
   status?: string;
   canContinue?: boolean;
   toolRuns?: AgentToolRun[];
+  usage?: AgentUsage;
 }
 
 export interface Conversation {
@@ -114,6 +115,7 @@ const stripMessage = (m: ChatMessage): ChatMessage => ({
   error: m.error,
   canContinue: m.canContinue,
   toolRuns: m.toolRuns?.slice(-40).map((run) => ({ ...run, message: run.message.slice(0, 240) })),
+  usage: m.usage,
 });
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -280,10 +282,10 @@ export const useAiStore = create<AiState>()((set, get) => {
       const patchAssistant = (patch: Partial<ChatMessage>) => {
         applyMessages(get().messages.map((message) => (message.id === assistantId ? { ...message, ...patch } : message)));
       };
-      const appendImage = (dataUrl: string) => {
+      const appendToolRun = (run: AgentToolRun) => {
         applyMessages(
           get().messages.map((message) =>
-            message.id === assistantId ? { ...message, images: [...(message.images ?? []), dataUrl] } : message,
+            message.id === assistantId ? { ...message, toolRuns: [...(message.toolRuns ?? []), run] } : message,
           ),
         );
       };
@@ -295,7 +297,12 @@ export const useAiStore = create<AiState>()((set, get) => {
             const { captureCircuitImage } = await import('../features/ai/screenshot');
             const shot = await captureCircuitImage();
             initialImages.push(shot.dataUrl);
-            appendImage(shot.dataUrl);
+            appendToolRun({
+              name: 'capture_circuit',
+              label: '截取电路图 · 自动布局检查',
+              status: 'ok',
+              message: '已自动截取当前电路图并发送给模型（不在对话中显示图片）',
+            });
             patchAssistant({ status: '已自动截取电路图，正在检查布局' });
           } catch {
             // 截图失败时继续用网表信息处理。
@@ -308,17 +315,10 @@ export const useAiStore = create<AiState>()((set, get) => {
           userText: content,
           images: initialImages,
           signal,
-          onToolRun: (run) => {
-            applyMessages(
-              get().messages.map((message) =>
-                message.id === assistantId ? { ...message, toolRuns: [...(message.toolRuns ?? []), run] } : message,
-              ),
-            );
-          },
+          onToolRun: appendToolRun,
           onStatus: (status) => patchAssistant({ status }),
           onDelta: ({ content: streamed, reasoning }) =>
             patchAssistant({ content: streamed, reasoning: reasoning || undefined }),
-          onImage: (dataUrl) => appendImage(dataUrl),
         });
         patchAssistant({
           content: result.content,
@@ -326,6 +326,7 @@ export const useAiStore = create<AiState>()((set, get) => {
           pending: false,
           canContinue: result.canContinue,
           status: undefined,
+          usage: result.usage,
         });
         if (!useUiStore.getState().aiOpen) {
           useUiStore.getState().showToast(result.canContinue ? 'AI 已暂停，打开助手可继续执行' : 'AI 已完成回复', result.canContinue ? 'warn' : 'ok');

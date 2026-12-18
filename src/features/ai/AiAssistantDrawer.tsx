@@ -47,6 +47,7 @@ import {
   type AiConfig,
 } from './config';
 import { AI_TOOLS } from './tools';
+import { estimateTextTokens } from './agent';
 import { testAiConnection, type ConnectionTestResult } from './client';
 
 interface Props {
@@ -71,6 +72,37 @@ const formatTime = (timestamp: number): string => {
   }
   return `${date.getMonth() + 1}月${date.getDate()}日`;
 };
+
+const formatCount = (value: number): string => Math.max(0, Math.round(value)).toLocaleString('zh-CN');
+
+function ContextRing({ used, limit }: { used: number; limit: number }) {
+  const ratio = limit > 0 ? Math.min(1, Math.max(0, used / limit)) : 0;
+  const pct = Math.round(ratio * 100);
+  const radius = 7.5;
+  const circumference = 2 * Math.PI * radius;
+  const dash = circumference * ratio;
+  return (
+    <span
+      className={`ai-context ${ratio >= 0.9 ? 'is-danger' : ratio >= 0.7 ? 'is-warn' : ''}`}
+      title={`上下文使用率 ${pct}% · 约 ${formatCount(used)} / ${formatCount(limit)} tokens`}
+      role="img"
+      aria-label={`上下文使用率 ${pct}%`}
+    >
+      <svg className="ai-context-ring" viewBox="0 0 20 20" aria-hidden="true">
+        <circle className="ai-context-track" cx="10" cy="10" r={radius} />
+        <circle
+          className="ai-context-fill"
+          cx="10"
+          cy="10"
+          r={radius}
+          strokeDasharray={`${dash} ${Math.max(0, circumference - dash)}`}
+          transform="rotate(-90 10 10)"
+        />
+      </svg>
+      <span className="ai-context-pct">{pct}%</span>
+    </span>
+  );
+}
 
 export function AiAssistantDrawer(props: Props) {
   const open = useUiStore((s) => s.aiOpen);
@@ -157,6 +189,27 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
       ),
     [format, doc, netlist, checks, running, time, events, netLevels, pinLevels, includeSnapshot, includeChecks],
   );
+
+  const contextUsed = useMemo(() => {
+    let usageIndex = -1;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === 'assistant' && messages[i].usage) {
+        usageIndex = i;
+        break;
+      }
+    }
+    let used = usageIndex >= 0 ? messages[usageIndex].usage?.contextTokens ?? 0 : 0;
+    for (let i = usageIndex + 1; i < messages.length; i += 1) {
+      const message = messages[i];
+      used += estimateTextTokens(message.content) + estimateTextTokens(message.reasoning ?? '') + 8;
+      used +=
+        message.toolRuns?.reduce((sum, run) => sum + estimateTextTokens(run.label) + estimateTextTokens(run.message), 0) ?? 0;
+      if (message.images?.length) used += message.images.length * 800;
+    }
+    const draft = input.trim();
+    if (draft) used += estimateTextTokens(draft);
+    return Math.max(0, Math.round(used));
+  }, [messages, input]);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -416,7 +469,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 <div className="ai-empty">
                   <div className="ai-empty-badge"><Sparkles className="icon" /></div>
                   <h3>让 AI 直接设计与验证</h3>
-                  <p>已内置电路设计提示词与 {AI_TOOLS.length} 个操作工具：读取网表、放置器件、网络标签连线、运行检查、仿真、截图、矩阵键盘/按键/开关/拨码等交互器件，以及 51/STM32 固件汇编烧录与串口调试测试。配置任意 OpenAI 兼容模型后即可开始。</p>
+                  <p>已内置电路设计提示词与 {AI_TOOLS.length} 个操作工具：读取网表、放置器件、网络标签连线、运行检查、仿真、示波器/逻辑分析仪/万用表测量、截图、矩阵键盘/按键/开关/拨码等交互器件，以及 51/STM32 固件汇编烧录与串口调试测试。配置任意 OpenAI 兼容模型后即可开始。</p>
                   <div className="ai-quick">
                     {QUICK_PROMPTS.map((prompt) => (
                       <button key={prompt} className="ai-quick-btn" onClick={() => submit(prompt)}>{prompt}</button>
@@ -480,6 +533,26 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                             ? <div className="ai-bubble">正在思考并调用工具…</div>
                             : null}
 
+                      {message.role === 'assistant' && !message.pending && message.usage && (
+                        <div
+                          className="ai-usage"
+                          title={
+                            message.usage.cacheHitTokens !== undefined
+                              ? `缓存命中 ${formatCount(message.usage.cacheHitTokens)} tokens${
+                                  message.usage.cacheMissTokens !== undefined
+                                    ? ` · 缓存未命中 ${formatCount(message.usage.cacheMissTokens)} tokens`
+                                    : ''
+                                }`
+                              : undefined
+                          }
+                        >
+                          <span className="ai-usage-total">本次使用 {formatCount(message.usage.totalTokens)} tokens</span>
+                          <span>输入 {formatCount(message.usage.promptTokens)} · 输出 {formatCount(message.usage.completionTokens)}</span>
+                          {message.usage.calls > 1 && <span>{message.usage.calls} 次请求</span>}
+                          {message.usage.estimated && <span>估算</span>}
+                        </div>
+                      )}
+
                       {message.role === 'assistant' && message.canContinue && !sending && (
                         <button className="btn btn--ghost btn--sm ai-continue" onClick={() => submit('继续')}>
                           <Send className="icon" /> 继续执行
@@ -527,6 +600,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                   )}
                 </div>
                 <div className="ai-actions">
+                  <ContextRing used={contextUsed} limit={config.contextTokens} />
                   <button className="icon-btn" title="截取当前电路图" onClick={() => void handleCapture()} disabled={capturing || doc.components.length === 0}>
                     <Maximize className="icon" />
                   </button>

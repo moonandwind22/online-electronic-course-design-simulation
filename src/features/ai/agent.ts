@@ -1,6 +1,6 @@
 import type { AiConfig } from './config';
 import { clampToolCallLimit, supportsThinking } from './config';
-import type { ApiMessage } from './client';
+import type { ApiMessage, ApiUsage, ChatResponse } from './client';
 import { chatCompletionStream } from './client';
 import { AI_TOOLS, AI_TOOL_LABELS, executeAiTool } from './tools';
 import { buildSystemPrompt } from './prompt';
@@ -22,10 +22,24 @@ export interface AgentHistoryMessage {
   reasoning?: string;
 }
 
+export interface AgentUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  cacheHitTokens?: number;
+  cacheMissTokens?: number;
+  calls: number;
+  /** 最后一轮 API 的 prompt + completion tokens，用于估算当前上下文占用。 */
+  contextTokens: number;
+  /** 接口未返回 usage 时按文本长度估算。 */
+  estimated?: boolean;
+}
+
 export interface RunAgentResult {
   content: string;
   reasoning: string;
   canContinue?: boolean;
+  usage?: AgentUsage;
 }
 
 export interface RunAgentOptions {
@@ -37,10 +51,39 @@ export interface RunAgentOptions {
   onToolRun: (run: AgentToolRun) => void;
   onStatus?: (status: string) => void;
   onDelta?: (state: { content: string; reasoning: string }) => void;
-  onImage?: (dataUrl: string) => void;
 }
 
 const MAX_REPEATED_ROUNDS = 3;
+
+export const estimateTextTokens = (text: string): number => {
+  if (!text) return 0;
+  let cjk = 0;
+  let other = 0;
+  for (const ch of text) {
+    if (/[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch)) cjk += 1;
+    else other += 1;
+  }
+  return Math.ceil(cjk * 1.05 + other / 4);
+};
+
+const estimateMessagesTokens = (messages: ApiMessage[]): number => {
+  let sum = 0;
+  for (const message of messages) {
+    if (typeof message.content === 'string') sum += estimateTextTokens(message.content);
+    else if (Array.isArray(message.content)) {
+      for (const part of message.content) {
+        if (part.type === 'text') sum += estimateTextTokens(part.text);
+        else sum += 800;
+      }
+    }
+    if (message.reasoning_content) sum += estimateTextTokens(message.reasoning_content);
+    if (message.tool_calls) sum += estimateTextTokens(JSON.stringify(message.tool_calls));
+    sum += 6;
+  }
+  return sum;
+};
+
+const TOOL_DEFINITION_TOKENS = estimateTextTokens(JSON.stringify(AI_TOOLS)) + 8;
 
 const historyLimitFor = (contextTokens: number): number => {
   if (contextTokens >= 1048576) return 30;
@@ -82,6 +125,15 @@ const describeCall = (name: string, args: Record<string, unknown>): string => {
     case 'rotate_component': return text('ref');
     case 'sim_control': return text('action');
     case 'sim_wait': return `${typeof args.ms === 'number' ? args.ms : 1000} ms`;
+    case 'scope_control': {
+      const parts = [text('action') || 'read'];
+      if (args.time_zoom !== undefined) parts.push(`${String(args.time_zoom)}×`);
+      if (args.trigger !== undefined) parts.push(text('trigger'));
+      if (args.history_percent !== undefined) parts.push(`历史 ${args.history_percent}%`);
+      if (args.back_samples !== undefined) parts.push(`回看 ${args.back_samples} 点`);
+      return parts.join(' · ');
+    }
+    case 'multimeter': return [text('action') || 'read', text('net'), text('part')].filter(Boolean).join(' · ');
     case 'list_parts': return text('query');
     case 'compile_firmware': return [text('target'), text('name')].filter(Boolean).join(' ');
     case 'flash_firmware': return [text('sample'), text('name')].filter(Boolean).join(' ') || (text('hex') ? 'HEX' : '');
@@ -136,6 +188,66 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   let lastSignature = '';
   let repeatedRounds = 0;
 
+  const usageState = {
+    promptTokens: 0,
+    completionTokens: 0,
+    totalTokens: 0,
+    cacheHitTokens: 0,
+    cacheMissTokens: 0,
+    hasCacheHit: false,
+    hasCacheMiss: false,
+    calls: 0,
+    contextTokens: 0,
+    estimated: false,
+  };
+
+  const recordUsage = (
+    response: ChatResponse,
+    message: { content?: string | null; reasoning_content?: string | null; tool_calls?: unknown },
+  ) => {
+    const raw: ApiUsage | undefined = response.usage;
+    if (raw && ((raw.prompt_tokens ?? 0) > 0 || (raw.completion_tokens ?? 0) > 0 || (raw.total_tokens ?? 0) > 0)) {
+      const prompt = raw.prompt_tokens ?? 0;
+      const completion = raw.completion_tokens ?? 0;
+      const total = raw.total_tokens ?? prompt + completion;
+      usageState.promptTokens += prompt;
+      usageState.completionTokens += completion;
+      usageState.totalTokens += total;
+      if (typeof raw.prompt_cache_hit_tokens === 'number') {
+        usageState.cacheHitTokens += raw.prompt_cache_hit_tokens;
+        usageState.hasCacheHit = true;
+      }
+      if (typeof raw.prompt_cache_miss_tokens === 'number') {
+        usageState.cacheMissTokens += raw.prompt_cache_miss_tokens;
+        usageState.hasCacheMiss = true;
+      }
+      usageState.contextTokens = prompt + completion;
+    } else {
+      const promptEst = estimateMessagesTokens(messages) + TOOL_DEFINITION_TOKENS;
+      const completionEst =
+        estimateTextTokens(message.content ?? '') +
+        estimateTextTokens(message.reasoning_content ?? '') +
+        (message.tool_calls ? estimateTextTokens(JSON.stringify(message.tool_calls)) : 0);
+      usageState.promptTokens += promptEst;
+      usageState.completionTokens += completionEst;
+      usageState.totalTokens += promptEst + completionEst;
+      usageState.contextTokens = promptEst + completionEst;
+      usageState.estimated = true;
+    }
+    usageState.calls += 1;
+  };
+
+  const snapshotUsage = (): AgentUsage => ({
+    promptTokens: usageState.promptTokens,
+    completionTokens: usageState.completionTokens,
+    totalTokens: usageState.totalTokens,
+    ...(usageState.hasCacheHit ? { cacheHitTokens: usageState.cacheHitTokens } : {}),
+    ...(usageState.hasCacheMiss ? { cacheMissTokens: usageState.cacheMissTokens } : {}),
+    calls: usageState.calls,
+    contextTokens: usageState.contextTokens,
+    ...(usageState.estimated ? { estimated: true } : {}),
+  });
+
   const combinedReasoning = (live: string): string =>
     [...reasoningParts, live].filter((part) => part.trim()).join('\n\n');
 
@@ -158,6 +270,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     });
     const message = response.choices?.[0]?.message;
     if (!message) throw new Error('模型没有返回消息。');
+    recordUsage(response, message);
     const reasoning = (message.reasoning_content ?? liveReasoning).trim();
     if (reasoning) reasoningParts.push(reasoning);
     const roundContent = message.content ?? liveContent;
@@ -167,6 +280,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       return {
         content: roundContent.trim() || '（模型没有返回文本内容。）',
         reasoning: reasoningParts.join('\n\n'),
+        usage: snapshotUsage(),
       };
     }
 
@@ -186,6 +300,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
           content: '检测到 AI 连续重复调用相同工具，已暂停以避免死循环。当前进度已保留，可点击「继续执行」或补充说明后继续。',
           reasoning: reasoningParts.join('\n\n'),
           canContinue: true,
+          usage: snapshotUsage(),
         };
       }
     }
@@ -222,7 +337,6 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       });
       messages.push({ role: 'tool', tool_call_id: call.id, content: outcome.text });
       if (outcome.image) {
-        options.onImage?.(outcome.image);
         roundImages.push(outcome.image);
       }
     }
@@ -242,5 +356,6 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     content: `AI 本轮工具调用达到上限（已设置 ${maxToolCalls} 次，本轮已执行 ${totalCalls} 次），已保留当前进度。点击「继续执行」或发送「继续」即可接着完成，也可在「模型设置」中调高“本轮工具调用上限”。`,
     reasoning: reasoningParts.join('\n\n'),
     canContinue: true,
+    usage: snapshotUsage(),
   };
 }

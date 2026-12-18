@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { LogicLevel, PeripheralView, Stm32View } from '../model/types';
+import { WAVE_HISTORY } from '../lib/scope';
 
 export type { PeripheralView } from '../model/types';
 
@@ -50,6 +51,8 @@ export interface ScopeState {
   label2: string;
   /** 每个采样点对应的仿真时间（秒）。 */
   timePerSample: number;
+  /** 已从历史开头丢弃的采样点数量（绝对时间轴偏移）。 */
+  base: number;
 }
 
 export interface MeterState {
@@ -64,9 +67,8 @@ const emptyScope = (): ScopeState => ({
   label1: 'CH1 VOUT',
   label2: 'CH2 VIN',
   timePerSample: 1e-3,
+  base: 0,
 });
-
-const WAVE_LENGTH = 240;
 
 interface SimState {
   running: boolean;
@@ -80,6 +82,8 @@ interface SimState {
   buzzerFreqs: Record<string, number>;
   frequencies: Array<{ name: string; hz: number }>;
   waveforms: WaveSample[];
+  /** 逻辑分析仪已从历史开头丢弃的采样点数量（绝对时间轴偏移）。 */
+  waveBase: number;
   scope: ScopeState;
   meters: MeterState;
   peripherals: Record<string, PeripheralView>;
@@ -141,6 +145,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
   buzzerFreqs: {},
   frequencies: [],
   waveforms: [],
+  waveBase: 0,
   scope: emptyScope(),
   meters: { nets: [], currents: [] },
   peripherals: {},
@@ -164,6 +169,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
       buzzerFreqs: {},
       frequencies: [],
       waveforms: [],
+      waveBase: 0,
       scope: emptyScope(),
       meters: { nets: [], currents: [] },
       peripherals: {},
@@ -174,11 +180,17 @@ export const useSimStore = create<SimState>()((set, get) => ({
 
   applyTick: ({ time, events, nets, netLevels, pinLevels, waves, peripherals }) => {
     const prev = get().waveforms;
-    const waveforms = waves.map((w) => {
+    const prevBase = get().waveBase;
+    const merged = waves.map((w) => {
       const old = prev.find((p) => p.name === w.name);
-      const samples = old ? [...old.samples, ...w.samples] : [...w.samples];
-      return { name: w.name, samples: samples.slice(-WAVE_LENGTH) };
+      return { name: w.name, samples: old ? [...old.samples, ...w.samples] : [...w.samples] };
     });
+    const longest = merged.reduce((max, wave) => Math.max(max, wave.samples.length), 0);
+    const dropped = Math.max(0, longest - WAVE_HISTORY);
+    const waveforms = merged.map((wave) => ({
+      name: wave.name,
+      samples: wave.samples.slice(-WAVE_HISTORY),
+    }));
     set({
       time,
       events,
@@ -186,6 +198,7 @@ export const useSimStore = create<SimState>()((set, get) => ({
       netLevels,
       pinLevels,
       waveforms,
+      waveBase: prevBase + dropped,
       ...(peripherals ? { peripherals } : {}),
     });
   },
@@ -210,14 +223,19 @@ export const useSimStore = create<SimState>()((set, get) => ({
   appendScope: (ch1, ch2, vmax, labels, timePerSample) => {
     if (ch1.length === 0) return;
     const prev = get().scope;
+    const mergedCh1 = [...prev.ch1, ...ch1];
+    const mergedCh2 = [...prev.ch2, ...ch2];
+    const longest = Math.max(mergedCh1.length, mergedCh2.length);
+    const dropped = Math.max(0, longest - WAVE_HISTORY);
     set({
       scope: {
-        ch1: [...prev.ch1, ...ch1].slice(-WAVE_LENGTH),
-        ch2: [...prev.ch2, ...ch2].slice(-WAVE_LENGTH),
+        ch1: mergedCh1.slice(-WAVE_HISTORY),
+        ch2: mergedCh2.slice(-WAVE_HISTORY),
         vmax: Math.max(vmax, 1),
         label1: labels?.[0] ?? prev.label1,
         label2: labels?.[1] ?? prev.label2,
         timePerSample: timePerSample ?? prev.timePerSample,
+        base: prev.base + dropped,
       },
     });
   },

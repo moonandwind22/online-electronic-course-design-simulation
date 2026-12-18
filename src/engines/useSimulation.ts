@@ -4,6 +4,7 @@ import type { AnalogEngine } from './analog/engine';
 import type { LogicLevel } from '../model/types';
 import { useCircuitStore } from '../store/useCircuitStore';
 import { useSimStore } from '../store/useSimStore';
+import { useUiStore } from '../store/useUiStore';
 import { setActiveDigitalEngine } from './runtime';
 
 const toWaveValue = (level: LogicLevel): number => (level === 1 ? 1 : level === 0 ? 0 : 0.5);
@@ -54,6 +55,8 @@ export function useSimulation(): void {
   useEffect(() => {
     const sim = useSimStore.getState();
     sim.reset();
+    useUiStore.getState().setScopeHistory(null);
+    useUiStore.getState().setLogicHistory(null);
     lastCountRef.current = null;
     analogFailureRef.current = '';
     stm32ErrorRef.current = '';
@@ -110,6 +113,8 @@ export function useSimulation(): void {
     const engine = engineRef.current;
     if (!engine) return;
     engine.reset();
+    useUiStore.getState().setScopeHistory(null);
+    useUiStore.getState().setLogicHistory(null);
     lastCountRef.current = null;
     if (kindRef.current === 'digital') {
       const digital = engine as DigitalEngine;

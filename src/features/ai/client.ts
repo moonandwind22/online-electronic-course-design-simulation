@@ -24,6 +24,14 @@ export interface ToolDefinition {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }
 
+export interface ApiUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  prompt_cache_hit_tokens?: number;
+  prompt_cache_miss_tokens?: number;
+}
+
 export interface ChatResponse {
   choices?: Array<{
     message?: {
@@ -33,6 +41,7 @@ export interface ChatResponse {
       tool_calls?: ApiToolCall[];
     };
   }>;
+  usage?: ApiUsage;
   error?: { message?: string };
 }
 
@@ -61,6 +70,7 @@ interface StreamChunk {
       tool_calls?: ApiToolCall[];
     };
   }>;
+  usage?: ApiUsage | null;
   error?: { message?: string };
 }
 
@@ -72,6 +82,21 @@ export class AiRequestError extends Error {
     this.status = status;
   }
 }
+
+const normalizeUsage = (raw: ApiUsage | null | undefined): ApiUsage | undefined => {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const prompt = typeof raw.prompt_tokens === 'number' ? raw.prompt_tokens : 0;
+  const completion = typeof raw.completion_tokens === 'number' ? raw.completion_tokens : 0;
+  const total = typeof raw.total_tokens === 'number' ? raw.total_tokens : prompt + completion;
+  if (prompt === 0 && completion === 0 && total === 0) return undefined;
+  return {
+    prompt_tokens: prompt,
+    completion_tokens: completion,
+    total_tokens: total,
+    ...(typeof raw.prompt_cache_hit_tokens === 'number' ? { prompt_cache_hit_tokens: raw.prompt_cache_hit_tokens } : {}),
+    ...(typeof raw.prompt_cache_miss_tokens === 'number' ? { prompt_cache_miss_tokens: raw.prompt_cache_miss_tokens } : {}),
+  };
+};
 
 const endpointOf = (baseUrl: string): string => `${normalizeBaseUrl(baseUrl)}/chat/completions`;
 
@@ -91,6 +116,7 @@ const buildChatBody = (
   messages: ApiMessage[],
   tools: ToolDefinition[],
   stream: boolean,
+  includeUsage = true,
 ): Record<string, unknown> => {
   const thinkingSupported = supportsThinking(config);
   const thinkingEnabled = thinkingSupported && config.thinking === 'enabled';
@@ -102,7 +128,7 @@ const buildChatBody = (
     ...(thinkingEnabled ? {} : { temperature: config.temperature }),
     max_tokens: config.maxTokens,
     ...(tools.length > 0 ? { tools, tool_choice: 'auto' } : {}),
-    ...(stream ? { stream: true } : {}),
+    ...(stream ? { stream: true, ...(includeUsage ? { stream_options: { include_usage: true } } : {}) } : {}),
   };
 };
 
@@ -131,7 +157,10 @@ async function postCompletion(
     throw new AiRequestError(errorMessageOf(response.status, await response.text().catch(() => '')), response.status);
   }
   try {
-    return (await response.json()) as ChatResponse;
+    const parsed = (await response.json()) as ChatResponse;
+    const { usage: rawUsage, ...rest } = parsed;
+    const usage = normalizeUsage(rawUsage);
+    return { ...rest, ...(usage ? { usage } : {}) };
   } catch {
     throw new AiRequestError('接口返回的不是 JSON，请确认 Base URL 指向 OpenAI 兼容接口。');
   }
@@ -154,24 +183,36 @@ export async function chatCompletionStream(
   handlers: StreamHandlers,
 ): Promise<ChatResponse> {
   if (!config.baseUrl.trim()) throw new AiRequestError('尚未配置 AI 接口地址');
-  let response: Response;
-  try {
-    response = await fetch(endpointOf(config.baseUrl), {
+  const request = (body: Record<string, unknown>) =>
+    fetch(endpointOf(config.baseUrl), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
         ...(config.apiKey.trim() ? { Authorization: `Bearer ${config.apiKey.trim()}` } : {}),
       },
-      body: JSON.stringify(buildChatBody(config, messages, tools, true)),
+      body: JSON.stringify(body),
       signal,
     });
+  let response: Response;
+  try {
+    response = await request(buildChatBody(config, messages, tools, true, true));
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      // 部分 OpenAI 兼容网关不认识 stream_options，遇到 400 时降级重试一次。
+      if (response.status === 400 && /stream_options|include_usage/i.test(errorBody)) {
+        response = await request(buildChatBody(config, messages, tools, true, false));
+        if (!response.ok) {
+          throw new AiRequestError(errorMessageOf(response.status, await response.text().catch(() => '')), response.status);
+        }
+      } else {
+        throw new AiRequestError(errorMessageOf(response.status, errorBody), response.status);
+      }
+    }
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    if (error instanceof AiRequestError) throw error;
     throw new AiRequestError('网络请求失败：请检查 Base URL、网络连接或服务端 CORS。');
-  }
-  if (!response.ok) {
-    throw new AiRequestError(errorMessageOf(response.status, await response.text().catch(() => '')), response.status);
   }
 
   const contentType = response.headers.get('content-type') ?? '';
@@ -180,7 +221,9 @@ export async function chatCompletionStream(
     const message = parsed.choices?.[0]?.message;
     if (message?.reasoning_content) handlers.onReasoning?.(message.reasoning_content);
     if (message?.content) handlers.onContent?.(message.content);
-    return parsed;
+    const { usage: rawUsage, ...rest } = parsed;
+    const usage = normalizeUsage(rawUsage);
+    return { ...rest, ...(usage ? { usage } : {}) };
   }
   if (!contentType.includes('text/event-stream')) {
     throw new AiRequestError('接口未返回流式内容，请确认服务支持 stream。');
@@ -193,6 +236,7 @@ export async function chatCompletionStream(
   let content = '';
   let reasoning = '';
   let errorText = '';
+  let usage: ApiUsage | undefined;
   const toolCalls: ApiToolCall[] = [];
 
   const handleLine = (line: string) => {
@@ -210,6 +254,8 @@ export async function chatCompletionStream(
       errorText = chunk.error.message;
       return;
     }
+    const chunkUsage = normalizeUsage(chunk.usage);
+    if (chunkUsage) usage = chunkUsage;
     const choice = chunk.choices?.[0];
     if (!choice) return;
     const delta = choice.delta;
@@ -279,6 +325,7 @@ export async function chatCompletionStream(
         },
       },
     ],
+    ...(usage ? { usage } : {}),
   };
 }
 

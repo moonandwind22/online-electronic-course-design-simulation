@@ -19,6 +19,17 @@ import { parseIntelHex } from '../../engines/mcs51/hex';
 import { validateStm32Hex } from '../../engines/stm32/hex';
 import { activeMcuStatus, sendSerialToMcu } from '../../engines/runtime';
 import {
+  LOGIC_WINDOW,
+  avg,
+  buildScopeView,
+  diff,
+  resolveHistoryStart,
+  scopeWindowCount,
+  signalFreqDuty,
+  vpp,
+  vrms,
+} from '../../lib/scope';
+import {
   BLINK51_HEX,
   BLINK_STM32_HEX,
   KEYPAD_LCD51_HEX,
@@ -51,6 +62,8 @@ export const AI_TOOL_LABELS: Record<string, string> = {
   sim_control: '控制仿真',
   sim_read: '读取仿真',
   sim_wait: '等待仿真',
+  scope_control: '操作示波器',
+  multimeter: '使用万用表',
   capture_circuit: '截取电路图',
   compile_firmware: '生成并烧录固件',
   flash_firmware: '烧录固件',
@@ -685,7 +698,7 @@ const simControl = (args: Record<string, unknown>): ToolOutcome => {
   if (action === 'start') {
     sim.setRunning(true);
     sim.logLine('AI 助手启动仿真', 'ok');
-    return ok('已启动仿真。可调用 sim_wait 等待并 sim_read 读取电平。');
+    return ok('已启动仿真。可调用 sim_wait 等待，再用 sim_read、scope_control 或 multimeter 读取电平、波形与仪表数据。');
   }
   if (action === 'pause') {
     sim.setRunning(false);
@@ -733,11 +746,254 @@ const simWait = async (args: Record<string, unknown>): Promise<ToolOutcome> => {
   return ok(`已等待 ${ms} ms。\n${simSnapshot()}`);
 };
 
+const formatHzValue = (hz: number): string => {
+  if (!Number.isFinite(hz) || hz <= 0) return '—';
+  if (hz >= 1_000_000) return `${(hz / 1_000_000).toFixed(2)} MHz`;
+  if (hz >= 1000) return `${(hz / 1000).toFixed(2)} kHz`;
+  return `${hz.toFixed(hz < 10 ? 2 : 1)} Hz`;
+};
+
+const formatCurrentValue = (amps: number): string => {
+  const abs = Math.abs(amps);
+  if (abs >= 1) return `${amps.toFixed(3)} A`;
+  if (abs >= 1e-3) return `${(amps * 1e3).toFixed(3)} mA`;
+  if (abs >= 1e-6) return `${(amps * 1e6).toFixed(2)} µA`;
+  return `${amps.toExponential(2)} A`;
+};
+
+const formatSpanTime = (seconds: number): string => {
+  if (!Number.isFinite(seconds)) return '—';
+  const abs = Math.abs(seconds);
+  if (abs >= 1) return `${seconds.toFixed(2)} s`;
+  if (abs >= 1e-3) return `${(seconds * 1e3).toFixed(2)} ms`;
+  return `${(seconds * 1e6).toFixed(0)} µs`;
+};
+
+const decimate = (arr: number[], count: number): number[] => {
+  if (arr.length <= count) return arr;
+  const step = (arr.length - 1) / Math.max(1, count - 1);
+  return Array.from({ length: count }, (_, i) => arr[Math.round(i * step)]);
+};
+
+const countTransitions = (samples: number[]): number => {
+  let transitions = 0;
+  for (let i = 1; i < samples.length; i += 1) {
+    if ((samples[i] >= 0.5) !== (samples[i - 1] >= 0.5)) transitions += 1;
+  }
+  return transitions;
+};
+
+const scopeControlTool = (args: Record<string, unknown>): ToolOutcome => {
+  const initialUi = useUiStore.getState();
+  const s = num(args.time_zoom);
+  if (args.time_zoom !== undefined) {
+    if (s === null || ![1, 2, 4].includes(s)) return fail('time_zoom 只能是 1 / 2 / 4。');
+    initialUi.setScopeTimeZoom(s);
+  }
+  if (args.amp_zoom !== undefined) {
+    const v = num(args.amp_zoom);
+    if (v === null || ![0.5, 1, 2].includes(v)) return fail('amp_zoom 只能是 0.5 / 1 / 2。');
+    initialUi.setScopeAmpZoom(v);
+  }
+  if (args.trigger !== undefined) {
+    const t = str(args.trigger).trim().toLowerCase();
+    if (!['off', 'auto', 'rising', 'falling'].includes(t)) return fail('trigger 只能是 off / auto / rising / falling。');
+    initialUi.setScopeTrigger(t as 'off' | 'auto' | 'rising' | 'falling');
+  }
+  if (args.trigger_level !== undefined) {
+    const lv = num(args.trigger_level);
+    if (lv === null || ![25, 50, 75].includes(lv)) return fail('trigger_level 只能是 25 / 50 / 75。');
+    initialUi.setScopeTriggerLevel(lv);
+  }
+  if (args.clear_cursor === true) initialUi.setScopeCursor(null);
+  if (args.cursor !== undefined && args.cursor !== null) {
+    const cur = num(args.cursor);
+    if (cur === null || cur < 0 || cur > 1) return fail('cursor 需为 0–1 的比例；清除游标请传 clear_cursor=true。');
+    initialUi.setScopeCursor(cur);
+  }
+
+  const action = str(args.action).trim().toLowerCase() || 'read';
+  if (!['read', 'open', 'config', 'history'].includes(action)) {
+    return fail('action 只能是 read / open / config / history。');
+  }
+  const doc = useCircuitStore.getState().doc;
+  const analogDomain = doc.domain === 'analog' || doc.domain === 'power';
+  const prefix: string[] = [];
+  if (action === 'open') {
+    const ui = useUiStore.getState();
+    ui.setDockTab(analogDomain ? 'scope' : 'logic');
+    ui.togglePanel('dock', false);
+    prefix.push(analogDomain ? '已打开底坞「示波器」面板。' : '已打开底坞「逻辑分析仪」面板。');
+  }
+
+  if (action === 'history') {
+    const sim = useSimStore.getState();
+    const ui = useUiStore.getState();
+    const pct = num(args.history_percent);
+    const back = num(args.back_samples);
+    if (pct === null && back === null) return fail('action="history" 需要 history_percent（0–100）或 back_samples。');
+    if (pct !== null && (pct < 0 || pct > 100)) return fail('history_percent 需在 0–100 之间（0 最早，100 最新）。');
+    if (back !== null && back < 0) return fail('back_samples 需 ≥ 0。');
+    if (analogDomain) {
+      const total = sim.scope.ch1.length;
+      if (total === 0) return fail('示波器尚无波形数据。请先 sim_control(start) 并 sim_wait 等待采样。');
+      const count = scopeWindowCount(ui.scopeTimeZoom);
+      const maxStart = Math.max(0, total - count);
+      const rel = pct !== null ? Math.round((maxStart * pct) / 100) : Math.max(0, maxStart - Math.round(back ?? 0));
+      const next = rel >= maxStart ? null : sim.scope.base + rel;
+      ui.setScopeHistory(next);
+      prefix.push(
+        `已回看示波器历史窗口：起点 ${next === null ? '实时跟随' : `${rel}/${maxStart}`}（共 ${total} 点，单屏 ${count} 点）。`,
+      );
+    } else {
+      const total = sim.waveforms.reduce((max, w) => Math.max(max, w.samples.length), 0);
+      if (total === 0) return fail('逻辑分析仪尚无波形数据。请先 sim_control(start) 并 sim_wait 等待采样。');
+      const maxStart = Math.max(0, total - LOGIC_WINDOW);
+      const rel = pct !== null ? Math.round((maxStart * pct) / 100) : Math.max(0, maxStart - Math.round(back ?? 0));
+      const next = rel >= maxStart ? null : sim.waveBase + rel;
+      ui.setLogicHistory(next);
+      prefix.push(
+        `已回看逻辑分析仪历史窗口：起点 ${next === null ? '实时跟随' : `${rel}/${maxStart}`}（共 ${total} 点，单屏 ${LOGIC_WINDOW} 点）。`,
+      );
+    }
+  }
+
+  const sim = useSimStore.getState();
+  const ui = useUiStore.getState();
+  const lines: string[] = [...prefix];
+
+  if (analogDomain) {
+    const scope = sim.scope;
+    const settings = `时基 ${ui.scopeTimeZoom}× · 幅度 ${ui.scopeAmpZoom}× · 触发 ${ui.scopeTrigger}@${ui.scopeTriggerLevel}%`;
+    if (scope.ch1.length === 0) {
+      lines.push(`示波器暂无波形（${doc.domain} 域）。${settings}。请先 sim_control(start) 并 sim_wait 等待 brownout 采样。`);
+      return ok(lines.join('\n'));
+    }
+    const view = buildScopeView(scope, ui.scopeTimeZoom, ui.scopeTrigger, ui.scopeTriggerLevel, ui.scopeHistory);
+    const dt = scope.timePerSample;
+    const freq = signalFreqDuty(view.ch1, dt);
+    const start = (scope.base + view.startRel) * dt;
+    const end = start + view.count * dt;
+    const latest1 = view.ch1[view.ch1.length - 1] ?? 0;
+    const latest2 = view.ch2[view.ch2.length - 1] ?? 0;
+    lines.push(`示波器 · ${sim.running ? 'RUNNING' : 'PAUSED'} · t=${sim.time.toFixed(4)}s · ${settings}`);
+    lines.push(
+      `窗口：${formatSpanTime(start)}–${formatSpanTime(end)}（历史起点 ${view.startRel}/${view.maxStart}，保留 ${scope.ch1.length} 点，每点 ${formatSpanTime(dt)}）`,
+    );
+    lines.push(`${scope.label1}：最新 ${latest1.toFixed(3)} V · Vpp ${vpp(view.ch1).toFixed(3)} V · Vavg ${avg(view.ch1).toFixed(3)} V · Vrms ${vrms(view.ch1).toFixed(3)} V`);
+    lines.push(
+      `${scope.label2}：最新 ${latest2.toFixed(3)} V · Vpp ${vpp(view.ch2).toFixed(3)} V · Vavg ${avg(view.ch2).toFixed(3)} V · Vrms ${vrms(view.ch2).toFixed(3)} V`,
+    );
+    lines.push(
+      `测量：频率 ${formatHzValue(freq.hz)} · 占空比 ${freq.duty.toFixed(1)} % · CH1−CH2 Vpp ${vpp(diff(view.ch1, view.ch2)).toFixed(3)} V`,
+    );
+    if (ui.scopeCursor !== null && view.ch1.length > 1) {
+      const idx = Math.min(view.ch1.length - 1, Math.max(0, Math.round(ui.scopeCursor * (view.ch1.length - 1))));
+      lines.push(
+        `游标：Δt=${(idx * dt * 1000).toFixed(3)} ms · CH1=${(view.ch1[idx] ?? 0).toFixed(3)} V · CH2=${(view.ch2[idx] ?? 0).toFixed(3)} V`,
+      );
+    }
+    if (str(args.detail).trim().toLowerCase() === 'full') {
+      lines.push(`CH1 波形（${view.ch1.length} 点抽取 24 点）：${decimate(view.ch1, 24).map((v) => v.toFixed(2)).join(', ')}`);
+    }
+    return ok(lines.join('\n'));
+  }
+
+  const waves = sim.waveforms;
+  const waveTotal = waves.reduce((max, w) => Math.max(max, w.samples.length), 0);
+  if (waveTotal === 0 && sim.frequencies.length === 0) {
+    lines.push('逻辑分析仪暂无波形（数字 / 单片机域）。请先 sim_control(start) 并 sim_wait 等待采样。');
+    return ok(lines.join('\n'));
+  }
+  const history = resolveHistoryStart(waveTotal, sim.waveBase, ui.logicHistory, LOGIC_WINDOW);
+  const names = [...new Set([...waves.map((w) => w.name), ...sim.frequencies.map((f) => f.name)])].slice(0, 12);
+  lines.push(
+    `逻辑分析仪 · ${sim.running ? 'RUNNING' : 'PAUSED'} · t=${sim.time.toFixed(4)}s · 事件 ${sim.events} · 窗口 ${history.startRel}/${history.maxStart}（保留 ${waveTotal} 点，单屏 ${LOGIC_WINDOW} 点）`,
+  );
+  for (const name of names) {
+    const level = sim.netLevels[name] ?? 'z';
+    const hz = sim.frequencies.find((f) => f.name === name)?.hz ?? 0;
+    const row = waves.find((w) => w.name === name);
+    const samples = row ? row.samples.slice(history.startRel, history.startRel + LOGIC_WINDOW) : [];
+    lines.push(
+      `${name}=${String(level).toUpperCase()} · 频率 ${formatHzValue(hz)} · 窗口翻转 ${samples.length > 0 ? countTransitions(samples) : 0} 次`,
+    );
+  }
+  if (str(args.detail).trim().toLowerCase() === 'full' && waves.length > 0) {
+    const first = waves[0];
+    const samples = first.samples.slice(history.startRel, history.startRel + LOGIC_WINDOW);
+    lines.push(`${first.name} 采样（抽取 32 点）：${decimate(samples, 32).map((v) => Math.round(v * 10) / 10).join(',')}`);
+  }
+  return ok(lines.join('\n'));
+};
+
+const multimeterTool = (args: Record<string, unknown>): ToolOutcome => {
+  const action = str(args.action).trim().toLowerCase() || 'read';
+  if (!['read', 'open'].includes(action)) return fail('action 只能是 read 或 open。');
+  const ui = useUiStore.getState();
+  const doc = useCircuitStore.getState().doc;
+  const lines: string[] = [];
+  if (action === 'open') {
+    ui.setDockTab('dmm');
+    ui.togglePanel('dock', false);
+    lines.push('已打开底坞「万用表」面板。');
+  }
+  if (doc.domain !== 'analog' && doc.domain !== 'power') {
+    lines.push(`当前工程是${domainMeta(doc.domain).label}（${doc.domain}），万用表只用于模拟电路 / 电力电子工程；数字与单片机域请用 scope_control 读取逻辑分析仪或 sim_read。`);
+    return ok(lines.join('\n'));
+  }
+  const sim = useSimStore.getState();
+  const { nets, currents } = sim.meters;
+  if (nets.length === 0 && currents.length === 0) {
+    lines.push('万用表暂无读数：请先 sim_control(start) 运行仿真并 sim_wait 等待求解后再测。');
+    return ok(lines.join('\n'));
+  }
+  let netName = '';
+  const netArg = str(args.net).trim();
+  if (netArg) {
+    const matched = nets.find((n) => n.name.toLowerCase() === netArg.toLowerCase());
+    if (!matched) return fail(`找不到测量网络「${netArg}」。可用节点：${nets.map((n) => n.name).join('、') || '无'}`);
+    ui.setDmmNet(matched.name);
+    netName = matched.name;
+  } else if (ui.dmmNet && nets.some((n) => n.name === ui.dmmNet)) {
+    netName = ui.dmmNet;
+  } else {
+    netName = nets[0]?.name ?? '';
+  }
+  let currentReading: { id: string; label: string; a: number } | undefined;
+  const partArg = str(args.part).trim();
+  if (partArg) {
+    const key = partArg.toLowerCase();
+    const matched = currents.find((c) => c.id.toLowerCase() === key || c.label.toLowerCase() === key);
+    if (!matched) {
+      return fail(`找不到测量器件「${partArg}」。可测器件：${currents.map((c) => `${c.label}(${c.id})`).join('、') || '无'}`);
+    }
+    ui.setDmmPart(matched.id);
+    currentReading = matched;
+  } else {
+    currentReading = currents.find((c) => c.id === ui.dmmPart) ?? currents[0];
+  }
+  const netReading = nets.find((n) => n.name === netName) ?? nets[0];
+  const simNow = useSimStore.getState();
+  lines.push(`万用表 · ${simNow.running ? 'RUNNING' : 'PAUSED'} · t=${simNow.time.toFixed(4)}s`);
+  if (netReading) lines.push(`电压档（DC，红表笔对 GND）：${netReading.name} = ${netReading.v.toFixed(3)} V`);
+  else lines.push('电压档：暂无节点读数');
+  if (currentReading) lines.push(`电流档（支路电流）：${currentReading.label} = ${formatCurrentValue(currentReading.a)}`);
+  else lines.push('电流档：暂无可测支路');
+  if (nets.length > 0) {
+    lines.push(`节点电压：${nets.slice(0, 16).map((n) => `${n.name}=${n.v.toFixed(3)}V`).join(' | ')}${nets.length > 16 ? ` … 共 ${nets.length} 个` : ''}`);
+  }
+  if (currents.length > 0) {
+    lines.push(`支路电流：${currents.slice(0, 12).map((c) => `${c.label}=${formatCurrentValue(c.a)}`).join(' | ')}${currents.length > 12 ? ` … 共 ${currents.length} 个` : ''}`);
+  }
+  return ok(lines.join('\n'));
+};
+
 const captureCircuit = async (): Promise<ToolOutcome> => {
   try {
     const { captureCircuitImage } = await import('./screenshot');
     const shot = await captureCircuitImage();
-    return ok('已截取当前完整电路图并加入对话。请结合截图检查器件是否重叠、间距是否均匀、标签是否遮挡，再决定是否移动器件。', shot.dataUrl);
+    return ok('已截取当前完整电路图并发送给模型，供检查器件重叠、间距与标签遮挡。', shot.dataUrl);
   } catch (error) {
     return fail(error instanceof Error ? error.message : '电路截图失败。');
   }
@@ -1131,7 +1387,44 @@ export const AI_TOOLS: ToolDefinition[] = [
   { type: 'function', function: { name: 'sim_control', description: '控制仿真 start/pause/reset。', parameters: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'pause', 'reset'] } }, required: ['action'] } } },
   { type: 'function', function: { name: 'sim_read', description: '读取当前仿真快照。', parameters: { type: 'object', properties: {} } } },
   { type: 'function', function: { name: 'sim_wait', description: '等待仿真推进后读取快照。', parameters: { type: 'object', properties: { ms: { type: 'number' } } } } },
-  { type: 'function', function: { name: 'capture_circuit', description: '截取当前完整电路图并自动加入对话，用于检查布局美观、器件重叠与标签遮挡。支持图像理解的模型（如 deepseek-flash）可据此调整位置。', parameters: { type: 'object', properties: {} } } },
+  {
+    type: 'function',
+    function: {
+      name: 'scope_control',
+      description: '使用示波器（模拟/电力电子域）或逻辑分析仪（数字/51/STM32 域）并读取测量。action="read"（默认）返回当前窗口测量：示波器含 CH1/CH2 最新值、Vpp/Vavg/Vrms、频率、占空比、CH1−CH2 Vpp、时间窗与游标读数；逻辑分析仪含各信号电平、实测频率与窗口翻转次数。action="open" 打开对应底坞面板；action="config" 调整时基 time_zoom(1/2/4)、幅度 amp_zoom(0.5/1/2)、触发 trigger(off/auto/rising/falling)、触发电平 trigger_level(25/50/75)、游标 cursor(0–1 比例) 或 clear_cursor=true；action="history" 用 history_percent(0 最早–100 最新) 或 back_samples（距最新窗口的采样点数）回看历史波形。config 字段也可与 read/open 同时传入；detail="full" 附带降采样波形数据。',
+      parameters: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['read', 'open', 'config', 'history'] },
+          time_zoom: { type: 'number', enum: [1, 2, 4] },
+          amp_zoom: { type: 'number', enum: [0.5, 1, 2] },
+          trigger: { type: 'string', enum: ['off', 'auto', 'rising', 'falling'] },
+          trigger_level: { type: 'number', enum: [25, 50, 75] },
+          cursor: { type: 'number' },
+          clear_cursor: { type: 'boolean' },
+          history_percent: { type: 'number' },
+          back_samples: { type: 'number' },
+          detail: { type: 'string', enum: ['summary', 'full'] },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'multimeter',
+      description: '使用万用表（模拟电路 / 电力电子域）测量节点对 GND 的直流电压与器件支路电流。可传 net 选择网络名（如 VOUT），part 选择器件位号或标签（如 R1）测量其支路电流；action="open" 可同时打开底坞万用表面板，默认 action="read"。未传 net/part 时读取当前档位与全部主要读数。',
+      parameters: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['read', 'open'] },
+          net: { type: 'string' },
+          part: { type: 'string' },
+        },
+      },
+    },
+  },
+  { type: 'function', function: { name: 'capture_circuit', description: '截取当前完整电路图并发送给模型（不在对话中显示图片，仅显示工具文字提示），用于检查布局美观、器件重叠与标签遮挡。支持图像理解的模型（如 deepseek-flash）可据此调整位置。', parameters: { type: 'object', properties: {} } } },
   {
     type: 'function',
     function: {
@@ -1240,6 +1533,8 @@ export async function executeAiTool(name: string, args: Record<string, unknown>)
     case 'sim_control': return simControl(args);
     case 'sim_read': return ok(simSnapshot());
     case 'sim_wait': return simWait(args);
+    case 'scope_control': return scopeControlTool(args);
+    case 'multimeter': return multimeterTool(args);
     case 'capture_circuit': return captureCircuit();
     case 'compile_firmware': return compileFirmwareTool(args);
     case 'flash_firmware': return flashFirmwareTool(args);

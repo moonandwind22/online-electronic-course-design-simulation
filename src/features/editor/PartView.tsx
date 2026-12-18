@@ -1292,7 +1292,7 @@ function renderBody(
           <path d="M30 16 V44" className="passive-body" />
           <path d="M30 24 L58 10 H84" className="passive-lead" />
           <path d="M30 36 L58 50 H84" className="passive-lead" />
-          <path d={npn ? 'M44 42 L54 47 L46 51 Z' : 'M46 38 L36 33 L44 29 Z'} className="passive-body" fill="currentColor" />
+          <path d={npn ? 'M54 48.5 L42.7 46.6 L45.7 40.6 Z' : 'M38 40 L49.3 41.9 L46.3 47.9 Z'} className="passive-body" fill="currentColor" />
           <text className="part-value" x={20} y={56} textAnchor="middle">
             {npn ? 'NPN' : 'PNP'}
           </text>

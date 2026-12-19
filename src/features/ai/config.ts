@@ -1,7 +1,8 @@
 /** AI 模型接入配置：任何 OpenAI Chat Completions 兼容服务均可使用。 */
 
 export type ThinkingMode = 'enabled' | 'disabled';
-export type ReasoningEffort = 'low' | 'high' | 'max';
+export type ReasoningEffort = string;
+export type ThinkingStyle = 'thinking-object' | 'enable-thinking' | 'minimax' | 'none';
 
 export interface AiConfig {
   provider: string;
@@ -26,6 +27,15 @@ export interface ProviderPreset {
   models: string[];
   contextTokens: number;
   supportsThinking: boolean;
+  /** 思考开关在请求体中的传递方式；none 表示该供应商固定开启思考，不发送思考开关字段。 */
+  thinkingStyle: ThinkingStyle;
+  /** 模型始终开启思考，无法关闭。 */
+  thinkingAlwaysOn?: boolean;
+  /** 多轮历史中需要回传 reasoning_content。 */
+  preserveReasoning?: boolean;
+  /** 官方 API 文档支持的思考强度档位；空数组表示不发送强度参数。 */
+  reasoningEfforts: string[];
+  defaultReasoningEffort: string;
 }
 
 export const CONTEXT_PRESETS = [
@@ -35,11 +45,19 @@ export const CONTEXT_PRESETS = [
   { value: 1048576, label: '1M' },
 ] as const;
 
-export const REASONING_EFFORTS: Array<{ value: ReasoningEffort; label: string; hint: string }> = [
-  { value: 'low', label: '低', hint: '响应更快，适合简单问答' },
-  { value: 'high', label: '高（默认）', hint: '兼顾速度与推理质量' },
-  { value: 'max', label: '最高', hint: '最充分推理，耗时与用量更高' },
-];
+export const REASONING_EFFORT_LABELS: Record<string, string> = {
+  minimal: '极低',
+  low: '低',
+  medium: '中',
+  high: '高',
+  xhigh: '超高',
+  max: '最高',
+};
+
+export const reasoningEffortLabel = (value: string): string =>
+  REASONING_EFFORT_LABELS[value.toLowerCase()] ?? value;
+
+export const CUSTOM_REASONING_EFFORTS = ['low', 'medium', 'high'];
 
 export const TEMPERATURE_PRESETS = [
   { value: 0, label: '0.0 · 代码 / 数学 / 工具调用' },
@@ -76,56 +94,79 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     models: ['deepseek-flash', 'deepseek-v4-pro'],
     contextTokens: 1048576,
     supportsThinking: true,
+    thinkingStyle: 'thinking-object',
+    preserveReasoning: true,
+    reasoningEfforts: ['low', 'high', 'max'],
+    defaultReasoningEffort: 'high',
   },
   {
     id: 'openai',
     label: 'OpenAI',
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-6.3-astra',
-    hint: '使用 OpenAI 官方 Key；默认 gpt-6.3-astra（1M 上下文旗舰模型）。',
+    hint: '使用 OpenAI 官方 Key；默认 gpt-6.3-astra（1M 上下文旗舰模型），始终开启推理。',
     models: ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna'],
     contextTokens: 1048576,
-    supportsThinking: false,
+    supportsThinking: true,
+    thinkingStyle: 'none',
+    thinkingAlwaysOn: true,
+    reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+    defaultReasoningEffort: 'medium',
   },
   {
     id: 'dashscope',
     label: '通义千问',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     model: 'qwen4-max',
-    hint: '阿里云百炼兼容模式；默认 qwen4-max（1M 上下文旗舰模型），Key 以 sk- 开头。',
+    hint: '阿里云百炼兼容模式；默认 qwen4-max（1M 上下文），默认开启思考，Key 以 sk- 开头。',
     models: ['qwen4-max', 'qwen3.7-plus', 'qwen3.8-flash', 'qwen4-35b-a3b'],
     contextTokens: 1048576,
-    supportsThinking: false,
+    supportsThinking: true,
+    thinkingStyle: 'enable-thinking',
+    reasoningEfforts: ['low', 'high', 'xhigh'],
+    defaultReasoningEffort: 'high',
   },
   {
     id: 'moonshot',
     label: 'Kimi',
     baseUrl: 'https://api.moonshot.cn/v1',
     model: 'kimi-k3.1-pro',
-    hint: 'Moonshot 开放平台；默认 kimi-k3.1-pro（1M 上下文旗舰模型），兼容 OpenAI 协议。',
+    hint: 'Moonshot 开放平台；默认 kimi-k3.1-pro（1M 上下文），始终开启思考，兼容 OpenAI 协议。',
     models: ['kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed', 'kimi-k3'],
     contextTokens: 1048576,
-    supportsThinking: false,
+    supportsThinking: true,
+    thinkingStyle: 'none',
+    thinkingAlwaysOn: true,
+    preserveReasoning: true,
+    reasoningEfforts: ['low', 'high', 'max'],
+    defaultReasoningEffort: 'max',
   },
   {
     id: 'zhipu',
     label: '智谱 GLM',
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
     model: 'glm-5.4',
-    hint: '智谱开放平台；默认 glm-5.4（1M 上下文旗舰模型）。',
+    hint: '智谱开放平台；默认 glm-5.4（1M 上下文），始终开启思考与强度控制。',
     models: ['glm-5.4', 'glm-5.3', 'glm-5.3-flash', 'glm-5.3-flashx'],
     contextTokens: 1048576,
-    supportsThinking: false,
+    supportsThinking: true,
+    thinkingStyle: 'none',
+    thinkingAlwaysOn: true,
+    reasoningEfforts: ['low', 'high', 'max'],
+    defaultReasoningEffort: 'max',
   },
   {
     id: 'minimax',
     label: 'MiniMax',
     baseUrl: 'https://api.minimax.cn/v1',
     model: 'MiniMax-M3',
-    hint: 'MiniMax 开放平台 OpenAI 兼容接口；默认 MiniMax-M3（1M 上下文）。',
+    hint: 'MiniMax 开放平台 OpenAI 兼容接口；默认 MiniMax-M3（1M 上下文），默认开启思考。',
     models: ['MiniMax-M3', 'MiniMax-M2.7', 'MiniMax-M2.7-highspeed'],
     contextTokens: 1048576,
-    supportsThinking: false,
+    supportsThinking: true,
+    thinkingStyle: 'minimax',
+    reasoningEfforts: [],
+    defaultReasoningEffort: 'high',
   },
   {
     id: 'ollama',
@@ -136,16 +177,23 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     models: ['qwen2.5:7b', 'llama3.1:8b', 'deepseek-r1:7b'],
     contextTokens: 131072,
     supportsThinking: false,
+    thinkingStyle: 'none',
+    reasoningEfforts: [],
+    defaultReasoningEffort: 'high',
   },
   {
     id: 'custom',
     label: '自定义 / 代理',
     baseUrl: '',
     model: '',
-    hint: '填写任意兼容 /v1/chat/completions 的地址。若代理 DeepSeek，可使用思考模式。',
+    hint: '填写任意兼容 /v1/chat/completions 的地址；可自行设定思考强度（默认 low / medium / high）。',
     models: [],
     contextTokens: 131072,
     supportsThinking: true,
+    thinkingStyle: 'thinking-object',
+    preserveReasoning: true,
+    reasoningEfforts: CUSTOM_REASONING_EFFORTS,
+    defaultReasoningEffort: 'high',
   },
 ];
 
@@ -171,8 +219,35 @@ export const providerPreset = (id: string): ProviderPreset | undefined =>
 
 export const supportsThinking = (config: Pick<AiConfig, 'provider' | 'baseUrl'>): boolean => {
   const preset = providerPreset(config.provider);
-  if (preset?.supportsThinking) return true;
+  if (preset) return preset.supportsThinking;
   return /deepseek/i.test(config.baseUrl);
+};
+
+export const thinkingAlwaysOn = (config: Pick<AiConfig, 'provider' | 'baseUrl'>): boolean =>
+  Boolean(providerPreset(config.provider)?.thinkingAlwaysOn);
+
+export const preservesReasoningHistory = (config: Pick<AiConfig, 'provider' | 'baseUrl'>): boolean =>
+  Boolean(providerPreset(config.provider)?.preserveReasoning);
+
+export const reasoningEffortsFor = (providerId: string): string[] =>
+  providerPreset(providerId)?.reasoningEfforts ?? [];
+
+export const defaultReasoningEffortFor = (providerId: string): string =>
+  providerPreset(providerId)?.defaultReasoningEffort ?? 'high';
+
+const normalizeReasoningEffort = (preset: ProviderPreset, value: string): string => {
+  const trimmed = value.trim();
+  if (preset.id === 'custom') return trimmed.slice(0, 64) || preset.defaultReasoningEffort;
+  const efforts = preset.reasoningEfforts;
+  if (efforts.length === 0) return preset.defaultReasoningEffort;
+  const lower = trimmed.toLowerCase();
+  if (efforts.includes(lower)) return lower;
+  let mapped = lower;
+  if (lower === 'minimal') mapped = 'low';
+  else if (lower === 'medium') mapped = efforts.includes('medium') ? 'medium' : 'high';
+  else if (lower === 'xhigh') mapped = efforts.includes('xhigh') ? 'xhigh' : efforts.includes('max') ? 'max' : 'high';
+  else if (lower === 'max') mapped = efforts.includes('max') ? 'max' : efforts.includes('xhigh') ? 'xhigh' : 'high';
+  return efforts.includes(mapped) ? mapped : preset.defaultReasoningEffort;
 };
 
 export const contextWindowLabel = (tokens: number): string =>
@@ -226,11 +301,11 @@ const sanitize = (raw: Partial<AiConfig> | null): AiConfig => {
       typeof raw.maxTokens === 'number' && Number.isFinite(raw.maxTokens)
         ? Math.min(393216, Math.max(256, Math.round(raw.maxTokens)))
         : DEFAULT_AI_CONFIG.maxTokens,
-    thinking: raw.thinking === 'disabled' ? 'disabled' : 'enabled',
-    reasoningEffort:
-      raw.reasoningEffort === 'low' || raw.reasoningEffort === 'max'
-        ? raw.reasoningEffort
-        : 'high',
+    thinking: preset.thinkingAlwaysOn ? 'enabled' : raw.thinking === 'disabled' ? 'disabled' : 'enabled',
+    reasoningEffort: normalizeReasoningEffort(
+      preset,
+      typeof raw.reasoningEffort === 'string' ? raw.reasoningEffort : '',
+    ),
     toolCallLimit: clampToolCallLimit(raw.toolCallLimit),
   };
 };

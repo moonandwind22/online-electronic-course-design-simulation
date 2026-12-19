@@ -1,6 +1,11 @@
 import type { AiConfig } from './config';
-import { clampToolCallLimit, supportsThinking } from './config';
-import type { ApiMessage, ApiUsage, ChatResponse } from './client';
+import {
+  clampToolCallLimit,
+  preservesReasoningHistory,
+  supportsThinking,
+  thinkingAlwaysOn,
+} from './config';
+import type { ApiMessage, ApiUsage, ChatResponse, TemperatureAdjustReason } from './client';
 import { chatCompletionStream } from './client';
 import { AI_TOOLS, AI_TOOL_LABELS, executeAiTool } from './tools';
 import { buildSystemPrompt } from './prompt';
@@ -51,6 +56,7 @@ export interface RunAgentOptions {
   onToolRun: (run: AgentToolRun) => void;
   onStatus?: (status: string) => void;
   onDelta?: (state: { content: string; reasoning: string }) => void;
+  onTemperatureAdjusted?: (temperature: number, reason: TemperatureAdjustReason) => void;
 }
 
 const MAX_REPEATED_ROUNDS = 3;
@@ -156,13 +162,16 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const netlist = buildNetlist(doc, getPart);
   const checks = runChecks(doc, netlist, getPart);
   const thinkingSupported = supportsThinking(options.config);
-  const thinkingEnabled = thinkingSupported && options.config.thinking === 'enabled';
+  const preserveReasoning = preservesReasoningHistory(options.config);
+  const thinkingEnabled =
+    thinkingSupported && (thinkingAlwaysOn(options.config) || options.config.thinking === 'enabled');
   const historyLimit = historyLimitFor(options.config.contextTokens);
   const maxToolCalls = clampToolCallLimit(options.config.toolCallLimit);
   const maxToolRounds = maxToolCalls;
+  let activeConfig = options.config;
 
   const history = options.history
-    .filter((m) => !thinkingEnabled || m.role === 'user' || Boolean(m.reasoning))
+    .filter((m) => !thinkingEnabled || !preserveReasoning || m.role === 'user' || Boolean(m.reasoning))
     .slice(-historyLimit);
 
   const initialImages = options.images?.filter(Boolean) ?? [];
@@ -185,7 +194,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     ...history.map<ApiMessage>((m) => ({
       role: m.role,
       content: m.content,
-      ...(thinkingSupported && m.role === 'assistant' ? { reasoning_content: m.reasoning ?? '' } : {}),
+      ...(preserveReasoning && m.role === 'assistant' ? { reasoning_content: m.reasoning ?? '' } : {}),
     })),
     { role: 'user', content: initialContent },
   ];
@@ -265,16 +274,28 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     let liveContent = '';
     let liveReasoning = '';
     options.onDelta?.({ content: '', reasoning: combinedReasoning('') });
-    const response = await chatCompletionStream(options.config, messages, AI_TOOLS, options.signal, {
-      onContent: (delta) => {
-        liveContent += delta;
-        options.onDelta?.({ content: liveContent, reasoning: combinedReasoning(liveReasoning) });
+    const response = await chatCompletionStream(
+      activeConfig,
+      messages,
+      AI_TOOLS,
+      options.signal,
+      {
+        onContent: (delta) => {
+          liveContent += delta;
+          options.onDelta?.({ content: liveContent, reasoning: combinedReasoning(liveReasoning) });
+        },
+        onReasoning: (delta) => {
+          liveReasoning += delta;
+          options.onDelta?.({ content: liveContent, reasoning: combinedReasoning(liveReasoning) });
+        },
       },
-      onReasoning: (delta) => {
-        liveReasoning += delta;
-        options.onDelta?.({ content: liveContent, reasoning: combinedReasoning(liveReasoning) });
+      {
+        onTemperatureAdjusted: (temperature, reason) => {
+          activeConfig = { ...activeConfig, temperature };
+          options.onTemperatureAdjusted?.(temperature, reason);
+        },
       },
-    });
+    );
     const message = response.choices?.[0]?.message;
     if (!message) throw new Error('模型没有返回消息。');
     recordUsage(response, message);
@@ -315,7 +336,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     messages.push({
       role: 'assistant',
       content: message.content ?? '',
-      ...(thinkingSupported ? { reasoning_content: reasoning } : {}),
+      ...(preserveReasoning ? { reasoning_content: reasoning } : {}),
       tool_calls: toolCalls,
     });
 

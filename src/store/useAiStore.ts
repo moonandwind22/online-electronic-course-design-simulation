@@ -319,6 +319,20 @@ export const useAiStore = create<AiState>()((set, get) => {
           onStatus: (status) => patchAssistant({ status }),
           onDelta: ({ content: streamed, reasoning }) =>
             patchAssistant({ content: streamed, reasoning: reasoning || undefined }),
+          onTemperatureAdjusted: (temperature, reason) => {
+            const current = get().config;
+            if (current.temperature !== temperature) {
+              get().saveConfig({ ...current, temperature });
+            }
+            useUiStore
+              .getState()
+              .showToast(
+                reason === 'temperature-error'
+                  ? `当前模型仅支持 temperature=${temperature}，已自动调整随机性并重试`
+                  : `模型数秒无响应，已自动将随机性调整为 ${temperature} 并重试`,
+                'info',
+              );
+          },
         });
         patchAssistant({
           content: result.content,

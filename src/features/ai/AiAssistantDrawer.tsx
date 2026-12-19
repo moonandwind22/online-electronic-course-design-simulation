@@ -35,7 +35,6 @@ import {
   CONTEXT_PRESETS,
   DEFAULT_AI_CONFIG,
   PROVIDER_PRESETS,
-  REASONING_EFFORTS,
   TEMPERATURE_PRESETS,
   TOOL_CALL_LIMITS,
   TOOL_CALL_LIMIT_HINT,
@@ -43,6 +42,7 @@ import {
   contextWindowLabel,
   isAiConfigured,
   normalizeBaseUrl,
+  reasoningEffortLabel,
   resolveModelOptions,
   supportsThinking,
   type AiConfig,
@@ -161,8 +161,13 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
 
   const configured = isAiConfigured(config);
   const preset = PROVIDER_PRESETS.find((p) => p.id === draft.provider) ?? PROVIDER_PRESETS[0];
-  const configThinking = supportsThinking(config) && config.thinking === 'enabled';
-  const draftThinking = supportsThinking(draft) && draft.thinking === 'enabled';
+  const configPreset = PROVIDER_PRESETS.find((p) => p.id === config.provider) ?? PROVIDER_PRESETS[0];
+  const configEfforts = configPreset.reasoningEfforts;
+  const draftEfforts = preset.reasoningEfforts;
+  const configThinking =
+    supportsThinking(config) && (Boolean(configPreset.thinkingAlwaysOn) || config.thinking === 'enabled');
+  const draftThinking =
+    supportsThinking(draft) && (Boolean(preset.thinkingAlwaysOn) || draft.thinking === 'enabled');
   const savedModels = modelsFor === normalizeBaseUrl(config.baseUrl) ? models : [];
   const draftModels = modelsFor === normalizeBaseUrl(draft.baseUrl) ? models : [];
   const modelOptions = useMemo(
@@ -332,7 +337,11 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   const runTest = async () => {
     setTesting(true);
     setTestResult(null);
-    setTestResult(await testAiConnection(draft));
+    const result = await testAiConnection(draft);
+    if (result.temperatureAdjusted !== undefined) {
+      setDraft((prev) => ({ ...prev, temperature: result.temperatureAdjusted as number }));
+    }
+    setTestResult(result);
     setTesting(false);
   };
 
@@ -340,8 +349,21 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
     const next = PROVIDER_PRESETS.find((p) => p.id === id);
     setDraft((prev) =>
       next && next.id !== 'custom'
-        ? { ...prev, provider: next.id, baseUrl: next.baseUrl, model: next.model, contextTokens: next.contextTokens }
-        : { ...prev, provider: id },
+        ? {
+            ...prev,
+            provider: next.id,
+            baseUrl: next.baseUrl,
+            model: next.model,
+            contextTokens: next.contextTokens,
+            thinking: 'enabled',
+            reasoningEffort: next.defaultReasoningEffort,
+          }
+        : {
+            ...prev,
+            provider: id,
+            thinking: 'enabled',
+            reasoningEffort: next?.defaultReasoningEffort ?? prev.reasoningEffort,
+          },
     );
     autoFetchRef.current = '';
     setTestResult(null);
@@ -603,27 +625,42 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                       dense
                       preferTop
                       minPanelWidth={140}
-                      value={config.thinking}
-                      options={[
-                        { value: 'enabled', label: '思考开启' },
-                        { value: 'disabled', label: '思考关闭' },
-                      ]}
+                      value={configPreset.thinkingAlwaysOn ? 'enabled' : config.thinking}
+                      options={
+                        configPreset.thinkingAlwaysOn
+                          ? [{ value: 'enabled', label: '思考开启' }]
+                          : [
+                              { value: 'enabled', label: '思考开启' },
+                              { value: 'disabled', label: '思考关闭' },
+                            ]
+                      }
                       onChange={(value) => patchSavedConfig({ thinking: value === 'disabled' ? 'disabled' : 'enabled' })}
+                      disabled={Boolean(configPreset.thinkingAlwaysOn)}
                       ariaLabel="思考模式"
-                      title="思考模式"
+                      title={configPreset.thinkingAlwaysOn ? '该模型始终开启思考模式' : '思考模式'}
                     />
                   )}
-                  {configThinking && (
+                  {configThinking && configEfforts.length > 0 && (
                     <PopupSelect
                       compact
                       dense
                       preferTop
                       minPanelWidth={140}
-                      value={config.reasoningEffort}
-                      options={REASONING_EFFORTS.map((item) => ({ value: item.value, label: `强度 ${item.label}` }))}
-                      onChange={(value) =>
-                        patchSavedConfig({ reasoningEffort: value === 'low' ? 'low' : value === 'max' ? 'max' : 'high' })
+                      value={
+                        configEfforts.includes(config.reasoningEffort)
+                          ? config.reasoningEffort
+                          : config.reasoningEffort || configEfforts[0]
                       }
+                      options={[
+                        ...(configEfforts.includes(config.reasoningEffort) || !config.reasoningEffort
+                          ? []
+                          : [{ value: config.reasoningEffort, label: `强度 ${reasoningEffortLabel(config.reasoningEffort)}` }]),
+                        ...configEfforts.map((value) => ({
+                          value,
+                          label: `强度 ${reasoningEffortLabel(value)}`,
+                        })),
+                      ]}
+                      onChange={(value) => patchSavedConfig({ reasoningEffort: value })}
                       ariaLabel="思考强度"
                       title="思考强度"
                     />
@@ -752,28 +789,68 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                     <label htmlFor="ai-thinking">思考模式</label>
                     <PopupSelect
                       id="ai-thinking"
-                      value={draft.thinking}
-                      options={[
-                        { value: 'enabled', label: '开启（默认）' },
-                        { value: 'disabled', label: '关闭' },
-                      ]}
+                      value={preset.thinkingAlwaysOn ? 'enabled' : draft.thinking}
+                      options={
+                        preset.thinkingAlwaysOn
+                          ? [{ value: 'enabled', label: '开启（模型固定）' }]
+                          : [
+                              { value: 'enabled', label: '开启（默认）' },
+                              { value: 'disabled', label: '关闭' },
+                            ]
+                      }
                       onChange={(value) => setDraft((prev) => ({ ...prev, thinking: value === 'disabled' ? 'disabled' : 'enabled' }))}
+                      disabled={Boolean(preset.thinkingAlwaysOn)}
                       ariaLabel="思考模式"
                     />
                   </div>
-                  <div className="ai-field">
-                    <label htmlFor="ai-effort">思考强度</label>
-                    <PopupSelect
-                      id="ai-effort"
-                      value={draft.reasoningEffort}
-                      options={REASONING_EFFORTS.map((item) => ({ value: item.value, label: item.label }))}
-                      onChange={(value) =>
-                        setDraft((prev) => ({ ...prev, reasoningEffort: value === 'low' ? 'low' : value === 'max' ? 'max' : 'high' }))
-                      }
-                      disabled={draft.thinking === 'disabled'}
-                      ariaLabel="思考强度"
-                    />
-                  </div>
+                  {draftThinking && draftEfforts.length > 0 && (
+                    <div className="ai-field">
+                      <label htmlFor="ai-effort">思考强度</label>
+                      {preset.id === 'custom' ? (
+                        <div className="ai-key-row">
+                          <input
+                            id="ai-effort"
+                            value={draft.reasoningEffort}
+                            onChange={(e) => setDraft((prev) => ({ ...prev, reasoningEffort: e.target.value }))}
+                            placeholder="low / medium / high"
+                            spellCheck={false}
+                            autoComplete="off"
+                          />
+                          <PopupSelect
+                            className="ai-preset-select"
+                            dense
+                            value={draftEfforts.includes(draft.reasoningEffort) ? draft.reasoningEffort : 'custom'}
+                            options={[
+                              ...(draftEfforts.includes(draft.reasoningEffort)
+                                ? []
+                                : [{ value: 'custom', label: '自定义' }]),
+                              ...draftEfforts.map((value) => ({ value, label: reasoningEffortLabel(value) })),
+                            ]}
+                            onChange={(value) => {
+                              if (value === 'custom') return;
+                              setDraft((prev) => ({ ...prev, reasoningEffort: value }));
+                            }}
+                            ariaLabel="思考强度预设"
+                          />
+                        </div>
+                      ) : (
+                        <PopupSelect
+                          id="ai-effort"
+                          value={
+                            draftEfforts.includes(draft.reasoningEffort)
+                              ? draft.reasoningEffort
+                              : draftEfforts[0]
+                          }
+                          options={draftEfforts.map((value) => ({
+                            value,
+                            label: reasoningEffortLabel(value),
+                          }))}
+                          onChange={(value) => setDraft((prev) => ({ ...prev, reasoningEffort: value }))}
+                          ariaLabel="思考强度"
+                        />
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -798,7 +875,9 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                   />
                 </div>
                 <span className="ai-field-hint">
-                  {draftThinking ? '思考模式下 DeepSeek 会忽略 temperature，请用“思考强度”控制推理。' : 'DeepSeek 建议：代码 / 数学 0.0，数据分析 1.0，通用对话 1.3。'}
+                  {draftThinking
+                    ? '思考模式开启时通常固定或忽略随机性；如模型仅接受 temperature=1，系统会自动调整并重试。'
+                    : '部分模型仅接受 temperature=1；返回温度限制错误或数秒无响应时会自动调整并重试。'}
                 </span>
               </div>
 
@@ -848,7 +927,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
 
         <footer className="ai-foot">
           <span className="ai-foot-text"><Sparkles className="icon" />{footerText}</span>
-          <span className="ai-meta">{config.model || '未选择模型'} · {contextWindowLabel(config.contextTokens)}{configThinking ? ` · 思考 ${config.reasoningEffort}` : ''} · 工具上限 {config.toolCallLimit} 次</span>
+          <span className="ai-meta">{config.model || '未选择模型'} · {contextWindowLabel(config.contextTokens)}{configThinking ? (configEfforts.length > 0 ? ` · 思考 ${reasoningEffortLabel(config.reasoningEffort)}` : ' · 思考开启') : ''} · 工具上限 {config.toolCallLimit} 次</span>
         </footer>
       </aside>
     </>

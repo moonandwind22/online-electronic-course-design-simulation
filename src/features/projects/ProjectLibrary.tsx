@@ -6,6 +6,7 @@ import { loadIndex } from '../../lib/storage';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore } from '../../store/useSimStore';
 import { useUiStore } from '../../store/useUiStore';
+import { PopupSelect } from '../../components/PopupSelect';
 
 function formatWhen(ts: number): string {
   if (!ts) return '—';
@@ -120,18 +121,15 @@ export function ProjectLibrary() {
         </div>
 
         <div className="project-toolbar">
-          <select
-            className="param-input"
+          <PopupSelect
+            dense
+            className="project-domain-select"
+            minPanelWidth={150}
             value={domain}
-            onChange={(e) => setDomain(e.target.value as Domain)}
-            aria-label="新建工程仿真域"
-          >
-            {DOMAINS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+            options={DOMAINS.map((d) => ({ value: d.id, label: d.label }))}
+            onChange={(value) => setDomain(value as Domain)}
+            ariaLabel="新建工程仿真域"
+          />
           <button className="btn btn--primary btn--sm" onClick={newProject}>
             <Plus className="icon" /> 新建空白工程
           </button>

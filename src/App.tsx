@@ -35,9 +35,11 @@ import { AiAssistantDrawer } from './features/ai/AiAssistantDrawer';
 import { AiRunningIndicator } from './features/ai/AiRunningIndicator';
 import { ProjectLibrary } from './features/projects/ProjectLibrary';
 import { ToastHost } from './components/Toast';
+import { PopupSelect } from './components/PopupSelect';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { GuideOverlay } from './components/GuideOverlay';
 import { PanelResizeHandles } from './features/layout/PanelResizeHandles';
+import { logDesignChecks } from './lib/designChecks';
 
 const SPEEDS = [0.1, 0.5, 1, 4];
 
@@ -263,6 +265,7 @@ export default function App() {
               : '仿真启动：MCS-51 内核 · 12 MHz',
       'ok',
     );
+    logDesignChecks(doc, (text, level) => useSimStore.getState().logLine(text, level));
   };
 
   const resetSim = () => {
@@ -334,11 +337,15 @@ export default function App() {
           ))}
         </nav>
         <div className="topbar-actions">
-          <select
-            className="speed-select example-select"
+          <PopupSelect
+            className="example-select"
+            dense
             value={examplesForDomain(doc.domain).some((e) => e.id === doc.id) ? doc.id : '__blank__'}
-            onChange={(e) => {
-              const id = e.target.value;
+            options={[
+              { value: '__blank__', label: '空白画布' },
+              ...examplesForDomain(doc.domain).map((entry) => ({ value: entry.id, label: entry.label })),
+            ]}
+            onChange={(id) => {
               useSimStore.getState().setRunning(false);
               if (id === '__blank__') {
                 createBlank(doc.domain);
@@ -348,16 +355,9 @@ export default function App() {
               const entry = examplesForDomain(doc.domain).find((x) => x.id === id);
               if (loadExampleDoc(id)) showToast(`已载入示例：${entry?.label ?? id}`, 'ok');
             }}
-            aria-label="示例工程与空白画布"
+            ariaLabel="示例工程与空白画布"
             title="切换示例工程或新建空白画布"
-          >
-            <option value="__blank__">空白画布</option>
-            {examplesForDomain(doc.domain).map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
+          />
           <span className="engine-chip">
             <span className={`dot ${running ? 'dot--live' : 'dot--low'}`} />
             {running ? '仿真运行中' : '已暂停'}
@@ -369,19 +369,15 @@ export default function App() {
           <button className="icon-btn" onClick={resetSim} title="复位仿真">
             <RotateCcw className="icon" />
           </button>
-          <select
-            className="speed-select"
-            value={speed}
-            onChange={(e) => useSimStore.getState().setSpeed(Number(e.target.value))}
-            aria-label="仿真速度"
+          <PopupSelect
+            dense
+            minPanelWidth={120}
+            value={String(speed)}
+            options={SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
+            onChange={(value) => useSimStore.getState().setSpeed(Number(value))}
+            ariaLabel="仿真速度"
             title="仿真速度"
-          >
-            {SPEEDS.map((s) => (
-              <option key={s} value={s}>
-                {s}×
-              </option>
-            ))}
-          </select>
+          />
           <button
             className="icon-btn"
             onClick={() => {

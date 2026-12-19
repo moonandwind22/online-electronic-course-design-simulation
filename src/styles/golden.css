@@ -2460,6 +2460,7 @@ svg {
 
 .terminal-ok { color: var(--golden-chart-4); }
 .terminal-warn { color: var(--golden-chart-5); }
+.terminal-error { color: var(--golden-destructive); font-weight: 650; }
 .terminal-dim { color: var(--golden-muted-foreground); }
 
 .terminal-prompt {

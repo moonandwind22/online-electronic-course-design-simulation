@@ -11,7 +11,7 @@ export interface WaveSample {
 
 export interface SimLogLine {
   t: number;
-  level: 'info' | 'ok' | 'warn';
+  level: 'info' | 'ok' | 'warn' | 'error';
   text: string;
 }
 

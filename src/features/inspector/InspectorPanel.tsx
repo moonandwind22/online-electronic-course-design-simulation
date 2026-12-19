@@ -10,6 +10,7 @@ import { domainMeta } from '../../model/domains';
 import { buildCompactNetlist } from '../ai/formats';
 import { RegisterView } from '../mcu/RegisterView';
 import { Stm32DebugView } from '../mcu/Stm32DebugView';
+import { PopupSelect } from '../../components/PopupSelect';
 
 interface InspectorProps {
   netlist: NetlistResult;
@@ -448,17 +449,14 @@ function ParamEditor({ compId, param, value }: { compId: string; param: ParamDef
 
   if (param.type === 'select') {
     return (
-      <select
-        className="param-input"
+      <PopupSelect
+        dense
+        className="param-edit-select"
         value={String(value ?? '')}
-        onChange={(e) => setParam(compId, param.key, e.target.value)}
-      >
-        {param.options?.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        options={(param.options ?? []).map((opt) => ({ value: opt.value, label: opt.label }))}
+        onChange={(value) => setParam(compId, param.key, value)}
+        ariaLabel={param.label}
+      />
     );
   }
 

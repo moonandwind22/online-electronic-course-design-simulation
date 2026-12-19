@@ -18,6 +18,7 @@ import { toIntelHex } from '../mcu/hexWriter';
 import { parseIntelHex } from '../../engines/mcs51/hex';
 import { validateStm32Hex } from '../../engines/stm32/hex';
 import { activeMcuStatus, sendSerialToMcu } from '../../engines/runtime';
+import { logDesignChecks } from '../../lib/designChecks';
 import {
   LOGIC_WINDOW,
   avg,
@@ -698,6 +699,7 @@ const simControl = (args: Record<string, unknown>): ToolOutcome => {
   if (action === 'start') {
     sim.setRunning(true);
     sim.logLine('AI 助手启动仿真', 'ok');
+    logDesignChecks(useCircuitStore.getState().doc, (text, level) => useSimStore.getState().logLine(text, level));
     return ok('已启动仿真。可调用 sim_wait 等待，再用 sim_read、scope_control 或 multimeter 读取电平、波形与仪表数据。');
   }
   if (action === 'pause') {

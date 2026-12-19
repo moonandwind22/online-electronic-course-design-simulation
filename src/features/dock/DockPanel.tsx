@@ -21,6 +21,7 @@ import { getPart } from '../../parts/registry';
 import { buildCompactNetlist } from '../ai/formats';
 import { FirmwarePanel } from '../mcu/FirmwarePanel';
 import { hasActiveMcu, sendSerialToMcu } from '../../engines/runtime';
+import { PopupSelect } from '../../components/PopupSelect';
 import {
   LOGIC_WINDOW,
   avg,
@@ -333,27 +334,33 @@ export function DockPanel({ netlist, checks }: DockProps) {
               </div>
               <div className="inspect-label"><span>触发</span></div>
               <div className="scope-btn-row">
-                <select
-                  className="param-input"
+                <PopupSelect
+                  dense
+                  className="dock-select"
+                  minPanelWidth={140}
                   value={scopeTrigger}
-                  onChange={(e) => setScopeTrigger(e.target.value as ScopeTrigger)}
-                  aria-label="触发方式"
-                >
-                  <option value="off">关闭</option>
-                  <option value="auto">自动</option>
-                  <option value="rising">上升沿</option>
-                  <option value="falling">下降沿</option>
-                </select>
-                <select
-                  className="param-input"
-                  value={scopeTriggerLevel}
-                  onChange={(e) => setScopeTriggerLevel(Number(e.target.value))}
-                  aria-label="触发电平"
-                >
-                  <option value={25}>25%</option>
-                  <option value={50}>50%</option>
-                  <option value={75}>75%</option>
-                </select>
+                  options={[
+                    { value: 'off', label: '关闭' },
+                    { value: 'auto', label: '自动' },
+                    { value: 'rising', label: '上升沿' },
+                    { value: 'falling', label: '下降沿' },
+                  ]}
+                  onChange={(value) => setScopeTrigger(value as ScopeTrigger)}
+                  ariaLabel="触发方式"
+                />
+                <PopupSelect
+                  dense
+                  className="dock-select"
+                  minPanelWidth={110}
+                  value={String(scopeTriggerLevel)}
+                  options={[
+                    { value: '25', label: '25%' },
+                    { value: '50', label: '50%' },
+                    { value: '75', label: '75%' },
+                  ]}
+                  onChange={(value) => setScopeTriggerLevel(Number(value))}
+                  ariaLabel="触发电平"
+                />
               </div>
 
               {cursorIndex !== null && scopeView.ch1[cursorIndex] !== undefined ? (
@@ -395,16 +402,15 @@ export function DockPanel({ netlist, checks }: DockProps) {
                     </div>
                     <div className="dmm-row">
                       <span className="param-key">电压档</span>
-                      <select
-                        className="param-input"
+                      <PopupSelect
+                        dense
+                        className="dock-select"
+                        minPanelWidth={150}
                         value={netReading.name}
-                        onChange={(e) => setDmmNet(e.target.value)}
-                        aria-label="选择测量网络"
-                      >
-                        {meters.nets.map((n) => (
-                          <option key={n.name} value={n.name}>{n.name}</option>
-                        ))}
-                      </select>
+                        options={meters.nets.map((n) => ({ value: n.name, label: n.name }))}
+                        onChange={setDmmNet}
+                        ariaLabel="选择测量网络"
+                      />
                     </div>
 
                     {currentReading && (
@@ -417,16 +423,15 @@ export function DockPanel({ netlist, checks }: DockProps) {
                         </div>
                         <div className="dmm-row">
                           <span className="param-key">电流档</span>
-                          <select
-                            className="param-input"
+                          <PopupSelect
+                            dense
+                            className="dock-select"
+                            minPanelWidth={150}
                             value={currentReading.id}
-                            onChange={(e) => setDmmPart(e.target.value)}
-                            aria-label="选择测量器件"
-                          >
-                            {meters.currents.map((c) => (
-                              <option key={c.id} value={c.id}>{c.label}</option>
-                            ))}
-                          </select>
+                            options={meters.currents.map((c) => ({ value: c.id, label: c.label }))}
+                            onChange={setDmmPart}
+                            ariaLabel="选择测量器件"
+                          />
                         </div>
                       </>
                     )}
@@ -561,9 +566,21 @@ export function DockPanel({ netlist, checks }: DockProps) {
           <div className="terminal">
             {log.length === 0 && <div className="terminal-line terminal-dim">暂无日志。点击顶栏“运行”开始仿真。</div>}
             {log.map((line, i) => (
-              <div className="terminal-line" key={i}>
+              <div className={`terminal-line terminal-line--${line.level}`} key={i}>
                 <span className="terminal-time">[{line.t.toFixed(3)}s]</span>{' '}
-                <span className={line.level === 'warn' ? 'terminal-warn' : line.level === 'ok' ? 'terminal-ok' : ''}>{line.text}</span>
+                <span
+                  className={
+                    line.level === 'error'
+                      ? 'terminal-error'
+                      : line.level === 'warn'
+                        ? 'terminal-warn'
+                        : line.level === 'ok'
+                          ? 'terminal-ok'
+                          : ''
+                  }
+                >
+                  {line.text}
+                </span>
               </div>
             ))}
             <div className="terminal-prompt"><span>log&gt;</span><span className="terminal-cursor" /></div>

@@ -18,6 +18,7 @@ import {
 } from '../../parts/assetLayout';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore, type PeripheralView } from '../../store/useSimStore';
+import { PopupSelect } from '../../components/PopupSelect';
 
 interface PartViewProps {
   comp: Component;
@@ -262,23 +263,22 @@ function EditableValue({
             onPointerDown={(e) => e.stopPropagation()}
           />
           {unitSet && (
-            <select
-              className="canvas-value-unit"
-              value={unit}
-              onChange={(e) => {
-                const next = e.target.value;
-                const num = Number(draft);
-                if (Number.isFinite(num)) setDraft(String(Number(((num * factorOf(unit)) / factorOf(next)).toFixed(6))));
-                setUnit(next);
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {unitSet.options.map((o) => (
-                <option key={o.label} value={o.label}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            <span className="canvas-value-unit-wrap" onPointerDown={(e) => e.stopPropagation()}>
+              <PopupSelect
+                dense
+                className="canvas-value-popup"
+                minPanelWidth={90}
+                maxPanelHeight={200}
+                value={unit}
+                options={unitSet.options.map((o) => ({ value: o.label, label: o.label }))}
+                onChange={(next) => {
+                  const num = Number(draft);
+                  if (Number.isFinite(num)) setDraft(String(Number(((num * factorOf(unit)) / factorOf(next)).toFixed(6))));
+                  setUnit(next);
+                }}
+                ariaLabel="单位"
+              />
+            </span>
           )}
         </div>
       </foreignObject>

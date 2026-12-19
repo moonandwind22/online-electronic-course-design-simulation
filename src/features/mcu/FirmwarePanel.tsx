@@ -7,6 +7,7 @@ import { useSimStore } from '../../store/useSimStore';
 import { useUiStore } from '../../store/useUiStore';
 import { domainMeta } from '../../model/domains';
 import { stepActiveDigital } from '../../engines/runtime';
+import { PopupSelect } from '../../components/PopupSelect';
 import {
   BLINK51_HEX,
   BLINK_STM32_HEX,
@@ -174,22 +175,21 @@ export function FirmwarePanel() {
         />
         <div className="fw-sample-row">
           <span className="param-key">示例固件</span>
-          <select
-            className="param-input"
+          <PopupSelect
+            dense
+            className="fw-sample-select"
             value=""
-            onChange={(e) => {
-              const sample = samples.find((s) => s.name === e.target.value);
+            placeholder="选择内置 HEX…"
+            options={samples.map((sample) => ({
+              value: sample.name,
+              label: `${sample.name} · ${sample.label}`,
+            }))}
+            onChange={(value) => {
+              const sample = samples.find((s) => s.name === value);
               if (sample) stageText(sample.name, sample.hex);
-              e.target.value = '';
             }}
-          >
-            <option value="">选择内置 HEX…</option>
-            {samples.map((sample) => (
-              <option key={sample.name} value={sample.name}>
-                {sample.name} · {sample.label}
-              </option>
-            ))}
-          </select>
+            ariaLabel="示例固件"
+          />
         </div>
 
         {staged && (

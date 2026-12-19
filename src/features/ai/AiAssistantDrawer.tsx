@@ -29,6 +29,7 @@ import { getPart } from '../../parts/registry';
 import { domainMeta } from '../../model/domains';
 import { buildAiNetlistText } from './formats';
 import { ModelPicker } from './ModelPicker';
+import { PopupSelect } from '../../components/PopupSelect';
 import { captureCircuitImage } from './screenshot';
 import {
   CONTEXT_PRESETS,
@@ -576,6 +577,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 <div className="ai-composer-controls">
                   <ModelPicker
                     compact
+                    preferTop
                     value={config.model}
                     options={modelOptions}
                     onChange={(model) => patchSavedConfig({ model })}
@@ -584,19 +586,47 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                     status={modelsMessage}
                     placeholder="选择模型"
                   />
-                  <select value={config.contextTokens} onChange={(e) => patchSavedConfig({ contextTokens: Number(e.target.value) })} title="上下文窗口">
-                    {CONTEXT_PRESETS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </select>
+                  <PopupSelect
+                    compact
+                    dense
+                    preferTop
+                    minPanelWidth={150}
+                    value={String(config.contextTokens)}
+                    options={CONTEXT_PRESETS.map((item) => ({ value: String(item.value), label: item.label }))}
+                    onChange={(value) => patchSavedConfig({ contextTokens: Number(value) })}
+                    ariaLabel="上下文窗口"
+                    title="上下文窗口"
+                  />
                   {supportsThinking(config) && (
-                    <select value={config.thinking} onChange={(e) => patchSavedConfig({ thinking: e.target.value === 'disabled' ? 'disabled' : 'enabled' })} title="思考模式">
-                      <option value="enabled">思考开启</option>
-                      <option value="disabled">思考关闭</option>
-                    </select>
+                    <PopupSelect
+                      compact
+                      dense
+                      preferTop
+                      minPanelWidth={140}
+                      value={config.thinking}
+                      options={[
+                        { value: 'enabled', label: '思考开启' },
+                        { value: 'disabled', label: '思考关闭' },
+                      ]}
+                      onChange={(value) => patchSavedConfig({ thinking: value === 'disabled' ? 'disabled' : 'enabled' })}
+                      ariaLabel="思考模式"
+                      title="思考模式"
+                    />
                   )}
                   {configThinking && (
-                    <select value={config.reasoningEffort} onChange={(e) => patchSavedConfig({ reasoningEffort: e.target.value === 'low' ? 'low' : e.target.value === 'max' ? 'max' : 'high' })} title="思考强度">
-                      {REASONING_EFFORTS.map((item) => <option key={item.value} value={item.value}>强度 {item.label}</option>)}
-                    </select>
+                    <PopupSelect
+                      compact
+                      dense
+                      preferTop
+                      minPanelWidth={140}
+                      value={config.reasoningEffort}
+                      options={REASONING_EFFORTS.map((item) => ({ value: item.value, label: `强度 ${item.label}` }))}
+                      onChange={(value) =>
+                        patchSavedConfig({ reasoningEffort: value === 'low' ? 'low' : value === 'max' ? 'max' : 'high' })
+                      }
+                      ariaLabel="思考强度"
+                      title="思考强度"
+                    />
                   )}
                 </div>
                 <div className="ai-actions">
@@ -644,9 +674,13 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
 
               <div className="ai-field">
                 <label htmlFor="ai-provider">服务商</label>
-                <select id="ai-provider" value={draft.provider} onChange={(e) => switchProvider(e.target.value)}>
-                  {PROVIDER_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
+                <PopupSelect
+                  id="ai-provider"
+                  value={draft.provider}
+                  options={PROVIDER_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+                  onChange={switchProvider}
+                  ariaLabel="服务商"
+                />
                 <span className="ai-field-hint">{preset.hint}</span>
               </div>
 
@@ -696,9 +730,13 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
               <div className="ai-field-row">
                 <div className="ai-field">
                   <label htmlFor="ai-context">上下文窗口</label>
-                  <select id="ai-context" value={draft.contextTokens} onChange={(e) => setDraft((prev) => ({ ...prev, contextTokens: Number(e.target.value) }))}>
-                    {CONTEXT_PRESETS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </select>
+                  <PopupSelect
+                    id="ai-context"
+                    value={String(draft.contextTokens)}
+                    options={CONTEXT_PRESETS.map((item) => ({ value: String(item.value), label: item.label }))}
+                    onChange={(value) => setDraft((prev) => ({ ...prev, contextTokens: Number(value) }))}
+                    ariaLabel="上下文窗口"
+                  />
                   <span className="ai-field-hint">客户端历史与电路快照预算。</span>
                 </div>
                 <div className="ai-field">
@@ -712,16 +750,29 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 <div className="ai-field-row">
                   <div className="ai-field">
                     <label htmlFor="ai-thinking">思考模式</label>
-                    <select id="ai-thinking" value={draft.thinking} onChange={(e) => setDraft((prev) => ({ ...prev, thinking: e.target.value === 'disabled' ? 'disabled' : 'enabled' }))}>
-                      <option value="enabled">开启（默认）</option>
-                      <option value="disabled">关闭</option>
-                    </select>
+                    <PopupSelect
+                      id="ai-thinking"
+                      value={draft.thinking}
+                      options={[
+                        { value: 'enabled', label: '开启（默认）' },
+                        { value: 'disabled', label: '关闭' },
+                      ]}
+                      onChange={(value) => setDraft((prev) => ({ ...prev, thinking: value === 'disabled' ? 'disabled' : 'enabled' }))}
+                      ariaLabel="思考模式"
+                    />
                   </div>
                   <div className="ai-field">
                     <label htmlFor="ai-effort">思考强度</label>
-                    <select id="ai-effort" value={draft.reasoningEffort} disabled={draft.thinking === 'disabled'} onChange={(e) => setDraft((prev) => ({ ...prev, reasoningEffort: e.target.value === 'low' ? 'low' : e.target.value === 'max' ? 'max' : 'high' }))}>
-                      {REASONING_EFFORTS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                    </select>
+                    <PopupSelect
+                      id="ai-effort"
+                      value={draft.reasoningEffort}
+                      options={REASONING_EFFORTS.map((item) => ({ value: item.value, label: item.label }))}
+                      onChange={(value) =>
+                        setDraft((prev) => ({ ...prev, reasoningEffort: value === 'low' ? 'low' : value === 'max' ? 'max' : 'high' }))
+                      }
+                      disabled={draft.thinking === 'disabled'}
+                      ariaLabel="思考强度"
+                    />
                   </div>
                 </div>
               )}
@@ -730,10 +781,21 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                 <label htmlFor="ai-temperature">温度（随机性，0–2）</label>
                 <div className="ai-key-row">
                   <input id="ai-temperature" type="number" min={0} max={2} step={0.1} value={draft.temperature} disabled={draftThinking} onChange={(e) => setDraft((prev) => ({ ...prev, temperature: Number(e.target.value) || 0 }))} />
-                  <select value={String(temperaturePreset)} disabled={draftThinking} onChange={(e) => { if (e.target.value === 'custom') return; setDraft((prev) => ({ ...prev, temperature: Number(e.target.value) })); }}>
-                    {temperaturePreset === 'custom' && <option value="custom">自定义</option>}
-                    {TEMPERATURE_PRESETS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </select>
+                  <PopupSelect
+                    className="ai-preset-select"
+                    dense
+                    value={String(temperaturePreset)}
+                    options={[
+                      ...(temperaturePreset === 'custom' ? [{ value: 'custom', label: '自定义' }] : []),
+                      ...TEMPERATURE_PRESETS.map((item) => ({ value: String(item.value), label: item.label })),
+                    ]}
+                    onChange={(value) => {
+                      if (value === 'custom') return;
+                      setDraft((prev) => ({ ...prev, temperature: Number(value) }));
+                    }}
+                    disabled={draftThinking}
+                    ariaLabel="温度预设"
+                  />
                 </div>
                 <span className="ai-field-hint">
                   {draftThinking ? '思考模式下 DeepSeek 会忽略 temperature，请用“思考强度”控制推理。' : 'DeepSeek 建议：代码 / 数学 0.0，数据分析 1.0，通用对话 1.3。'}
@@ -752,18 +814,20 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
                     value={draft.toolCallLimit}
                     onChange={(e) => setDraft((prev) => ({ ...prev, toolCallLimit: Number(e.target.value) || 0 }))}
                   />
-                  <select
+                  <PopupSelect
+                    className="ai-preset-select"
+                    dense
                     value={String(toolLimitPreset)}
-                    onChange={(e) => {
-                      if (e.target.value === 'custom') return;
-                      setDraft((prev) => ({ ...prev, toolCallLimit: Number(e.target.value) }));
+                    options={[
+                      ...(toolLimitPreset === 'custom' ? [{ value: 'custom', label: '自定义' }] : []),
+                      ...TOOL_CALL_LIMIT_PRESETS.map((item) => ({ value: String(item.value), label: item.label })),
+                    ]}
+                    onChange={(value) => {
+                      if (value === 'custom') return;
+                      setDraft((prev) => ({ ...prev, toolCallLimit: Number(value) }));
                     }}
-                  >
-                    {toolLimitPreset === 'custom' && <option value="custom">自定义</option>}
-                    {TOOL_CALL_LIMIT_PRESETS.map((item) => (
-                      <option key={item.value} value={item.value}>{item.label}</option>
-                    ))}
-                  </select>
+                    ariaLabel="工具调用上限预设"
+                  />
                 </div>
                 <span className="ai-field-hint">{TOOL_CALL_LIMIT_HINT}</span>
               </div>

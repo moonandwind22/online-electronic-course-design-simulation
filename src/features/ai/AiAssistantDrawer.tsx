@@ -384,6 +384,35 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
     showToast(result.message, result.ok ? 'ok' : 'warn');
   };
 
+  const switchSavedProvider = (id: string) => {
+    const next = PROVIDER_PRESETS.find((p) => p.id === id);
+    const providerApiKeys = rememberProviderKey(config.providerApiKeys, config.provider, config.apiKey);
+    const apiKey = apiKeyForProvider(providerApiKeys, id);
+    if (next && next.id !== 'custom') {
+      saveConfig({
+        ...config,
+        provider: next.id,
+        baseUrl: next.baseUrl,
+        model: next.model,
+        contextTokens: next.contextTokens,
+        apiKey,
+        providerApiKeys,
+        thinking: 'enabled',
+        reasoningEffort: next.defaultReasoningEffort,
+      });
+    } else {
+      saveConfig({
+        ...config,
+        provider: id,
+        apiKey,
+        providerApiKeys,
+        thinking: 'enabled',
+        reasoningEffort: next?.defaultReasoningEffort ?? config.reasoningEffort,
+      });
+    }
+    showToast(`已切换供应商：${next?.label ?? id}`, 'info');
+  };
+
   const fetchDraftModels = async () => {
     autoFetchRef.current = `${normalizeBaseUrl(draft.baseUrl)}|${draft.apiKey.trim()}`;
     await fetchModels(draft);
@@ -605,6 +634,18 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
               />
               <div className="ai-composer-bar">
                 <div className="ai-composer-controls">
+                  <PopupSelect
+                    className="ai-provider-select"
+                    compact
+                    dense
+                    preferTop
+                    minPanelWidth={140}
+                    value={config.provider}
+                    options={PROVIDER_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+                    onChange={(value) => switchSavedProvider(value)}
+                    ariaLabel="供应商"
+                    title="切换供应商"
+                  />
                   <ModelPicker
                     compact
                     preferTop
@@ -935,7 +976,7 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
 
         <footer className="ai-foot">
           <span className="ai-foot-text"><Sparkles className="icon" />{footerText}</span>
-          <span className="ai-meta">{config.model || '未选择模型'} · {contextWindowLabel(config.contextTokens)}{configThinking ? (configEfforts.length > 0 ? ` · 思考 ${reasoningEffortLabel(config.reasoningEffort)}` : ' · 思考开启') : ''} · 工具上限 {config.toolCallLimit} 次</span>
+          <span className="ai-meta">{configPreset.label} · {config.model || '未选择模型'} · {contextWindowLabel(config.contextTokens)}{configThinking ? (configEfforts.length > 0 ? ` · 思考 ${reasoningEffortLabel(config.reasoningEffort)}` : ' · 思考开启') : ''} · 工具上限 {config.toolCallLimit} 次</span>
         </footer>
       </aside>
     </>

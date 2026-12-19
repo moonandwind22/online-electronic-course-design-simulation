@@ -1620,6 +1620,8 @@ body.is-resizing-rows * {
 .ai-composer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 0; }
 .ai-composer-controls .model-picker.is-compact { width: 150px; }
 .ai-composer-controls .popup-select { flex: 0 0 auto; max-width: 120px; }
+.ai-composer-controls .ai-provider-select { width: 94px; }
+.ai-composer-controls .ai-provider-select .popup-select-trigger { width: 100%; }
 .ai-composer-controls .popup-select-trigger { width: auto; }
 .ai-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .ai-context { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 4px; border-radius: 999px; color: var(--golden-chart-5); font-family: var(--golden-font-mono); font-size: 8px; line-height: 1; cursor: default; }

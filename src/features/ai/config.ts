@@ -8,6 +8,8 @@ export interface AiConfig {
   provider: string;
   baseUrl: string;
   apiKey: string;
+  /** 各供应商分别保存的 API Key，切换供应商时互不覆盖。 */
+  providerApiKeys: Record<string, string>;
   model: string;
   temperature: number;
   contextTokens: number;
@@ -201,6 +203,7 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   provider: 'deepseek',
   baseUrl: 'https://api.deepseek.com',
   apiKey: '',
+  providerApiKeys: {},
   model: 'deepseek-flash',
   temperature: 0,
   contextTokens: 1048576,
@@ -209,6 +212,21 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   reasoningEffort: 'high',
   toolCallLimit: TOOL_CALL_LIMITS.default,
 };
+
+/** 切换供应商前记住当前供应商的 Key；空值不覆盖已保存的 Key。 */
+export function rememberProviderKey(
+  keys: Record<string, string>,
+  provider: string,
+  apiKey: string,
+): Record<string, string> {
+  if (!apiKey.trim()) return keys;
+  return { ...keys, [provider]: apiKey };
+}
+
+/** 切换供应商时读取该供应商已保存的 Key。 */
+export function apiKeyForProvider(keys: Record<string, string>, provider: string): string {
+  return keys[provider] ?? '';
+}
 
 const CONFIG_KEY = 'ecs.ai.config.v1';
 
@@ -287,10 +305,20 @@ const sanitize = (raw: Partial<AiConfig> | null): AiConfig => {
   const contextTokens = CONTEXT_PRESETS.some((p) => p.value === raw.contextTokens)
     ? (raw.contextTokens as number)
     : preset.contextTokens;
+  const providerApiKeys: Record<string, string> = {};
+  if (raw.providerApiKeys && typeof raw.providerApiKeys === 'object' && !Array.isArray(raw.providerApiKeys)) {
+    for (const [id, key] of Object.entries(raw.providerApiKeys)) {
+      if (typeof key === 'string' && key) providerApiKeys[id] = key;
+    }
+  }
+  const apiKey = typeof raw.apiKey === 'string' ? raw.apiKey : '';
+  if (apiKey) providerApiKeys[provider] = apiKey;
+  else delete providerApiKeys[provider];
   return {
     provider,
     baseUrl,
-    apiKey: typeof raw.apiKey === 'string' ? raw.apiKey : '',
+    apiKey,
+    providerApiKeys,
     model: model || preset.model,
     temperature:
       typeof raw.temperature === 'number' && Number.isFinite(raw.temperature)

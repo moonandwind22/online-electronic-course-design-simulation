@@ -39,10 +39,12 @@ import {
   TOOL_CALL_LIMITS,
   TOOL_CALL_LIMIT_HINT,
   TOOL_CALL_LIMIT_PRESETS,
+  apiKeyForProvider,
   contextWindowLabel,
   isAiConfigured,
   normalizeBaseUrl,
   reasoningEffortLabel,
+  rememberProviderKey,
   resolveModelOptions,
   supportsThinking,
   type AiConfig,
@@ -347,24 +349,30 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
 
   const switchProvider = (id: string) => {
     const next = PROVIDER_PRESETS.find((p) => p.id === id);
-    setDraft((prev) =>
-      next && next.id !== 'custom'
+    setDraft((prev) => {
+      const providerApiKeys = rememberProviderKey(prev.providerApiKeys, prev.provider, prev.apiKey);
+      const apiKey = apiKeyForProvider(providerApiKeys, id);
+      return next && next.id !== 'custom'
         ? {
             ...prev,
             provider: next.id,
             baseUrl: next.baseUrl,
             model: next.model,
             contextTokens: next.contextTokens,
+            apiKey,
+            providerApiKeys,
             thinking: 'enabled',
             reasoningEffort: next.defaultReasoningEffort,
           }
         : {
             ...prev,
             provider: id,
+            apiKey,
+            providerApiKeys,
             thinking: 'enabled',
             reasoningEffort: next?.defaultReasoningEffort ?? prev.reasoningEffort,
-          },
-    );
+          };
+    });
     autoFetchRef.current = '';
     setTestResult(null);
   };

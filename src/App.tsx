@@ -40,6 +40,7 @@ import { ShortcutsModal } from './components/ShortcutsModal';
 import { GuideOverlay } from './components/GuideOverlay';
 import { PanelResizeHandles } from './features/layout/PanelResizeHandles';
 import { logDesignChecks } from './lib/designChecks';
+import { shortcutMatches } from './lib/shortcuts';
 
 const SPEEDS = [0.1, 0.5, 1, 4];
 
@@ -151,48 +152,97 @@ export default function App() {
       const typing =
         target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if (typing) return;
-      const mod = e.metaKey || e.ctrlKey;
+      const shortcuts = useUiStore.getState().shortcuts;
       const circuit = useCircuitStore.getState();
-      if (mod && e.key.toLowerCase() === 'z') {
+      const toast = useUiStore.getState().showToast;
+      if (shortcutMatches(e, 'undo', shortcuts)) {
         e.preventDefault();
-        if (e.shiftKey) circuit.redo();
-        else circuit.undo();
+        circuit.undo();
         return;
       }
-      if (mod && e.key.toLowerCase() === 'y') {
+      if (shortcutMatches(e, 'redo', shortcuts)) {
         e.preventDefault();
         circuit.redo();
         return;
       }
-      if (mod && e.key.toLowerCase() === 'c') {
+      if (shortcutMatches(e, 'copy', shortcuts)) {
         e.preventDefault();
         const count = circuit.copySelection();
-        if (count > 0) showToast(`已复制 ${count} 个器件`, 'ok');
+        if (count > 0) toast(`已复制 ${count} 个器件`, 'ok');
         return;
       }
-      if (mod && e.key.toLowerCase() === 'v') {
+      if (shortcutMatches(e, 'paste', shortcuts)) {
         e.preventDefault();
         const count = circuit.pasteClipboard();
-        if (count > 0) showToast(`已粘贴 ${count} 个器件`, 'ok');
+        if (count > 0) toast(`已粘贴 ${count} 个器件`, 'ok');
         return;
       }
-      if (mod && e.shiftKey && e.key.toLowerCase() === 'a') {
+      if (shortcutMatches(e, 'ai', shortcuts)) {
         e.preventDefault();
         useUiStore.getState().setProjectOpen(false);
         useUiStore.getState().setAiOpen(true);
         return;
       }
-      if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (shortcutMatches(e, 'delete', shortcuts)) {
         e.preventDefault();
         circuit.deleteSelection();
+        return;
       }
-      if (e.code === 'Space') {
+      if (shortcutMatches(e, 'fit', shortcuts)) {
+        e.preventDefault();
+        window.dispatchEvent(new Event('ecs:fit'));
+        return;
+      }
+      if (shortcutMatches(e, 'rotate', shortcuts)) {
         e.preventDefault();
         circuit.rotateActiveSelection();
         return;
       }
-      if (e.key.toLowerCase() === 'r') circuit.rotateActiveSelection();
-      if (e.key.toLowerCase() === 'x') circuit.mirrorSelection();
+      if (shortcutMatches(e, 'mirror', shortcuts)) {
+        e.preventDefault();
+        circuit.mirrorSelection();
+        return;
+      }
+      if (shortcutMatches(e, 'netlabel', shortcuts)) {
+        e.preventDefault();
+        circuit.setTool(circuit.tool === 'netlabel' ? 'select' : 'netlabel');
+        return;
+      }
+      if (shortcutMatches(e, 'alignLeft', shortcuts)) {
+        e.preventDefault();
+        const count = circuit.alignSelection('left');
+        toast(count > 0 ? `已左对齐 ${count} 个器件` : '请先选择至少 2 个器件后再对齐', count > 0 ? 'ok' : 'warn');
+        return;
+      }
+      if (shortcutMatches(e, 'alignRight', shortcuts)) {
+        e.preventDefault();
+        const count = circuit.alignSelection('right');
+        toast(count > 0 ? `已右对齐 ${count} 个器件` : '请先选择至少 2 个器件后再对齐', count > 0 ? 'ok' : 'warn');
+        return;
+      }
+      if (shortcutMatches(e, 'alignTop', shortcuts)) {
+        e.preventDefault();
+        const count = circuit.alignSelection('top');
+        toast(count > 0 ? `已顶部对齐 ${count} 个器件` : '请先选择至少 2 个器件后再对齐', count > 0 ? 'ok' : 'warn');
+        return;
+      }
+      if (shortcutMatches(e, 'alignBottom', shortcuts)) {
+        e.preventDefault();
+        const count = circuit.alignSelection('bottom');
+        toast(count > 0 ? `已底部对齐 ${count} 个器件` : '请先选择至少 2 个器件后再对齐', count > 0 ? 'ok' : 'warn');
+        return;
+      }
+      if (shortcutMatches(e, 'distributeH', shortcuts)) {
+        e.preventDefault();
+        const count = circuit.distributeSelection('horizontal');
+        toast(count > 0 ? `已水平等距 ${count} 个器件` : '请先选择至少 3 个器件后再分布', count > 0 ? 'ok' : 'warn');
+        return;
+      }
+      if (shortcutMatches(e, 'distributeV', shortcuts)) {
+        e.preventDefault();
+        const count = circuit.distributeSelection('vertical');
+        toast(count > 0 ? `已垂直等距 ${count} 个器件` : '请先选择至少 3 个器件后再分布', count > 0 ? 'ok' : 'warn');
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -458,9 +508,6 @@ export default function App() {
           <span>{domainMeta(doc.domain).engine}</span>
           <span>·</span>
           <span>{running ? 'RUNNING' : 'PAUSED'}</span>
-        </div>
-        <div className="status-center">
-          空格旋转 · 中键拖拽平移 · 滚轮缩放 · 点击引脚连线 · Ctrl/Cmd+Z 撤销 · F 适配视图
         </div>
         <div className="status-right">
           <span>{doc.components.length} 器件</span>

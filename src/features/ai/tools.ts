@@ -51,6 +51,8 @@ export const AI_TOOL_LABELS: Record<string, string> = {
   place_component: '放置器件',
   move_component: '移动器件',
   rotate_component: '旋转器件',
+  align_components: '对齐器件',
+  distribute_components: '分布器件',
   delete_component: '删除器件',
   clear_circuit: '清空画布',
   connect_pins: '连接引脚',
@@ -438,6 +440,86 @@ const clearCircuit = (): ToolOutcome => {
   store.selectItems(doc.components.map((c) => c.id), doc.wires.map((w) => w.id));
   store.deleteSelection();
   return ok(`已清空画布（可撤销）：${doc.components.length} 个器件、${doc.wires.length} 根导线。`);
+};
+
+const resolveLayoutTargets = (
+  args: Record<string, unknown>,
+  minCount: number,
+): { ids: string[]; error?: string } => {
+  const store = useCircuitStore.getState();
+  const doc = store.doc;
+  const raw = Array.isArray(args.components)
+    ? args.components.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    : [];
+  if (raw.length > 0) {
+    const ids: string[] = [];
+    for (const text of raw) {
+      const comp = findComponent(doc, text);
+      if (!comp) {
+        return {
+          ids: [],
+          error: `找不到器件「${text}」。当前位号：${doc.components.map((c) => c.label).join('、') || '空画布'}`,
+        };
+      }
+      if (!ids.includes(comp.id)) ids.push(comp.id);
+    }
+    if (ids.length < minCount) return { ids: [], error: `至少需要 ${minCount} 个不同器件。` };
+    return { ids };
+  }
+  const selected = store.selection.components;
+  if (selected.length < minCount) {
+    return {
+      ids: [],
+      error: `当前只选中 ${selected.length} 个器件，至少需要 ${minCount} 个；请传入 components 位号数组，或在画布上多选后再调用。`,
+    };
+  }
+  return { ids: [...selected] };
+};
+
+const ALIGN_TOOL_LABELS: Record<string, string> = {
+  left: '左对齐',
+  right: '右对齐',
+  top: '顶部对齐',
+  bottom: '底部对齐',
+};
+
+const DISTRIBUTE_TOOL_LABELS: Record<string, string> = {
+  horizontal: '水平等距',
+  vertical: '垂直等距',
+};
+
+const alignComponentsTool = (args: Record<string, unknown>): ToolOutcome => {
+  const mode = str(args.mode).trim().toLowerCase();
+  if (!['left', 'right', 'top', 'bottom'].includes(mode)) {
+    return fail('mode 只能是 left / right / top / bottom。');
+  }
+  const resolved = resolveLayoutTargets(args, 2);
+  if (resolved.error) return fail(resolved.error);
+  const store = useCircuitStore.getState();
+  const count = store.alignComponents(resolved.ids, mode as 'left' | 'right' | 'top' | 'bottom');
+  const doc = useCircuitStore.getState().doc;
+  const summary = resolved.ids
+    .map((id) => doc.components.find((c) => c.id === id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+    .map((c) => `${c.label}(${Math.round(c.x)},${Math.round(c.y)})`)
+    .join('、');
+  return ok(`已${ALIGN_TOOL_LABELS[mode]} ${count} 个器件：${summary}。相连导线已自动重新锚定，可用 capture_circuit 或 run_checks 复查布局。`);
+};
+
+const distributeComponentsTool = (args: Record<string, unknown>): ToolOutcome => {
+  const mode = str(args.mode).trim().toLowerCase();
+  if (!['horizontal', 'vertical'].includes(mode)) return fail('mode 只能是 horizontal / vertical。');
+  const resolved = resolveLayoutTargets(args, 3);
+  if (resolved.error) return fail(resolved.error);
+  const store = useCircuitStore.getState();
+  const moved = store.distributeComponents(resolved.ids, mode as 'horizontal' | 'vertical');
+  const doc = useCircuitStore.getState().doc;
+  const summary = resolved.ids
+    .map((id) => doc.components.find((c) => c.id === id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+    .map((c) => `${c.label}(${Math.round(c.x)},${Math.round(c.y)})`)
+    .join('、');
+  return ok(`已${DISTRIBUTE_TOOL_LABELS[mode]}排列 ${resolved.ids.length} 个器件（调整 ${moved} 个中间器件，首尾保持不动）：${summary}。相连导线已自动重新锚定。`);
 };
 
 const connectPins = (args: Record<string, unknown>): ToolOutcome => {
@@ -1316,6 +1398,36 @@ export const AI_TOOLS: ToolDefinition[] = [
   { type: 'function', function: { name: 'place_component', description: '在画布放置器件，坐标为像素，左上角原点。', parameters: { type: 'object', properties: { type: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, ref: { type: 'string' }, rot: { type: 'number', enum: [0, 90, 180, 270] }, mirror: { type: 'boolean' }, params: { type: 'object', additionalProperties: true } }, required: ['type', 'x', 'y'] } } },
   { type: 'function', function: { name: 'move_component', description: '移动器件，相连导线自动重新锚定。', parameters: { type: 'object', properties: { ref: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' } }, required: ['ref', 'x', 'y'] } } },
   { type: 'function', function: { name: 'rotate_component', description: '旋转器件到指定角度。', parameters: { type: 'object', properties: { ref: { type: 'string' }, rot: { type: 'number', enum: [0, 90, 180, 270] } }, required: ['ref', 'rot'] } } },
+  {
+    type: 'function',
+    function: {
+      name: 'align_components',
+      description: '对齐多个器件（至少 2 个）：按选中器件包围盒的左/右/顶部/底部边缘对齐，保持另一个方向坐标不变，相连导线自动重新锚定并进入撤销栈。可用 components 传入位号数组；不传时使用画布当前选区。',
+      parameters: {
+        type: 'object',
+        properties: {
+          mode: { type: 'string', enum: ['left', 'right', 'top', 'bottom'] },
+          components: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['mode'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'distribute_components',
+      description: '等间距分布多个器件（至少 3 个）：horizontal 让中间器件在水平方向等间距排列，vertical 在垂直方向等间距排列；首尾器件保持不动，相连导线自动重新锚定并进入撤销栈。可用 components 传入位号数组；不传时使用画布当前选区。',
+      parameters: {
+        type: 'object',
+        properties: {
+          mode: { type: 'string', enum: ['horizontal', 'vertical'] },
+          components: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['mode'],
+      },
+    },
+  },
   { type: 'function', function: { name: 'delete_component', description: '删除器件及其相连导线。', parameters: { type: 'object', properties: { ref: { type: 'string' } }, required: ['ref'] } } },
   { type: 'function', function: { name: 'clear_circuit', description: '清空画布（可撤销）。仅在用户要求从零设计时使用。', parameters: { type: 'object', properties: {} } } },
   {
@@ -1523,6 +1635,8 @@ export async function executeAiTool(name: string, args: Record<string, unknown>)
     case 'place_component': return placeComponent(args);
     case 'move_component': return moveComponent(args);
     case 'rotate_component': return rotateComponent(args);
+    case 'align_components': return alignComponentsTool(args);
+    case 'distribute_components': return distributeComponentsTool(args);
     case 'delete_component': return deleteComponent(args);
     case 'clear_circuit': return clearCircuit();
     case 'connect_pins': return connectPins(args);

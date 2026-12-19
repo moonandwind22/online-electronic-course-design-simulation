@@ -1393,13 +1393,28 @@ svg {
   align-items: center;
   gap: 5px;
   margin-top: 9px;
-  padding-bottom: 1px;
+  padding-bottom: 5px;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--golden-border-strong) transparent;
 }
 
 .filter-row::-webkit-scrollbar {
-  display: none;
+  display: block;
+  height: 5px;
+}
+
+.filter-row::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.filter-row::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--golden-border-strong);
+}
+
+.filter-row::-webkit-scrollbar-thumb:hover {
+  background: var(--golden-accent);
 }
 
 .palette-scroll {
@@ -1435,6 +1450,7 @@ svg {
 }
 
 .part-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1443,7 +1459,49 @@ svg {
   border: 1px solid var(--golden-border);
   border-radius: 9px;
   background: var(--golden-card);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
   transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.part-card:focus-visible {
+  border-color: var(--golden-chart-5);
+  box-shadow: 0 0 0 2px var(--golden-chart-5-soft);
+}
+
+.part-favorite-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  color: var(--golden-muted-foreground);
+  opacity: 0.72;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease, transform 140ms ease;
+}
+
+.part-favorite-btn .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.part-favorite-btn:hover {
+  background: var(--golden-chart-5-soft);
+  color: var(--golden-chart-5);
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.part-favorite-btn.is-active {
+  color: var(--golden-chart-5);
+  opacity: 1;
 }
 
 .part-card:hover {
@@ -1457,6 +1515,7 @@ svg {
 }
 
 .part-symbol {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;

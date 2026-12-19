@@ -64,11 +64,13 @@ const makeSvg = (part: PartDef): string => {
   const centered = firstPinY < 40;
   const titleY = centered ? h / 2 - 4 : 24;
   const modelY = centered ? h / 2 + 6 : 34;
+  // LM317 名称较长，缩小字号避免超出本体边框。
+  const longTitle = part.type === 'LM317';
   const body =
     `<rect x="25" y="10" width="${w - 50}" height="${h - 20}" rx="9" fill="${BODY}" stroke="${INK}" stroke-width="1.5" class="chip-body"/>` +
     `<path d="M${w / 2 - 7} 10a7 7 0 0 0 14 0" fill="none" stroke="${INK}" stroke-width="1.3" class="chip-notch"/>` +
-    text(w / 2, titleY, part.name, centered ? 8 : 8.5, INK, 'middle', 700, 'chip-type') +
-    text(w / 2, modelY, part.subtitle, 4.6, MUTED, 'middle', 600, 'chip-model') +
+    text(w / 2, titleY, part.name, longTitle ? 6.2 : centered ? 8 : 8.5, INK, 'middle', 700, 'chip-type') +
+    text(w / 2, modelY, part.subtitle, longTitle ? 4.2 : 4.6, MUTED, 'middle', 600, 'chip-model') +
     leads;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" color="#475569" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title-sim-${slug} desc-sim-${slug}" data-part-type="${esc(part.type)}" data-symbol="${esc(part.symbol)}" data-width="${w}" data-height="${h}">` +

@@ -15,6 +15,13 @@ import {
 } from '../lib/storage';
 import { EXAMPLE_BUILDERS, blankDoc, findExample } from '../examples';
 import { forceWireEndpoints, reanchorWires, syncJoinedWires } from '../lib/wires';
+import {
+  computeAlignMoves,
+  computeDistributeMoves,
+  type AlignMode,
+  type ComponentMove,
+  type DistributeMode,
+} from '../lib/layoutOps';
 
 export type Tool = 'select' | 'wire' | 'netlabel';
 
@@ -65,7 +72,14 @@ interface CircuitState {
   renameComponent: (id: string, label: string) => void;
   toggleState: (id: string, key: string, value?: unknown) => void;
   beginHistory: () => void;
+  applyLayoutMoves: (moves: ComponentMove[]) => void;
   moveComponents: (ids: string[], dx: number, dy: number) => void;
+  /** 按包围盒对齐器件；少于 2 个返回 0。 */
+  alignComponents: (ids: string[], mode: AlignMode) => number;
+  alignSelection: (mode: AlignMode) => number;
+  /** 按包围盒等距分布器件；少于 3 个返回 0。 */
+  distributeComponents: (ids: string[], mode: DistributeMode) => number;
+  distributeSelection: (mode: DistributeMode) => number;
   selectText: (componentId: string, kind: TextSelection['kind']) => void;
   moveTextOffset: (componentId: string, kind: TextSelection['kind'], offset: Point) => void;
   rotateText: (componentId: string, kind: TextSelection['kind']) => void;
@@ -321,6 +335,40 @@ export const useCircuitStore = create<CircuitState>()((set, get) => ({
       updatedAt: Date.now(),
     };
     set({ doc: next });
+    scheduleSave(next);
+  },
+
+  alignComponents: (ids, mode) => {
+    const { doc } = get();
+    const moves = computeAlignMoves(doc, ids, mode);
+    if (moves.length === 0) return 0;
+    get().applyLayoutMoves(moves);
+    return moves.length;
+  },
+
+  alignSelection: (mode) => get().alignComponents(get().selection.components, mode),
+
+  distributeComponents: (ids, mode) => {
+    const { doc } = get();
+    const moves = computeDistributeMoves(doc, ids, mode);
+    if (moves.length === 0) return 0;
+    get().applyLayoutMoves(moves);
+    return moves.length;
+  },
+
+  distributeSelection: (mode) => get().distributeComponents(get().selection.components, mode),
+
+  applyLayoutMoves: (moves: ComponentMove[]) => {
+    const { doc } = get();
+    const map = new Map(moves.map((move) => [move.id, move]));
+    const moved = new Set(map.keys());
+    const components = doc.components.map((comp) => {
+      const move = map.get(comp.id);
+      return move ? { ...comp, x: move.x, y: move.y } : comp;
+    });
+    const wires = syncJoinedWires(reanchorWires(doc.wires, components, moved));
+    const next = { ...doc, components, wires, updatedAt: Date.now() };
+    set({ doc: next, past: [...get().past, clone(doc)].slice(-HISTORY_LIMIT), future: [] });
     scheduleSave(next);
   },
 

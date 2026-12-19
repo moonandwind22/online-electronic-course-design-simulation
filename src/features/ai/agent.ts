@@ -123,6 +123,13 @@ const describeCall = (name: string, args: Record<string, unknown>): string => {
     case 'delete_component':
     case 'move_component':
     case 'rotate_component': return text('ref');
+    case 'align_components':
+    case 'distribute_components': {
+      const comps = Array.isArray(args.components)
+        ? args.components.filter((item): item is string => typeof item === 'string').join(', ')
+        : '当前选区';
+      return `${text('mode')} · ${comps}`;
+    }
     case 'sim_control': return text('action');
     case 'sim_wait': return `${typeof args.ms === 'number' ? args.ms : 1000} ms`;
     case 'scope_control': {

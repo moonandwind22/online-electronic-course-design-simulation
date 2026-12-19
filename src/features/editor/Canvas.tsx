@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   MousePointer2,
   GitBranch,
@@ -11,6 +12,13 @@ import {
   ZoomOut,
   CircleDot,
   Flame,
+  AlignStartVertical,
+  AlignEndVertical,
+  AlignStartHorizontal,
+  AlignEndHorizontal,
+  AlignHorizontalSpaceAround,
+  AlignHorizontalSpaceBetween,
+  AlignVerticalSpaceBetween,
 } from 'lucide-react';
 import type { CircuitDoc, Component, NetlistResult, Point, Wire } from '../../model/types';
 import type { PinDir } from '../../parts/types';
@@ -19,6 +27,8 @@ import { useCircuitStore } from '../../store/useCircuitStore';
 import { useSimStore } from '../../store/useSimStore';
 import { useUiStore } from '../../store/useUiStore';
 import { PartView } from './PartView';
+import { computePopupStyle } from '../../components/PopupSelect';
+import type { AlignMode, DistributeMode } from '../../lib/layoutOps';
 import {
   pinWorld,
   orthoRouteDirected,
@@ -61,6 +71,30 @@ interface DragState {
 
 const LEVEL_CLASS: Record<string, string> = { '0': 'low', '1': 'high', z: 'float', x: 'conflict' };
 
+const ALIGN_LABELS: Record<AlignMode, string> = {
+  left: '左对齐',
+  right: '右对齐',
+  top: '顶部对齐',
+  bottom: '底部对齐',
+};
+
+const DISTRIBUTE_LABELS: Record<DistributeMode, string> = {
+  horizontal: '水平等距',
+  vertical: '垂直等距',
+};
+
+const ALIGN_OPTIONS = [
+  { mode: 'left' as AlignMode, label: ALIGN_LABELS.left, icon: AlignStartVertical },
+  { mode: 'right' as AlignMode, label: ALIGN_LABELS.right, icon: AlignEndVertical },
+  { mode: 'top' as AlignMode, label: ALIGN_LABELS.top, icon: AlignStartHorizontal },
+  { mode: 'bottom' as AlignMode, label: ALIGN_LABELS.bottom, icon: AlignEndHorizontal },
+];
+
+const DISTRIBUTE_OPTIONS = [
+  { mode: 'horizontal' as DistributeMode, label: DISTRIBUTE_LABELS.horizontal, icon: AlignHorizontalSpaceBetween },
+  { mode: 'vertical' as DistributeMode, label: DISTRIBUTE_LABELS.vertical, icon: AlignVerticalSpaceBetween },
+];
+
 export function Canvas({ netlist }: CanvasProps) {
   const doc = useCircuitStore((s) => s.doc);
   const selection = useCircuitStore((s) => s.selection);
@@ -86,6 +120,8 @@ export function Canvas({ netlist }: CanvasProps) {
   const deleteSelection = useCircuitStore((s) => s.deleteSelection);
   const rotateActiveSelection = useCircuitStore((s) => s.rotateActiveSelection);
   const mirrorSelection = useCircuitStore((s) => s.mirrorSelection);
+  const alignSelection = useCircuitStore((s) => s.alignSelection);
+  const distributeSelection = useCircuitStore((s) => s.distributeSelection);
   const touch = useCircuitStore((s) => s.touch);
   const toggleState = useCircuitStore((s) => s.toggleState);
   const addComponent = useCircuitStore((s) => s.addComponent);
@@ -113,6 +149,10 @@ export function Canvas({ netlist }: CanvasProps) {
     end?: 'from' | 'to';
   } | null>(null);
   const [marquee, setMarquee] = useState<{ start: Point; current: Point } | null>(null);
+  const [layoutMenu, setLayoutMenu] = useState<{
+    kind: 'align' | 'distribute';
+    style: CSSProperties;
+  } | null>(null);
   const [hoverWireId, setHoverWireId] = useState<string | null>(null);
   const [wireLabelEdit, setWireLabelEdit] = useState<{
     wireId: string;
@@ -274,16 +314,30 @@ export function Canvas({ netlist }: CanvasProps) {
         setTool('select');
         return;
       }
-      const target = e.target as HTMLElement | null;
-      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-      if (typing) return;
-      if (e.key.toLowerCase() === 'f') window.dispatchEvent(new Event('ecs:fit'));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [setTool]);
+
+  useEffect(() => {
+    if (!layoutMenu) return;
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('.canvas-toolbar') || target?.closest('.layout-action-menu')) return;
+      setLayoutMenu(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLayoutMenu(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [layoutMenu]);
 
   useEffect(() => {
     const cancelWire = () => {
@@ -309,6 +363,42 @@ export function Canvas({ netlist }: CanvasProps) {
       x: mx - (mx - vp.x) * (zoom / vp.zoom),
       y: my - (my - vp.y) * (zoom / vp.zoom),
       zoom,
+    });
+  };
+
+  const applyAlign = (mode: AlignMode) => {
+    const count = alignSelection(mode);
+    setLayoutMenu(null);
+    if (count > 0) {
+      showToast(`已${ALIGN_LABELS[mode]} ${count} 个器件`, 'ok');
+    } else {
+      showToast('请先选择至少 2 个器件后再对齐', 'warn');
+    }
+  };
+
+  const applyDistribute = (mode: DistributeMode) => {
+    const count = distributeSelection(mode);
+    setLayoutMenu(null);
+    if (count > 0) {
+      showToast(`已${DISTRIBUTE_LABELS[mode]} ${count} 个器件`, 'ok');
+    } else {
+      showToast('请先选择至少 3 个器件后再分布', 'warn');
+    }
+  };
+
+  const openLayoutMenu = (kind: 'align' | 'distribute', button: HTMLButtonElement) => {
+    if (layoutMenu?.kind === kind) {
+      setLayoutMenu(null);
+      return;
+    }
+    const rect = button.getBoundingClientRect();
+    setLayoutMenu({
+      kind,
+      style: computePopupStyle(rect, {
+        minWidth: kind === 'align' ? 164 : 176,
+        maxHeight: 240,
+        estimatedHeight: kind === 'align' ? 180 : 112,
+      }),
     });
   };
 
@@ -1088,13 +1178,76 @@ export function Canvas({ netlist }: CanvasProps) {
         <button className="tool-btn" onClick={fit} title="适配视图 (F)">
           <Maximize className="icon" />
         </button>
-        <button className="tool-btn" onClick={() => zoomBy(1.15)} title="放大">
-          <ZoomIn className="icon" />
+        <button
+          className={`tool-btn ${layoutMenu?.kind === 'align' ? 'is-active' : ''}`}
+          onClick={(event) => openLayoutMenu('align', event.currentTarget)}
+          title="对齐选中器件"
+          aria-label="对齐选中器件"
+          aria-haspopup="menu"
+          aria-expanded={layoutMenu?.kind === 'align'}
+        >
+          <AlignStartVertical className="icon" />
         </button>
-        <button className="tool-btn" onClick={() => zoomBy(1 / 1.15)} title="缩小">
-          <ZoomOut className="icon" />
+        <button
+          className={`tool-btn ${layoutMenu?.kind === 'distribute' ? 'is-active' : ''}`}
+          onClick={(event) => openLayoutMenu('distribute', event.currentTarget)}
+          title="分布选中器件"
+          aria-label="分布选中器件"
+          aria-haspopup="menu"
+          aria-expanded={layoutMenu?.kind === 'distribute'}
+        >
+          <AlignHorizontalSpaceAround className="icon" />
         </button>
       </div>
+
+      {layoutMenu &&
+        createPortal(
+          <div
+            className="model-picker-panel layout-action-menu"
+            style={layoutMenu.style}
+            role="menu"
+            aria-label={layoutMenu.kind === 'align' ? '对齐方式' : '分布方式'}
+          >
+            <div className="model-picker-list">
+              {layoutMenu.kind === 'align'
+                ? ALIGN_OPTIONS.map((option) => {
+                    const Icon = option.icon;
+                    return (
+                      <button
+                        key={option.mode}
+                        type="button"
+                        role="menuitem"
+                        className="model-picker-option layout-action-item"
+                        onClick={() => applyAlign(option.mode)}
+                      >
+                        <span className="layout-action-label">
+                          <Icon className="icon" />
+                          <span>{option.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })
+                : DISTRIBUTE_OPTIONS.map((option) => {
+                    const Icon = option.icon;
+                    return (
+                      <button
+                        key={option.mode}
+                        type="button"
+                        role="menuitem"
+                        className="model-picker-option layout-action-item"
+                        onClick={() => applyDistribute(option.mode)}
+                      >
+                        <span className="layout-action-label">
+                          <Icon className="icon" />
+                          <span>{option.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+            </div>
+          </div>,
+          document.body,
+        )}
 
       <div className="canvas-status">
         <CircleDot className="icon" style={{ width: 12, height: 12 }} />

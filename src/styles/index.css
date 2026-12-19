@@ -241,6 +241,9 @@ select {
   stroke-width: 1;
 }
 
+[data-part-type='LM317'] .chip-type { font-size: 6.2px; }
+[data-part-type='LM317'] .chip-model { font-size: 4.2px; }
+
 .chip-type {
   fill: var(--golden-muted-foreground);
   font-family: var(--golden-font-mono);
@@ -624,10 +627,13 @@ select.param-input {
 
 .shortcut-modal {
   position: fixed;
-  top: 12vh;
+  top: 14px;
   left: 50%;
   z-index: 50;
-  width: min(460px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  width: min(500px, calc(100vw - 32px));
+  max-height: calc(100vh - 58px);
   transform: translateX(-50%);
   overflow: hidden;
   border: 1px solid var(--golden-accent);
@@ -636,15 +642,62 @@ select.param-input {
   box-shadow: var(--golden-shadow-float);
 }
 
+.shortcut-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .shortcut-list {
-  padding: 12px 18px 18px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 18px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--golden-accent) transparent;
+}
+
+.shortcut-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.shortcut-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shortcut-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--golden-border-strong);
+}
+
+.shortcut-section + .shortcut-section {
+  margin-top: 12px;
+}
+
+.shortcut-section-title {
+  margin-bottom: 4px;
+  color: var(--golden-muted-foreground);
+  font-family: var(--golden-font-mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.shortcut-error {
+  margin-bottom: 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--golden-destructive);
+  border-radius: 7px;
+  color: var(--golden-destructive);
+  font-size: 9px;
 }
 
 .shortcut-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   padding: 7px 0;
   border-bottom: 1px dashed var(--golden-border);
   font-size: 10px;
@@ -654,8 +707,69 @@ select.param-input {
   border-bottom: 0;
 }
 
-.shortcut-row span {
+.shortcut-row > span {
   color: var(--golden-muted-foreground);
+}
+
+.shortcut-desc {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shortcut-desc strong {
+  font-weight: 600;
+  color: var(--golden-foreground);
+}
+
+.shortcut-desc em {
+  color: var(--golden-muted-foreground);
+  font-size: 8.5px;
+  font-style: normal;
+  line-height: 1.4;
+}
+
+.shortcut-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 62%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--golden-muted-foreground);
+  text-align: right;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.shortcut-edit-btn:hover {
+  border-color: var(--golden-border);
+  background: var(--golden-muted);
+}
+
+.shortcut-row.is-recording .shortcut-edit-btn {
+  border-color: var(--golden-chart-5);
+  background: var(--golden-chart-5-soft);
+}
+
+.shortcut-edit-icon {
+  width: 11px;
+  height: 11px;
+  opacity: 0.55;
+}
+
+.shortcut-edit-btn:hover .shortcut-edit-icon {
+  opacity: 1;
+  color: var(--golden-chart-5);
+}
+
+.shortcut-recording {
+  color: var(--golden-chart-5);
+  font-size: 9px;
+  font-weight: 600;
 }
 
 .project-modal {
@@ -1577,6 +1691,34 @@ body.is-resizing-rows * {
 .popup-select-option-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .popup-select-option-hint { color: var(--golden-muted-foreground); font-size: 8px; }
 @keyframes popup-panel-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+.layout-action-menu { padding: 4px; }
+.layout-action-menu .model-picker-list { padding: 0; }
+.layout-action-item { padding: 8px 9px; font-family: var(--golden-font-body); font-size: 10px; }
+.layout-action-item:hover { background: var(--golden-muted); }
+.layout-action-item:hover .icon { color: var(--golden-chart-5); }
+.layout-action-label { display: inline-flex; align-items: center; gap: 8px; }
+.layout-action-label .icon { width: 14px; height: 14px; color: var(--golden-muted-foreground); }
+
+/* 主题切换过渡动画 */
+html.theme-transition,
+html.theme-transition body,
+html.theme-transition body *,
+html.theme-transition body *::before,
+html.theme-transition body *::after {
+  transition:
+    background-color 360ms ease,
+    color 360ms ease,
+    border-color 360ms ease,
+    fill 360ms ease,
+    stroke 360ms ease,
+    box-shadow 360ms ease,
+    opacity 360ms ease !important;
+}
+
+.app-statusbar .status-right {
+  margin-left: auto;
+}
 
 .popup-select.example-select { width: 168px; }
 .popup-select.example-select .popup-select-trigger { width: 100%; }

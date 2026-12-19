@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, Star } from 'lucide-react';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useUiStore } from '../../store/useUiStore';
 import { CATEGORY_ORDER, partsForDomain } from '../../parts/registry';
@@ -20,12 +20,23 @@ export function PalettePanel() {
   const togglePanel = useUiStore((s) => s.togglePanel);
   const notePartUsed = useUiStore((s) => s.notePartUsed);
   const recentParts = useUiStore((s) => s.recentParts);
+  const favoriteParts = useUiStore((s) => s.favoriteParts);
+  const toggleFavoritePart = useUiStore((s) => s.toggleFavoritePart);
 
   const parts = useMemo(() => partsForDomain(doc.domain), [doc.domain]);
+  const favoriteSet = useMemo(() => new Set(favoriteParts), [favoriteParts]);
+  const favorites = useMemo(() => {
+    const byType = new Map(parts.map((p) => [p.type, p]));
+    return favoriteParts.map((type) => byType.get(type)).filter((p): p is PartDef => Boolean(p));
+  }, [parts, favoriteParts]);
   const recent = useMemo(() => {
     const byType = new Map(parts.map((p) => [p.type, p]));
     return recentParts.map((type) => byType.get(type)).filter((p): p is PartDef => Boolean(p));
   }, [parts, recentParts]);
+  const recentDisplay = useMemo(
+    () => recent.filter((part) => !favoriteSet.has(part.type)),
+    [recent, favoriteSet],
+  );
   const categories = useMemo(() => {
     const present = new Set(parts.map((p) => p.category));
     return ['全部', ...CATEGORY_ORDER.filter((c) => present.has(c))];
@@ -33,17 +44,29 @@ export function PalettePanel() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return parts.filter((p) => {
-      if (category !== '全部' && p.category !== category) return false;
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.type.toLowerCase().includes(q) ||
-        p.subtitle.toLowerCase().includes(q) ||
-        (p.tags ?? []).some((t) => t.toLowerCase().includes(q))
-      );
-    });
-  }, [parts, category, query]);
+    const favoriteOrder = new Map(favoriteParts.map((type, index) => [type, index]));
+    const recentOrder = new Map(recentParts.map((type, index) => [type, index]));
+    return parts
+      .filter((p) => {
+        if (category !== '全部' && p.category !== category) return false;
+        if (!q) return true;
+        return (
+          p.name.toLowerCase().includes(q) ||
+          p.type.toLowerCase().includes(q) ||
+          p.subtitle.toLowerCase().includes(q) ||
+          (p.tags ?? []).some((t) => t.toLowerCase().includes(q))
+        );
+      })
+      .sort((a, b) => {
+        const fa = favoriteOrder.get(a.type) ?? Number.POSITIVE_INFINITY;
+        const fb = favoriteOrder.get(b.type) ?? Number.POSITIVE_INFINITY;
+        if (fa !== fb) return fa - fb;
+        const ra = recentOrder.get(a.type) ?? Number.POSITIVE_INFINITY;
+        const rb = recentOrder.get(b.type) ?? Number.POSITIVE_INFINITY;
+        if (ra !== rb) return ra - rb;
+        return 0;
+      });
+  }, [parts, category, query, favoriteParts, recentParts]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, PartDef[]>();
@@ -89,11 +112,21 @@ export function PalettePanel() {
       'trafficlight',
     ].includes(part.symbol);
     const sim = small || nativeThumb ? undefined : simulationSymbol(part.type);
+    const favorite = favoriteSet.has(part.type);
     return (
-      <button
+      <div
         key={part.type}
-        className="part-card"
+        className={`part-card ${favorite ? 'is-favorite' : ''}`}
+        role="button"
+        tabIndex={0}
+        aria-label={`放置 ${part.name}`}
         onClick={() => place(part)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            place(part);
+          }
+        }}
         draggable
         onDragStart={(event) => {
           event.dataTransfer.setData('application/x-ecs-part', part.type);
@@ -121,6 +154,20 @@ export function PalettePanel() {
         }}
         title={part.description}
       >
+        <button
+          type="button"
+          className={`part-favorite-btn ${favorite ? 'is-active' : ''}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            toggleFavoritePart(part.type);
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+          title={favorite ? '取消收藏' : '收藏器件'}
+          aria-label={favorite ? `取消收藏 ${part.name}` : `收藏 ${part.name}`}
+          aria-pressed={favorite}
+        >
+          <Star className="icon" fill={favorite ? 'currentColor' : 'none'} />
+        </button>
         <span className={`part-symbol ${small ? 'part-symbol--asset' : sim ? 'part-symbol--sim' : ''}`}>
           {small || sim ? (
             <span
@@ -134,7 +181,7 @@ export function PalettePanel() {
         </span>
         <span className="part-name">{part.name}</span>
         <span className="part-meta">{part.subtitle}</span>
-      </button>
+      </div>
     );
   };
 
@@ -187,13 +234,22 @@ export function PalettePanel() {
         </div>
       </div>
       <div className="palette-scroll">
-        {category === '全部' && !query.trim() && recent.length > 0 && (
+        {category === '全部' && !query.trim() && favorites.length > 0 && (
+          <div className="part-group">
+            <div className="part-group-title">
+              <span>收藏</span>
+              <span>{String(favorites.length).padStart(2, '0')}</span>
+            </div>
+            <div className="part-grid">{favorites.map(renderCard)}</div>
+          </div>
+        )}
+        {category === '全部' && !query.trim() && recentDisplay.length > 0 && (
           <div className="part-group">
             <div className="part-group-title">
               <span>最近使用</span>
-              <span>{String(recent.length).padStart(2, '0')}</span>
+              <span>{String(recentDisplay.length).padStart(2, '0')}</span>
             </div>
-            <div className="part-grid">{recent.map(renderCard)}</div>
+            <div className="part-grid">{recentDisplay.map(renderCard)}</div>
           </div>
         )}
         {grouped.map(([groupName, list]) => (

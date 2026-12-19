@@ -1,4 +1,10 @@
 import { create } from 'zustand';
+import {
+  normalizeShortcuts,
+  resetShortcutDefaults,
+  type ShortcutAction,
+  type ShortcutMap,
+} from '../lib/shortcuts';
 
 export type DockTab = 'logic' | 'scope' | 'dmm' | 'serial' | 'firmware' | 'log' | 'netlist';
 export type Theme = 'light' | 'dark';
@@ -39,6 +45,8 @@ interface UiState {
   drawer: PanelKey | null;
   heatmap: boolean;
   recentParts: string[];
+  favoriteParts: string[];
+  shortcuts: ShortcutMap;
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
   setPaletteQuery: (q: string) => void;
@@ -64,6 +72,9 @@ interface UiState {
   setDrawer: (panel: PanelKey | null) => void;
   toggleHeatmap: () => void;
   notePartUsed: (type: string) => void;
+  toggleFavoritePart: (type: string) => void;
+  setShortcut: (action: ShortcutAction, keys: string[]) => void;
+  resetShortcuts: () => void;
 }
 
 let toastSeq = 0;
@@ -75,6 +86,25 @@ const storedRecentParts = ((): string[] => {
     return Array.isArray(raw) ? raw.filter((t): t is string => typeof t === 'string').slice(0, 8) : [];
   } catch {
     return [];
+  }
+})();
+
+const storedFavoriteParts = ((): string[] => {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem('ecs.favoriteParts') ?? '[]') as unknown;
+    return Array.isArray(raw) ? raw.filter((t): t is string => typeof t === 'string') : [];
+  } catch {
+    return [];
+  }
+})();
+
+const storedShortcuts = ((): ShortcutMap => {
+  if (typeof localStorage === 'undefined') return resetShortcutDefaults();
+  try {
+    return normalizeShortcuts(JSON.parse(localStorage.getItem('ecs.shortcuts.v1') ?? 'null'));
+  } catch {
+    return resetShortcutDefaults();
   }
 })();
 
@@ -103,13 +133,20 @@ export const useUiStore = create<UiState>()((set) => ({
   drawer: null,
   heatmap: false,
   recentParts: storedRecentParts,
+  favoriteParts: storedFavoriteParts,
+  shortcuts: storedShortcuts,
 
-  toggleTheme: () =>
+  toggleTheme: () => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.add('theme-transition');
+      window.setTimeout(() => document.documentElement.classList.remove('theme-transition'), 420);
+    }
     set((s) => {
       const theme = s.theme === 'light' ? 'dark' : 'light';
       if (typeof localStorage !== 'undefined') localStorage.setItem('ecs.theme', theme);
       return { theme };
-    }),
+    });
+  },
 
   setTheme: (theme) => set({ theme }),
   setPaletteQuery: (paletteQuery) => set({ paletteQuery }),
@@ -153,6 +190,32 @@ export const useUiStore = create<UiState>()((set) => ({
       }
       return { recentParts };
     }),
+
+  toggleFavoritePart: (type) =>
+    set((s) => {
+      const exists = s.favoriteParts.includes(type);
+      const favoriteParts = exists
+        ? s.favoriteParts.filter((item) => item !== type)
+        : [type, ...s.favoriteParts];
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('ecs.favoriteParts', JSON.stringify(favoriteParts));
+      }
+      return { favoriteParts };
+    }),
+
+  setShortcut: (action, keys) =>
+    set((s) => {
+      const shortcuts = { ...s.shortcuts, [action]: [...keys] };
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('ecs.shortcuts.v1', JSON.stringify(shortcuts));
+      }
+      return { shortcuts };
+    }),
+
+  resetShortcuts: () => {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem('ecs.shortcuts.v1');
+    set({ shortcuts: resetShortcutDefaults() });
+  },
 
   showToast: (message, level = 'info') => {
     toastSeq += 1;

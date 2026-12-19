@@ -42,8 +42,8 @@ import {
   TOOL_CALL_LIMIT_PRESETS,
   contextWindowLabel,
   isAiConfigured,
-  modelSuggestions,
   normalizeBaseUrl,
+  resolveModelOptions,
   supportsThinking,
   type AiConfig,
 } from './config';
@@ -166,11 +166,11 @@ function AiAssistantDrawerContent({ netlist, checks }: Props) {
   const savedModels = modelsFor === normalizeBaseUrl(config.baseUrl) ? models : [];
   const draftModels = modelsFor === normalizeBaseUrl(draft.baseUrl) ? models : [];
   const modelOptions = useMemo(
-    () => [...new Set([config.model, ...savedModels, ...modelSuggestions(config.provider)].filter((m): m is string => Boolean(m)))],
+    () => resolveModelOptions(config.provider, config.model, savedModels),
     [config.model, config.provider, savedModels],
   );
   const draftModelOptions = useMemo(
-    () => [...new Set([draft.model, ...draftModels, ...modelSuggestions(draft.provider)].filter((m): m is string => Boolean(m)))],
+    () => resolveModelOptions(draft.provider, draft.model, draftModels),
     [draft.model, draft.provider, draftModels],
   );
   const activeConversation = conversations.find((conv) => conv.id === activeConversationId);

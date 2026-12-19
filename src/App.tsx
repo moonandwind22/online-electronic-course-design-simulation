@@ -39,7 +39,7 @@ import { PopupSelect } from './components/PopupSelect';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { GuideOverlay } from './components/GuideOverlay';
 import { PanelResizeHandles } from './features/layout/PanelResizeHandles';
-import { logDesignChecks } from './lib/designChecks';
+import { logDesignChecks, pauseSimulationForErrors } from './lib/designChecks';
 import { shortcutMatches } from './lib/shortcuts';
 
 const SPEEDS = [0.1, 0.5, 1, 4];
@@ -315,7 +315,10 @@ export default function App() {
               : '仿真启动：MCS-51 内核 · 12 MHz',
       'ok',
     );
-    logDesignChecks(doc, (text, level) => useSimStore.getState().logLine(text, level));
+    const errors = logDesignChecks(doc, (text, level) => useSimStore.getState().logLine(text, level));
+    if (pauseSimulationForErrors(errors)) {
+      showToast(`设计检查发现 ${errors} 项错误，已自动暂停仿真并打开仿真日志`, 'warn');
+    }
   };
 
   const resetSim = () => {

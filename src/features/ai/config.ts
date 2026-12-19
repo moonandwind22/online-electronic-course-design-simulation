@@ -81,40 +81,50 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     id: 'openai',
     label: 'OpenAI',
     baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
-    hint: '使用 OpenAI 官方 Key；部分网络环境需要代理。',
-    models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
-    contextTokens: 131072,
+    model: 'gpt-6.3-astra',
+    hint: '使用 OpenAI 官方 Key；默认 gpt-6.3-astra（1M 上下文旗舰模型）。',
+    models: ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna'],
+    contextTokens: 1048576,
     supportsThinking: false,
   },
   {
     id: 'dashscope',
     label: '通义千问',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    model: 'qwen-plus',
-    hint: '阿里云百炼兼容模式，Key 以 sk- 开头。',
-    models: ['qwen-plus', 'qwen-max', 'qwen-turbo'],
-    contextTokens: 131072,
+    model: 'qwen4-max',
+    hint: '阿里云百炼兼容模式；默认 qwen4-max（1M 上下文旗舰模型），Key 以 sk- 开头。',
+    models: ['qwen4-max', 'qwen3.7-plus', 'qwen3.8-flash', 'qwen4-35b-a3b'],
+    contextTokens: 1048576,
     supportsThinking: false,
   },
   {
     id: 'moonshot',
     label: 'Kimi',
     baseUrl: 'https://api.moonshot.cn/v1',
-    model: 'moonshot-v1-32k',
-    hint: 'Moonshot 开放平台，兼容 OpenAI 协议。',
-    models: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k'],
-    contextTokens: 131072,
+    model: 'kimi-k3.1-pro',
+    hint: 'Moonshot 开放平台；默认 kimi-k3.1-pro（1M 上下文旗舰模型），兼容 OpenAI 协议。',
+    models: ['kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed', 'kimi-k3'],
+    contextTokens: 1048576,
     supportsThinking: false,
   },
   {
     id: 'zhipu',
     label: '智谱 GLM',
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-    model: 'glm-4-flash',
-    hint: '智谱开放平台，glm-4-flash 免费额度较多。',
-    models: ['glm-4-flash', 'glm-4-plus'],
-    contextTokens: 131072,
+    model: 'glm-5.4',
+    hint: '智谱开放平台；默认 glm-5.4（1M 上下文旗舰模型）。',
+    models: ['glm-5.4', 'glm-5.3', 'glm-5.3-flash', 'glm-5.3-flashx'],
+    contextTokens: 1048576,
+    supportsThinking: false,
+  },
+  {
+    id: 'minimax',
+    label: 'MiniMax',
+    baseUrl: 'https://api.minimax.cn/v1',
+    model: 'MiniMax-M3',
+    hint: 'MiniMax 开放平台 OpenAI 兼容接口；默认 MiniMax-M3（1M 上下文）。',
+    models: ['MiniMax-M3', 'MiniMax-M2.7', 'MiniMax-M2.7-highspeed'],
+    contextTokens: 1048576,
     supportsThinking: false,
   },
   {
@@ -170,6 +180,24 @@ export const contextWindowLabel = (tokens: number): string =>
 
 export const modelSuggestions = (id: string): string[] => providerPreset(id)?.models ?? [];
 
+/** 获取过模型列表后只展示接口返回的模型名；未获取时展示当前模型与预设推荐模型。 */
+export const resolveModelOptions = (
+  provider: string,
+  currentModel: string,
+  fetchedModels: string[],
+): string[] =>
+  fetchedModels.length > 0
+    ? [...fetchedModels]
+    : [...new Set([currentModel, ...modelSuggestions(provider)].filter((model): model is string => Boolean(model)))];
+
+const LEGACY_DEFAULT_MODELS: Record<string, string[]> = {
+  deepseek: ['deepseek-chat', 'deepseek-v4-flash'],
+  openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
+  dashscope: ['qwen-plus', 'qwen-max', 'qwen-turbo'],
+  moonshot: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k'],
+  zhipu: ['glm-4-flash', 'glm-4-plus'],
+};
+
 const sanitize = (raw: Partial<AiConfig> | null): AiConfig => {
   if (!raw) return { ...DEFAULT_AI_CONFIG };
   const provider =
@@ -177,8 +205,8 @@ const sanitize = (raw: Partial<AiConfig> | null): AiConfig => {
   const preset = providerPreset(provider) ?? providerPreset(DEFAULT_AI_CONFIG.provider) ?? PROVIDER_PRESETS[0];
   let baseUrl = typeof raw.baseUrl === 'string' ? raw.baseUrl : preset.baseUrl;
   let model = typeof raw.model === 'string' ? raw.model : preset.model;
+  if (provider !== 'custom' && LEGACY_DEFAULT_MODELS[provider]?.includes(model)) model = preset.model;
   if (provider === 'deepseek' && /api\.deepseek\.com/i.test(baseUrl)) {
-    if (model === 'deepseek-chat' || model === 'deepseek-v4-flash') model = preset.model;
     if (normalizeBaseUrl(baseUrl) === 'https://api.deepseek.com/v1') baseUrl = preset.baseUrl;
   }
   const contextTokens = CONTEXT_PRESETS.some((p) => p.value === raw.contextTokens)

@@ -4,7 +4,7 @@ import type { PinWorld } from '../../lib/geometry';
 import type { ToolDefinition } from './client';
 import { buildNetlist } from '../../lib/netlist';
 import { runChecks } from '../../lib/checks';
-import { getPart, partsForDomain, CATEGORY_ORDER } from '../../parts/registry';
+import { getPart, partsForDomain, categoryOrderForDomain } from '../../parts/registry';
 import { orthoRouteDirected, pinWorld } from '../../lib/geometry';
 import { controlStateKey } from '../../lib/controlKeys';
 import { domainMeta } from '../../model/domains';
@@ -337,9 +337,10 @@ const listParts = (query: string): ToolOutcome => {
           .includes(key),
   );
   if (matched.length === 0) return ok(`当前${domainMeta(doc.domain).label}域没有匹配「${query}」的器件。`);
+  const categoryOrder = categoryOrderForDomain(doc.domain);
   const order = (part: PartDef) => {
-    const i = CATEGORY_ORDER.indexOf(part.category);
-    return i < 0 ? CATEGORY_ORDER.length : i;
+    const i = categoryOrder.indexOf(part.category);
+    return i < 0 ? categoryOrder.length : i;
   };
   return ok(
     truncate(

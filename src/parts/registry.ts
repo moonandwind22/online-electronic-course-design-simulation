@@ -1532,4 +1532,18 @@ export const CATEGORY_ORDER = [
   '单片机',
 ];
 
+const DOMAIN_LEAD_CATEGORY: Partial<Record<Domain, string>> = {
+  analog: '模拟器件',
+  power: '电力电子',
+  mcs51: '单片机',
+  stm32: '单片机',
+};
+
+/** 各仿真域的分类默认顺序：模电域模拟器件置顶，电力电子域电力电子置顶，51/STM32 域单片机置顶。 */
+export function categoryOrderForDomain(domain: Domain): string[] {
+  const lead = DOMAIN_LEAD_CATEGORY[domain];
+  if (!lead) return CATEGORY_ORDER;
+  return [lead, ...CATEGORY_ORDER.filter((category) => category !== lead)];
+}
+
 export const PARTS_BY_TYPE = byType;

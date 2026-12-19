@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Search, Star } from 'lucide-react';
 import { useCircuitStore } from '../../store/useCircuitStore';
 import { useUiStore } from '../../store/useUiStore';
-import { CATEGORY_ORDER, partsForDomain } from '../../parts/registry';
+import { categoryOrderForDomain, partsForDomain } from '../../parts/registry';
 import { partSvgAssets } from '../../parts/svgAssets';
 import { simulationSymbol } from '../../parts/simulationAssets';
 import type { PartDef, PartSymbol } from '../../parts/types';
@@ -33,14 +33,11 @@ export function PalettePanel() {
     const byType = new Map(parts.map((p) => [p.type, p]));
     return recentParts.map((type) => byType.get(type)).filter((p): p is PartDef => Boolean(p));
   }, [parts, recentParts]);
-  const recentDisplay = useMemo(
-    () => recent.filter((part) => !favoriteSet.has(part.type)),
-    [recent, favoriteSet],
-  );
+  const categoryOrder = useMemo(() => categoryOrderForDomain(doc.domain), [doc.domain]);
   const categories = useMemo(() => {
     const present = new Set(parts.map((p) => p.category));
-    return ['全部', ...CATEGORY_ORDER.filter((c) => present.has(c))];
-  }, [parts]);
+    return ['全部', ...categoryOrder.filter((c) => present.has(c))];
+  }, [parts, categoryOrder]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -76,9 +73,9 @@ export function PalettePanel() {
       map.set(part.category, list);
     }
     return [...map.entries()].sort(
-      (a, b) => CATEGORY_ORDER.indexOf(a[0]) - CATEGORY_ORDER.indexOf(b[0]),
+      (a, b) => categoryOrder.indexOf(a[0]) - categoryOrder.indexOf(b[0]),
     );
-  }, [filtered]);
+  }, [filtered, categoryOrder]);
 
   const place = (part: PartDef) => {
     const vp = doc.viewport;
@@ -243,13 +240,13 @@ export function PalettePanel() {
             <div className="part-grid">{favorites.map(renderCard)}</div>
           </div>
         )}
-        {category === '全部' && !query.trim() && recentDisplay.length > 0 && (
+        {category === '全部' && !query.trim() && recent.length > 0 && (
           <div className="part-group">
             <div className="part-group-title">
               <span>最近使用</span>
-              <span>{String(recentDisplay.length).padStart(2, '0')}</span>
+              <span>{String(recent.length).padStart(2, '0')}</span>
             </div>
-            <div className="part-grid">{recentDisplay.map(renderCard)}</div>
+            <div className="part-grid">{recent.map(renderCard)}</div>
           </div>
         )}
         {grouped.map(([groupName, list]) => (

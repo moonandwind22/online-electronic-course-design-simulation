@@ -4,6 +4,7 @@ import { useUiStore } from '../store/useUiStore';
 import {
   SHORTCUT_DEFS,
   SHORTCUT_GROUP_LABELS,
+  findShortcutConflict,
   formatShortcut,
   shortcutFromEvent,
   type ShortcutAction,
@@ -20,7 +21,7 @@ const FIXED_SHORTCUTS: Array<[string, string]> = [
   ['拖动导线', '调整走线，引脚连接不变'],
   ['拖动位号 / 数值', '移动文本并显示引线'],
   ['从器件库拖拽', '放到画布指定位置'],
-  ['Shift + 点击', '多选器件'],
+  ['Ctrl / Cmd + 点击', '多选器件'],
   ['数字键 1–8', '触发画布上的按键开关'],
   ['Esc', '取消连线、关闭弹层或退出布线'],
 ];
@@ -52,11 +53,9 @@ export function ShortcutsModal() {
       }
       const combo = shortcutFromEvent(event);
       if (!combo) return;
-      const conflict = SHORTCUT_DEFS.find(
-        (def) => def.id !== recording && (shortcuts[def.id] ?? []).includes(combo),
-      );
+      const conflict = findShortcutConflict(shortcuts, recording, combo);
       if (conflict) {
-        setCaptureError(`与「${conflict.label}」冲突，请换一个组合键`);
+        setCaptureError(`${formatShortcut(combo)} 与「${conflict.def.label}」冲突，请换一个按键或组合键`);
         return;
       }
       setShortcut(recording, [combo]);
@@ -95,8 +94,12 @@ export function ShortcutsModal() {
             </button>
           </div>
         </div>
+        {captureError && (
+          <div className="shortcut-error" role="alert">
+            {captureError}
+          </div>
+        )}
         <div className="shortcut-list">
-          {captureError && <div className="shortcut-error">{captureError}</div>}
           {GROUP_ORDER.map((group) => {
             const defs = SHORTCUT_DEFS.filter((def) => def.group === group);
             if (defs.length === 0) return null;

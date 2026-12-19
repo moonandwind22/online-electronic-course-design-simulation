@@ -685,7 +685,8 @@ select.param-input {
 }
 
 .shortcut-error {
-  margin-bottom: 8px;
+  flex-shrink: 0;
+  margin: 0 18px 8px;
   padding: 6px 9px;
   border: 1px solid var(--golden-destructive);
   border-radius: 7px;
@@ -1700,20 +1701,18 @@ body.is-resizing-rows * {
 .layout-action-label { display: inline-flex; align-items: center; gap: 8px; }
 .layout-action-label .icon { width: 14px; height: 14px; color: var(--golden-muted-foreground); }
 
-/* 主题切换过渡动画 */
-html.theme-transition,
-html.theme-transition body,
-html.theme-transition body *,
-html.theme-transition body *::before,
-html.theme-transition body *::after {
-  transition:
-    background-color 360ms ease,
-    color 360ms ease,
-    border-color 360ms ease,
-    fill 360ms ease,
-    stroke 360ms ease,
-    box-shadow 360ms ease,
-    opacity 360ms ease !important;
+/* 主题切换使用 View Transitions 整页交叉淡入，避免逐元素过渡造成卡顿 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 .app-statusbar .status-right {

@@ -137,15 +137,32 @@ export const useUiStore = create<UiState>()((set) => ({
   shortcuts: storedShortcuts,
 
   toggleTheme: () => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.add('theme-transition');
-      window.setTimeout(() => document.documentElement.classList.remove('theme-transition'), 420);
+    const apply = () => {
+      set((s) => {
+        const theme = s.theme === 'light' ? 'dark' : 'light';
+        if (typeof localStorage !== 'undefined') localStorage.setItem('ecs.theme', theme);
+        if (typeof document !== 'undefined') {
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+        }
+        return { theme };
+      });
+    };
+    if (typeof document === 'undefined') {
+      apply();
+      return;
     }
-    set((s) => {
-      const theme = s.theme === 'light' ? 'dark' : 'light';
-      if (typeof localStorage !== 'undefined') localStorage.setItem('ecs.theme', theme);
-      return { theme };
-    });
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => unknown;
+    };
+    if (typeof doc.startViewTransition === 'function' && !reduceMotion) {
+      doc.startViewTransition(apply);
+    } else {
+      apply();
+    }
   },
 
   setTheme: (theme) => set({ theme }),

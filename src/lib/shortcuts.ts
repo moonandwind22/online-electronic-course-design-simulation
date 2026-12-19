@@ -93,9 +93,66 @@ export function shortcutFromEvent(event: KeyboardEvent): string | null {
   return parts.join('+');
 }
 
+const MODIFIER_ALIASES: Record<string, string> = {
+  mod: 'Mod',
+  ctrl: 'Mod',
+  control: 'Mod',
+  cmd: 'Mod',
+  meta: 'Mod',
+  alt: 'Alt',
+  shift: 'Shift',
+};
+
+/** 规范化组合键：修饰键顺序固定为 Mod / Alt / Shift，字母统一大写；单键同样适用。 */
+export function normalizeShortcutCombo(combo: string): string {
+  const tokens = combo
+    .split('+')
+    .map((token) => token.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) return '';
+  const rawKey = tokens[tokens.length - 1];
+  const mods = new Set(
+    tokens
+      .slice(0, -1)
+      .map((token) => MODIFIER_ALIASES[token.toLowerCase()])
+      .filter(Boolean),
+  );
+  const lower = rawKey.toLowerCase();
+  let key: string;
+  if (rawKey === ' ' || lower === 'space' || lower === 'spacebar') key = 'Space';
+  else if (lower === 'esc' || lower === 'escape') key = 'Escape';
+  else if (lower === 'del' || lower === 'delete') key = 'Delete';
+  else if (lower === 'return' || lower === 'enter') key = 'Enter';
+  else if (rawKey.length === 1) key = rawKey.toUpperCase();
+  else key = rawKey;
+  return [...['Mod', 'Alt', 'Shift'].filter((mod) => mods.has(mod)), key].join('+');
+}
+
+export interface ShortcutConflict {
+  def: ShortcutDef;
+  key: string;
+}
+
+/** 查找与目标操作冲突的现有快捷键；单键与组合键统一按规范化结果比较。 */
+export function findShortcutConflict(
+  map: ShortcutMap,
+  target: ShortcutAction,
+  combo: string,
+): ShortcutConflict | null {
+  const normalized = normalizeShortcutCombo(combo);
+  if (!normalized) return null;
+  for (const def of SHORTCUT_DEFS) {
+    if (def.id === target) continue;
+    const key = (map[def.id] ?? []).find((item) => normalizeShortcutCombo(item) === normalized);
+    if (key) return { def, key };
+  }
+  return null;
+}
+
 export function shortcutMatches(event: KeyboardEvent, action: ShortcutAction, map: ShortcutMap): boolean {
   const combo = shortcutFromEvent(event);
-  return combo !== null && (map[action] ?? []).includes(combo);
+  if (combo === null) return false;
+  return (map[action] ?? []).some((key) => normalizeShortcutCombo(key) === combo);
 }
 
 export function formatShortcut(combo: string): string {

@@ -433,7 +433,7 @@ export function Canvas({ netlist }: CanvasProps) {
       return;
     }
     let ids: string[];
-    if (e.shiftKey) {
+    if (e.ctrlKey || e.metaKey) {
       selectComponent(comp.id, true);
       ids = [...selection.components, comp.id];
     } else if (selection.components.includes(comp.id)) {
@@ -625,7 +625,7 @@ export function Canvas({ netlist }: CanvasProps) {
           anchorComp && anchorPart && anchorRef
             ? pinWorld(anchorComp, anchorPart, anchorRef.pinId)?.dir
             : undefined;
-        selectWire(wire.id, e.shiftKey);
+        selectWire(wire.id, e.ctrlKey || e.metaKey);
         endpointDragRef.current = {
           wireId: wire.id,
           end,
@@ -665,13 +665,14 @@ export function Canvas({ netlist }: CanvasProps) {
       return;
     }
 
+    const additiveSelect = e.ctrlKey || e.metaKey;
     if (tool === 'wire') {
-      selectWire(wire.id, e.shiftKey);
+      selectWire(wire.id, additiveSelect);
       return;
     }
 
-    selectWire(wire.id, e.shiftKey);
-    if (e.shiftKey) return;
+    selectWire(wire.id, additiveSelect);
+    if (additiveSelect) return;
     const hit = nearestPointOnPolyline(wire.points, point);
     if (!hit) return;
     if (wire.points.length === 2) {
